@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ArrowRight, Lock, Code } from "lucide-react";
+import { ArrowRight, Code, Crown } from "lucide-react"; // Đã thêm Crown
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { toolCategories } from "@/lib/tools-data"; 
@@ -45,21 +45,28 @@ export default function Home() {
               {category.tools.map((tool) => (
                 <Link href={tool.href} key={tool.name} className="group block h-full">
                   <Card className="h-full border border-slate-200 shadow-sm hover:shadow-xl hover:border-red-200 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden">
-                    <CardHeader className="pb-3 pt-8 px-6"> {/* Tăng padding top */}
-                      <div className="flex items-start justify-between mb-6"> {/* Tăng margin bottom */}
+                    <CardHeader className="pb-3 pt-8 px-6">
+                      <div className="flex items-start justify-between mb-6">
                         
-                        {/* --- KHU VỰC ICON TO ĐẸP --- */}
                         <div className="p-4 bg-red-50 rounded-2xl group-hover:bg-red-600 transition-colors duration-300">
                           {tool.icon ? (
-                            // w-10 h-10 hoặc w-12 h-12 là kích thước icon to (40px - 48px)
                             <tool.icon className="w-10 h-10 text-red-600 group-hover:text-white transition-colors" />
                           ) : (
                             <Code className="w-10 h-10 text-red-600 group-hover:text-white transition-colors" />
                           )}
                         </div>
-                        {/* --------------------------- */}
 
-                        {tool.isPremium && <Lock className="w-5 h-5 text-yellow-500" />}
+                        {/* --- HUY HIỆU PREMIUM MỚI --- */}
+                        {tool.isPremium && (
+                          <div className="flex items-center gap-1 bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full border border-yellow-200">
+                            <Crown className="w-3 h-3 fill-yellow-700" />
+                            <span className="text-[10px] font-bold uppercase tracking-wider">
+                              Premium
+                            </span>
+                          </div>
+                        )}
+                        {/* ------------------------- */}
+
                       </div>
                       <CardTitle className="text-2xl font-bold text-slate-900 group-hover:text-red-600 transition-colors">
                         {tool.name}
@@ -69,8 +76,6 @@ export default function Home() {
                       <CardDescription className="text-base text-slate-500 line-clamp-3 leading-relaxed">
                         {(tool as any).description || "Process your files efficiently with our specialized tool."}
                       </CardDescription>
-                      
-                      {/* Nút mũi tên hiện ra khi hover */}
                       <div className="mt-6 flex items-center text-sm font-bold text-red-600 opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
                         Use Tool <ArrowRight className="ml-2 w-5 h-5" />
                       </div>

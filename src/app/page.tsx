@@ -5,14 +5,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ArrowRight, Lock, Code } from "lucide-react"; // Import thêm icon Code dự phòng
+import { ArrowRight, Code, Crown } from "lucide-react"; // 1. Đã xóa Lock, thêm Crown
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-
-// --- QUAN TRỌNG: Import dữ liệu từ file bạn đã sửa link ---
-// Đảm bảo bạn đã có file src/lib/tools-data.ts
 import { toolCategories } from "@/lib/tools-data"; 
-// ----------------------------------------------------
 
 export default function Home() {
   return (
@@ -34,11 +30,9 @@ export default function Home() {
       </header>
 
       <main className="space-y-24">
-        {/* Lặp qua danh sách Categories từ file tools-data.ts */}
         {toolCategories.map((category) => (
           <section key={category.id} id={category.id} className="scroll-mt-24">
             <h2 className="text-3xl font-bold tracking-tight mb-8 flex items-center text-slate-800">
-              {/* Kiểm tra nếu có icon thì hiển thị, không thì dùng icon mặc định */}
               {category.icon ? (
                 <category.icon className="w-8 h-8 mr-3 text-red-600" />
               ) : (
@@ -51,29 +45,40 @@ export default function Home() {
               {category.tools.map((tool) => (
                 <Link href={tool.href} key={tool.name} className="group block h-full">
                   <Card className="h-full border border-slate-200 shadow-sm hover:shadow-xl hover:border-red-200 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden">
-                    <CardHeader className="pb-3 pt-6 px-6">
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="p-3 bg-red-50 rounded-xl group-hover:bg-red-600 transition-colors duration-300">
-                          {/* Render icon động */}
+                    <CardHeader className="pb-3 pt-8 px-6">
+                      <div className="flex items-start justify-between mb-6">
+                        
+                        {/* ICON TO VÀ ĐẸP HƠN */}
+                        <div className="p-4 bg-red-50 rounded-2xl group-hover:bg-red-600 transition-colors duration-300">
                           {tool.icon ? (
-                            <tool.icon className="w-6 h-6 text-red-600 group-hover:text-white transition-colors" />
+                            <tool.icon className="w-10 h-10 text-red-600 group-hover:text-white transition-colors" />
                           ) : (
-                            <Code className="w-6 h-6 text-red-600 group-hover:text-white transition-colors" />
+                            <Code className="w-10 h-10 text-red-600 group-hover:text-white transition-colors" />
                           )}
                         </div>
-                        {tool.isPremium && <Lock className="w-4 h-4 text-yellow-500" />}
+
+                        {/* 2. THAY KHÓA BẰNG HUY HIỆU PREMIUM */}
+                        {tool.isPremium && (
+                          <div className="flex items-center gap-1 bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full border border-yellow-200">
+                            <Crown className="w-3 h-3 fill-yellow-700" />
+                            <span className="text-[10px] font-bold uppercase tracking-wider">
+                              Premium
+                            </span>
+                          </div>
+                        )}
+                        {/* ---------------------------------- */}
+
                       </div>
-                      <CardTitle className="text-xl font-bold text-slate-900 group-hover:text-red-600 transition-colors">
+                      <CardTitle className="text-2xl font-bold text-slate-900 group-hover:text-red-600 transition-colors">
                         {tool.name}
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="px-6 pb-6">
-                      <CardDescription className="text-base text-slate-500 line-clamp-2 leading-relaxed">
-                        {/* Ép kiểu any để tránh lỗi TS nếu thiếu field description */}
+                    <CardContent className="px-6 pb-8">
+                      <CardDescription className="text-base text-slate-500 line-clamp-3 leading-relaxed">
                         {(tool as any).description || "Process your files efficiently with our specialized tool."}
                       </CardDescription>
-                      <div className="mt-4 flex items-center text-sm font-bold text-red-600 opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
-                        Use Tool <ArrowRight className="ml-1 w-4 h-4" />
+                      <div className="mt-6 flex items-center text-sm font-bold text-red-600 opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
+                        Use Tool <ArrowRight className="ml-2 w-5 h-5" />
                       </div>
                     </CardContent>
                   </Card>
