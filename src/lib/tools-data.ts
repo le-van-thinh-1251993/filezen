@@ -69,7 +69,7 @@ export const toolCategories = [
   },
   {
     id: "template-generator",
-    name: "Template Generator",
+    name: "Generator",
     icon: Book,
     tools: [
       { name: "Cover Letter", href: "/tools/generator/cover-gene", icon: FileText, isPremium: false, description: "Create a professional cover letter from a simple form." },

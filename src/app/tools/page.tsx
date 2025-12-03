@@ -5,67 +5,74 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ArrowRight, Lock } from "lucide-react"; // Import icon
+import { ArrowRight, Lock, Code } from "lucide-react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-
-// --- QUAN TRỌNG: Import dữ liệu từ file bạn đã sửa ---
 import { toolCategories } from "@/lib/tools-data"; 
-// ----------------------------------------------------
 
 export default function Home() {
   return (
     <div className="container mx-auto px-4 py-12">
-      <header className="text-center mb-12">
-        <h1 className="text-4xl md:text-5xl font-black tracking-tight text-gray-900 mb-6">
-          The Only Online Toolkit You'll Ever <br className="hidden md:block" />
-          <span className="text-red-600">Need</span>
+      <header className="text-center mb-16">
+        <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-slate-900 mb-6">
+          Every tool you need to work with files
         </h1>
-        <p className="mt-4 text-xl text-gray-600 max-w-2xl mx-auto">
-          Compress, convert, and edit your files with our comprehensive suite of online tools. Fast, free, and secure.
+        <p className="mt-4 text-xl text-slate-600 max-w-2xl mx-auto font-medium">
+          Compress, convert, and edit your PDFs and Images with our comprehensive suite of online tools.
         </p>
-        <div className="mt-8 max-w-md mx-auto">
+        <div className="mt-10 max-w-lg mx-auto">
           <Input
             type="search"
             placeholder="Search for a tool (e.g., 'Compress PDF')"
-            className="w-full h-12 text-lg shadow-sm border-gray-300"
+            className="w-full h-14 text-lg shadow-lg border-slate-200 rounded-full px-6 focus-visible:ring-red-500"
           />
         </div>
       </header>
 
-      <main>
-        {/* Lặp qua danh sách Categories từ file tools-data.ts */}
+      <main className="space-y-24">
         {toolCategories.map((category) => (
-          <section key={category.id} id={category.id} className="mb-20 scroll-mt-24">
-            <h2 className="text-3xl font-bold tracking-tight mb-8 flex items-center text-gray-800">
-              <category.icon className="w-8 h-8 mr-3 text-red-600" />
+          <section key={category.id} id={category.id} className="scroll-mt-24">
+            <h2 className="text-3xl font-bold tracking-tight mb-8 flex items-center text-slate-800">
+              {category.icon ? (
+                <category.icon className="w-8 h-8 mr-3 text-red-600" />
+              ) : (
+                <Code className="w-8 h-8 mr-3 text-red-600" />
+              )}
               {category.name}
             </h2>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {category.tools.map((tool) => (
-                <Link href={tool.href} key={tool.name} className="group">
-                  <Card className="h-full hover:shadow-xl transition-all duration-300 border-gray-200 hover:border-red-200 hover:-translate-y-1">
-                    <CardHeader className="pb-2">
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="p-3 bg-red-50 rounded-xl group-hover:bg-red-600 transition-colors duration-300">
-                          {/* Render icon động từ dữ liệu */}
-                          <tool.icon className="w-6 h-6 text-red-600 group-hover:text-white transition-colors" />
+                <Link href={tool.href} key={tool.name} className="group block h-full">
+                  <Card className="h-full border border-slate-200 shadow-sm hover:shadow-xl hover:border-red-200 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden">
+                    <CardHeader className="pb-3 pt-8 px-6"> {/* Tăng padding top */}
+                      <div className="flex items-start justify-between mb-6"> {/* Tăng margin bottom */}
+                        
+                        {/* --- KHU VỰC ICON TO ĐẸP --- */}
+                        <div className="p-4 bg-red-50 rounded-2xl group-hover:bg-red-600 transition-colors duration-300">
+                          {tool.icon ? (
+                            // w-10 h-10 hoặc w-12 h-12 là kích thước icon to (40px - 48px)
+                            <tool.icon className="w-10 h-10 text-red-600 group-hover:text-white transition-colors" />
+                          ) : (
+                            <Code className="w-10 h-10 text-red-600 group-hover:text-white transition-colors" />
+                          )}
                         </div>
-                        {tool.isPremium && <Lock className="w-4 h-4 text-yellow-500" />}
+                        {/* --------------------------- */}
+
+                        {tool.isPremium && <Lock className="w-5 h-5 text-yellow-500" />}
                       </div>
-                      <CardTitle className="text-xl font-bold text-gray-900 group-hover:text-red-600 transition-colors">
+                      <CardTitle className="text-2xl font-bold text-slate-900 group-hover:text-red-600 transition-colors">
                         {tool.name}
                       </CardTitle>
                     </CardHeader>
-                    <CardContent>
-                      <CardDescription className="text-base line-clamp-2">
-                        {/* Nếu trong tools-data có description thì hiện, không thì hiện mặc định */}
+                    <CardContent className="px-6 pb-8">
+                      <CardDescription className="text-base text-slate-500 line-clamp-3 leading-relaxed">
                         {(tool as any).description || "Process your files efficiently with our specialized tool."}
                       </CardDescription>
-                      <div className="mt-4 flex items-center text-sm font-semibold text-red-600 opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0">
-                        Use Tool <ArrowRight className="ml-1 w-4 h-4" />
+                      
+                      {/* Nút mũi tên hiện ra khi hover */}
+                      <div className="mt-6 flex items-center text-sm font-bold text-red-600 opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
+                        Use Tool <ArrowRight className="ml-2 w-5 h-5" />
                       </div>
                     </CardContent>
                   </Card>
