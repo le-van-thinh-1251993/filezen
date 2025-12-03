@@ -2,15 +2,17 @@
 
 import { promises as fs } from "fs";
 import path from "path";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, degrees } from "pdf-lib"; // Nhớ có degrees để xoay PDF
 import sharp from "sharp";
 import { v4 as uuidv4 } from "uuid";
+import { z } from "zod";
 import { Packer, Paragraph, TextRun, Document } from "docx";
-import { coverLetterSchema, FormState, resizeImageSchema } from "./schemas";
+import * as XLSX from "xlsx"; // Thư viện Excel
+import mammoth from "mammoth"; // Thư viện Word
 
 const TEMP_DIR = path.join(process.cwd(), "temp");
 
-// Ensure temp directory exists
+// --- UTILITIES ---
 const ensureTempDir = async () => {
   try {
     await fs.access(TEMP_DIR);
@@ -19,317 +21,264 @@ const ensureTempDir = async () => {
   }
 };
 
-// --- Helper Functions ---
-async function saveFile(file: File): Promise<string> {
-  await ensureTempDir();
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
-  const filePath = path.join(TEMP_DIR, `${uuidv4()}-${file.name}`);
-  await fs.writeFile(filePath, buffer);
-  return filePath;
-}
-
 function createDownloadUrl(filePath: string): string {
   const fileName = path.basename(filePath);
   return `/api/download/${fileName}`;
 }
 
-// --- PDF Actions ---
+// ---------------------------------------------------------
+// 1. PDF TOOLS
+// ---------------------------------------------------------
 
-export async function mergePdf(
-  prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
+export async function mergePdf(prevState: any, formData: FormData) {
   const files = formData.getAll("files") as File[];
-  if (files.length < 2 || files.some((f) => f.size === 0)) {
-    return {
-      success: false,
-      message: "Please upload at least two valid PDF files to merge.",
-    };
-  }
+  // Xử lý trường hợp upload 1 file hoặc nhiều file
+  const fileList = files.length > 0 ? files : (formData.get("files") ? [formData.get("files")] : []);
+
+  if (fileList.length < 2) return { success: false, error: "Please upload at least two PDF files." };
 
   try {
     const mergedPdf = await PDFDocument.create();
-    for (const file of files) {
-      if (file.type !== "application/pdf") {
-        return {
-          success: false,
-          message: `File "${file.name}" is not a PDF.`,
-        };
+    for (const file of fileList) {
+      if(file instanceof File) {
+          const pdfBytes = await file.arrayBuffer();
+          const pdf = await PDFDocument.load(pdfBytes);
+          const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+          copiedPages.forEach((page) => mergedPdf.addPage(page));
       }
-      const pdfBytes = await file.arrayBuffer();
-      const pdf = await PDFDocument.load(pdfBytes);
-      const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
-      copiedPages.forEach((page) => mergedPdf.addPage(page));
     }
-
     const mergedPdfBytes = await mergedPdf.save();
     await ensureTempDir();
     const outputPath = path.join(TEMP_DIR, `${uuidv4()}-merged.pdf`);
     await fs.writeFile(outputPath, mergedPdfBytes);
-
-    return {
-      success: true,
-      message: "PDFs merged successfully!",
-      downloadUrl: createDownloadUrl(outputPath),
-    };
+    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
   } catch (error) {
-    console.error(error);
-    return {
-      success: false,
-      message:
-        "Failed to merge PDFs. Please ensure you are uploading valid PDF files.",
-    };
+    return { success: false, error: "Merge failed. Check your files." };
   }
 }
 
-// --- Image Actions ---
-
-export async function resizeImage(
-  prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const file = formData.get("file") as File;
-  if (!file || file.size === 0) {
-    return { success: false, message: "Please upload an image file." };
-  }
-
-  const validatedFields = resizeImageSchema.safeParse({
-    width: formData.get("width"),
-    height: formData.get("height"),
-  });
-
-  if (!validatedFields.success) {
-    return {
-      success: false,
-      message: "Invalid dimensions provided.",
-      issues: validatedFields.error.flatten().fieldErrors,
-    };
-  }
-
-  const { width, height } = validatedFields.data;
-
-  try {
-    const inputPath = await saveFile(file);
-    const outputPath = path.join(
-      TEMP_DIR,
-      `${uuidv4()}-resized-${path.basename(file.name)}`
-    );
-
-    await sharp(inputPath).resize(width, height).toFile(outputPath);
-
-    await fs.unlink(inputPath); // Clean up original file
-
-    return {
-      success: true,
-      message: "Image resized successfully!",
-      downloadUrl: createDownloadUrl(outputPath),
-    };
-  } catch (error) {
-    console.error(error);
-    return { success: false, message: "Failed to resize image." };
-  }
-}
-
-// --- Text Actions ---
-
-export async function handleBase64(
-  prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const text = formData.get("text") as string;
-  const action = formData.get("action") as "encode" | "decode";
-
-  if (!text) {
-    return { success: false, message: "Please enter text to process." };
-  }
-
-  try {
-    let result: string;
-    if (action === "encode") {
-      result = Buffer.from(text, "utf-8").toString("base64");
-    } else {
-      result = Buffer.from(text, "base64").toString("utf-8");
-    }
-    return { success: true, message: "Operation successful!", result };
-  } catch (error) {
-    return {
-      success: false,
-      message: "Invalid input for the selected operation.",
-    };
-  }
-}
-
-export async function beautifyJson(
-  prevState: FormState,
-  formData: FormData
-): Promise<FormS> {
-  const text = formData.get("text") as string;
-  if (!text) {
-    return { success: false, message: "Please enter JSON to beautify." };
-  }
-
-  try {
-    const parsed = JSON.parse(text);
-    const result = JSON.stringify(parsed, null, 2);
-    return { success: true, message: "JSON beautified!", result };
-  } catch (error) {
-    return { success: false, message: "Invalid JSON provided." };
-  }
-}
-
-// --- Template Generator Actions ---
-
-export async function generateCoverLetter(
-  prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const validatedFields = coverLetterSchema.safeParse(
-    Object.fromEntries(formData.entries())
-  );
-
-  if (!validatedFields.success) {
-    return {
-      success: false,
-      message: "Please fill all required fields.",
-      issues: validatedFields.error.flatten().fieldErrors,
-    };
-  }
-
-  const { name, role, company, experience } = validatedFields.data;
-  const date = new Date().toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-
-  const content = `...`; // Same content as generated
-
-  try {
-    await ensureTempDir();
-
-    // Generate PDF
-    const pdfDoc = await PDFDocument.create();
-    const page = pdfDoc.addPage();
-    page.drawText(content.trim(), {
-      x: 50,
-      y: page.getHeight() - 70,
-      size: 12,
-      lineHeight: 15,
-    });
-    const pdfBytes = await pdfDoc.save();
-    const pdfPath = path.join(TEMP_DIR, `${uuidv4()}-cover-letter.pdf`);
-    await fs.writeFile(pdfPath, pdfBytes);
-
-    // Generate DOCX
-    const doc = new Document({
-      sections: [
-        {
-          children: content
-            .trim()
-            .split("\n\n")
-            .map((p) => new Paragraph({ children: [new TextRun(p)] })),
-        },
-      ],
-    });
-    const docxBuffer = await Packer.toBuffer(doc);
-    const docxPath = path.join(TEMP_DIR, `${uuidv4()}-cover-letter.docx`);
-    await fs.writeFile(docxPath, docxBuffer);
-
-    return {
-      success: true,
-      message: "Documents generated successfully!",
-      pdfUrl: createDownloadUrl(pdfPath),
-      docxUrl: createDownloadUrl(docxPath),
-    };
-  } catch (error) {
-    console.error(error);
-    return { success: false, message: "Failed to generate documents." };
-  }
-}
-// 1. Hàm hỗ trợ phân tích chuỗi trang (Ví dụ: "1-3, 5" -> [0, 1, 2, 4])
 function parsePageRange(range: string, totalPages: number): number[] {
   const pages = new Set<number>();
-  const parts = range.split(",");
-
-  parts.forEach((part) => {
+  range.split(",").forEach((part) => {
     const [start, end] = part.split("-").map((p) => parseInt(p.trim()));
     if (!isNaN(start)) {
-      if (!isNaN(end)) {
-        // Xử lý khoảng (ví dụ: 1-3)
-        for (let i = start; i <= end; i++) {
-          if (i >= 1 && i <= totalPages) pages.add(i - 1);
-        }
-      } else {
-        // Xử lý trang đơn (ví dụ: 5)
-        if (start >= 1 && start <= totalPages) pages.add(start - 1);
-      }
+      if (!isNaN(end)) { for (let i = start; i <= end; i++) if (i >= 1 && i <= totalPages) pages.add(i - 1); } 
+      else { if (start >= 1 && start <= totalPages) pages.add(start - 1); }
     }
   });
-
   return Array.from(pages).sort((a, b) => a - b);
 }
 
-// 2. Action Split PDF
 export async function splitPdf(prevState: any, formData: FormData) {
   const file = formData.get("file") as File;
-  const range = formData.get("range") as string; // Ví dụ: "1-5"
-
-  if (!file || !range) {
-    return { success: false, error: "Please upload a file and enter page range." };
-  }
+  const range = formData.get("range") as string;
+  if (!file || !range) return { success: false, error: "Missing file or range." };
 
   try {
     const pdfBytes = await file.arrayBuffer();
     const pdfDoc = await PDFDocument.load(pdfBytes);
-    const totalPages = pdfDoc.getPageCount();
+    const pageIndices = parsePageRange(range, pdfDoc.getPageCount());
     
-    // Lấy danh sách trang cần tách
-    const pageIndices = parsePageRange(range, totalPages);
+    if (pageIndices.length === 0) return { success: false, error: "Invalid range." };
 
-    if (pageIndices.length === 0) {
-        return { success: false, error: "Invalid page range." };
-    }
-
-    // Tạo file PDF mới chỉ chứa các trang đã chọn
     const newPdf = await PDFDocument.create();
     const copiedPages = await newPdf.copyPages(pdfDoc, pageIndices);
     copiedPages.forEach((page) => newPdf.addPage(page));
 
-    const newPdfBytes = await newPdf.save();
-    
-    // Lưu file
     await ensureTempDir();
     const outputPath = path.join(TEMP_DIR, `${uuidv4()}-split.pdf`);
-    await fs.writeFile(outputPath, newPdfBytes);
-
+    await fs.writeFile(outputPath, await newPdf.save());
     return { success: true, downloadUrl: createDownloadUrl(outputPath) };
   } catch (error) {
-    console.error(error);
-    return { success: false, error: "Failed to split PDF." };
+    return { success: false, error: "Split failed." };
   }
 }
 
-// 3. Action Compress PDF (Cơ bản: Tối ưu hóa lại cấu trúc file)
 export async function compressPdf(prevState: any, formData: FormData) {
     const file = formData.get("file") as File;
-    if (!file) return { success: false, error: "Please upload a PDF file." };
-
+    if (!file) return { success: false, error: "Upload a PDF." };
     try {
         const pdfBytes = await file.arrayBuffer();
-        // Load PDF (chức năng nén của pdf-lib khá hạn chế, đây là cách tối ưu lại object)
         const pdfDoc = await PDFDocument.load(pdfBytes);
-        
-        // Save lại file (thường sẽ giảm dung lượng nếu file gốc chứa nhiều rác)
-        const compressedPdfBytes = await pdfDoc.save({ useObjectStreams: false }); 
-        
         await ensureTempDir();
         const outputPath = path.join(TEMP_DIR, `${uuidv4()}-compressed.pdf`);
-        await fs.writeFile(outputPath, compressedPdfBytes);
-
+        await fs.writeFile(outputPath, await pdfDoc.save({ useObjectStreams: false }));
         return { success: true, downloadUrl: createDownloadUrl(outputPath) };
-    } catch (error) {
-        console.error(error);
-        return { success: false, error: "Failed to compress PDF." };
-    }
+    } catch { return { success: false, error: "Compression failed." }; }
+}
+
+export async function editPdf(prevState: any, formData: FormData) {
+  const file = formData.get("file") as File;
+  const rotation = parseInt(formData.get("rotation") as string) || 0;
+  if (!file) return { success: false, error: "Upload a PDF." };
+
+  try {
+    const pdfBytes = await file.arrayBuffer();
+    const pdfDoc = await PDFDocument.load(pdfBytes);
+    pdfDoc.getPages().forEach((page) => {
+      page.setRotation(degrees(page.getRotation().angle + rotation));
+    });
+    await ensureTempDir();
+    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-rotated.pdf`);
+    await fs.writeFile(outputPath, await pdfDoc.save());
+    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
+  } catch { return { success: false, error: "Edit failed." }; }
+}
+
+// ---------------------------------------------------------
+// 2. IMAGE TOOLS
+// ---------------------------------------------------------
+
+export async function resizeImage(prevState: any, formData: FormData) {
+  const file = formData.get("file") as File;
+  const width = parseInt(formData.get("width") as string);
+  const height = parseInt(formData.get("height") as string);
+  if (!file) return { success: false, error: "Upload an image." };
+
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await ensureTempDir();
+    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-resized.png`);
+    await sharp(buffer).resize(width, height, { fit: 'fill' }).toFile(outputPath);
+    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
+  } catch { return { success: false, error: "Resize failed." }; }
+}
+
+export async function compressImage(prevState: any, formData: FormData) {
+  const file = formData.get("file") as File;
+  const quality = parseInt(formData.get("quality") as string) || 80;
+  if (!file) return { success: false, error: "Upload an image." };
+
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await ensureTempDir();
+    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-compressed.jpg`);
+    await sharp(buffer).jpeg({ quality, mozjpeg: true }).toFile(outputPath);
+    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
+  } catch { return { success: false, error: "Compression failed." }; }
+}
+
+export async function convertImage(prevState: any, formData: FormData) {
+  const file = formData.get("file") as File;
+  const format = formData.get("format") as string;
+  if (!file) return { success: false, error: "Upload an image." };
+
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await ensureTempDir();
+    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-converted.${format}`);
+    let pipeline = sharp(buffer);
+    if (format === "jpg") pipeline = pipeline.jpeg();
+    else if (format === "png") pipeline = pipeline.png();
+    else if (format === "webp") pipeline = pipeline.webp();
+    await pipeline.toFile(outputPath);
+    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
+  } catch { return { success: false, error: "Convert failed." }; }
+}
+
+export async function editImage(prevState: any, formData: FormData) {
+  const file = formData.get("file") as File;
+  const rotate = parseInt(formData.get("rotate") as string) || 0;
+  const flip = formData.get("flip") === "on";
+  const grayscale = formData.get("grayscale") === "on";
+  if (!file) return { success: false, error: "Upload an image." };
+
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    await ensureTempDir();
+    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-edited.png`);
+    let pipeline = sharp(buffer);
+    if (rotate !== 0) pipeline = pipeline.rotate(rotate);
+    if (flip) pipeline = pipeline.flop();
+    if (grayscale) pipeline = pipeline.grayscale();
+    await pipeline.toFile(outputPath);
+    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
+  } catch { return { success: false, error: "Edit failed." }; }
+}
+
+// ---------------------------------------------------------
+// 3. WORD & EXCEL TOOLS
+// ---------------------------------------------------------
+
+export async function convertExcelToCsv(prevState: any, formData: FormData) {
+  const file = formData.get("file") as File;
+  if (!file) return { success: false, error: "Upload an Excel file." };
+
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const workbook = XLSX.read(buffer, { type: "buffer" });
+    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+    const csv = XLSX.utils.sheet_to_csv(worksheet);
+    
+    await ensureTempDir();
+    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-converted.csv`);
+    await fs.writeFile(outputPath, csv);
+    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
+  } catch (e) { console.error(e); return { success: false, error: "Excel conversion failed." }; }
+}
+
+export async function convertWordToText(prevState: any, formData: FormData) {
+  const file = formData.get("file") as File;
+  if (!file) return { success: false, error: "Upload a Word file." };
+
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const result = await mammoth.extractRawText({ buffer: buffer });
+    await ensureTempDir();
+    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-extracted.txt`);
+    await fs.writeFile(outputPath, result.value);
+    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
+  } catch (e) { console.error(e); return { success: false, error: "Word conversion failed." }; }
+}
+
+// ---------------------------------------------------------
+// 4. TEXT & TEMPLATE TOOLS
+// ---------------------------------------------------------
+
+export async function handleBase64(prevState: any, formData: FormData) {
+    const text = formData.get("text") as string;
+    const action = formData.get("action") as "encode" | "decode";
+    try {
+        const result = action === "encode" 
+            ? Buffer.from(text).toString("base64")
+            : Buffer.from(text, "base64").toString("utf-8");
+        return { success: true, result };
+    } catch { return { success: false, error: "Invalid input." }; }
+}
+
+export async function beautifyJson(prevState: any, formData: FormData) {
+    try {
+        return { success: true, result: JSON.stringify(JSON.parse(formData.get("text") as string), null, 2) };
+    } catch { return { success: false, error: "Invalid JSON." }; }
+}
+
+const coverLetterSchema = z.object({
+    name: z.string().min(1), role: z.string().min(1),
+    company: z.string().min(1), experience: z.string().min(1),
+});
+
+export async function generateCoverLetter(prevState: any, formData: FormData) {
+    const val = coverLetterSchema.safeParse({
+        name: formData.get("name"), role: formData.get("role"),
+        company: formData.get("company"), experience: formData.get("experience"),
+    });
+    if (!val.success) return { success: false, error: "Fill fields." };
+    
+    const { name, role, company, experience } = val.data;
+    const content = `Date: ${new Date().toLocaleDateString()}\n\nDear Hiring Manager at ${company},\n\nI am applying for ${role}.\n${experience}\n\nSincerely,\n${name}`;
+
+    try {
+        await ensureTempDir();
+        const pdfDoc = await PDFDocument.create();
+        const page = pdfDoc.addPage();
+        page.drawText(content, { x: 50, y: page.getHeight() - 50, size: 12 });
+        const pdfPath = path.join(TEMP_DIR, `${uuidv4()}-cover.pdf`);
+        await fs.writeFile(pdfPath, await pdfDoc.save());
+
+        const doc = new Document({ sections: [{ children: content.split('\n').map(t => new Paragraph({ children: [new TextRun(t)] })) }] });
+        const docxPath = path.join(TEMP_DIR, `${uuidv4()}-cover.docx`);
+        await fs.writeFile(docxPath, await Packer.toBuffer(doc));
+
+        return { success: true, pdfUrl: createDownloadUrl(pdfPath), docxUrl: createDownloadUrl(docxPath) };
+    } catch { return { success: false, error: "Gen failed." }; }
 }

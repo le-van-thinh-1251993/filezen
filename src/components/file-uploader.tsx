@@ -42,7 +42,7 @@ export function FileUploader({
           ) : (
             <>
               <p className="font-medium text-muted-foreground">Kéo & thả file vào đây, hoặc nhấn để chọn file</p>
-              <p className="text-sm text-slate-500">Vui lòng chỉ tải lên file PDF.</p>
+              <p className="text-sm text-slate-500">Vui lòng tải file đúng định dạng</p>
             </>
           )}
         </div>

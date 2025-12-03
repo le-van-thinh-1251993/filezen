@@ -1,88 +1,80 @@
-"use client";
-
-import { useFormState, useFormStatus } from "react-dom";
-// Nếu import lỗi, hãy kiểm tra lại đường dẫn file actions.ts trong thư mục src/lib/
-import { mergePdf } from "@/lib/actions"; 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { ArrowRight, Lock } from "lucide-react"; // Import icon
+import Link from "next/link";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { FileUploader } from "@/components/file-uploader";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Download, Loader2, Shuffle } from "lucide-react";
 
-// Khởi tạo trạng thái ban đầu cho form
-const initialState = {
-  success: false,
-  error: null as string | null, // Định nghĩa kiểu dữ liệu rõ ràng hơn
-  downloadUrl: null as string | null,
-};
+// --- QUAN TRỌNG: Import dữ liệu từ file bạn đã sửa ---
+import { toolCategories } from "@/lib/tools-data"; 
+// ----------------------------------------------------
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" disabled={pending} className="w-full">
-      {pending ? (
-        <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Merging...
-        </>
-      ) : (
-        <>
-          <Shuffle className="mr-2 h-4 w-4" /> Merge PDFs
-        </>
-      )}
-    </Button>
-  );
-}
-
-export default function MergePdfPage() {
-  // @ts-ignore - Bỏ qua lỗi check type tạm thời nếu state chưa khớp hoàn toàn
-  const [state, formAction] = useFormState(mergePdf, initialState);
-  const [files, setFiles] = useState<File[]>([]);
-
-  useEffect(() => {
-    // @ts-ignore
-    if (state?.success === false && state?.error) {
-       // @ts-ignore
-      toast.error("Merge Failed", { description: state.error });
-    }
-  }, [state]);
-
-  const handleFilesAccepted = (acceptedFiles: File[]) => {
-    setFiles(acceptedFiles);
-  };
-
+export default function Home() {
   return (
     <div className="container mx-auto px-4 py-12">
-      <Card className="max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle className="text-2xl">Merge PDF</CardTitle>
-          <CardDescription>Combine multiple PDF files into a single document.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action={formAction} className="space-y-6">
-            <FileUploader
-              onFilesAccepted={handleFilesAccepted}
-              multiple={true}
-              accept={{ "application/pdf": [".pdf"] }}
-            />
-            {files.length > 0 && <SubmitButton />}
-          </form>
+      <header className="text-center mb-12">
+        <h1 className="text-4xl md:text-5xl font-black tracking-tight text-gray-900 mb-6">
+          The Only Online Toolkit You'll Ever <br className="hidden md:block" />
+          <span className="text-red-600">Need</span>
+        </h1>
+        <p className="mt-4 text-xl text-gray-600 max-w-2xl mx-auto">
+          Compress, convert, and edit your files with our comprehensive suite of online tools. Fast, free, and secure.
+        </p>
+        <div className="mt-8 max-w-md mx-auto">
+          <Input
+            type="search"
+            placeholder="Search for a tool (e.g., 'Compress PDF')"
+            className="w-full h-12 text-lg shadow-sm border-gray-300"
+          />
+        </div>
+      </header>
 
-          {/* @ts-ignore */}
-          {state?.success && state?.downloadUrl && (
-            <div className="mt-6 p-4 bg-green-100 border border-green-200 rounded-lg text-center">
-              <h3 className="font-semibold text-green-800">Merge Successful!</h3>
-              <p className="text-sm text-green-700 mb-4">Your file is ready for download.</p>
-              <Button asChild>
-                 {/* @ts-ignore */}
-                <a href={state.downloadUrl} download>
-                  <Download className="mr-2 h-4 w-4" /> Download Merged PDF
-                </a>
-              </Button>
+      <main>
+        {/* Lặp qua danh sách Categories từ file tools-data.ts */}
+        {toolCategories.map((category) => (
+          <section key={category.id} id={category.id} className="mb-20 scroll-mt-24">
+            <h2 className="text-3xl font-bold tracking-tight mb-8 flex items-center text-gray-800">
+              <category.icon className="w-8 h-8 mr-3 text-red-600" />
+              {category.name}
+            </h2>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {category.tools.map((tool) => (
+                <Link href={tool.href} key={tool.name} className="group">
+                  <Card className="h-full hover:shadow-xl transition-all duration-300 border-gray-200 hover:border-red-200 hover:-translate-y-1">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="p-3 bg-red-50 rounded-xl group-hover:bg-red-600 transition-colors duration-300">
+                          {/* Render icon động từ dữ liệu */}
+                          <tool.icon className="w-6 h-6 text-red-600 group-hover:text-white transition-colors" />
+                        </div>
+                        {tool.isPremium && <Lock className="w-4 h-4 text-yellow-500" />}
+                      </div>
+                      <CardTitle className="text-xl font-bold text-gray-900 group-hover:text-red-600 transition-colors">
+                        {tool.name}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <CardDescription className="text-base line-clamp-2">
+                        {/* Nếu trong tools-data có description thì hiện, không thì hiện mặc định */}
+                        {(tool as any).description || "Process your files efficiently with our specialized tool."}
+                      </CardDescription>
+                      <div className="mt-4 flex items-center text-sm font-semibold text-red-600 opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0">
+                        Use Tool <ArrowRight className="ml-1 w-4 h-4" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </section>
+        ))}
+      </main>
     </div>
   );
 }
