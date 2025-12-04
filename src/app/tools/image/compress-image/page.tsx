@@ -1,49 +1,45 @@
 "use client";
 
-import { compressImage } from "@/lib/actions"; // Gọi đúng hàm compressImage
+import { compressImage } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
-import { Minimize2 } from "lucide-react"; // Icon nén nhỏ lại
+import { Minimize2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { Card, CardContent } from "@/components/ui/card";
 import { useState } from "react";
 
 export default function CompressImagePage() {
-  const [quality, setQuality] = useState(80); // State để hiển thị số % chất lượng
+  const [quality, setQuality] = useState(80);
 
   return (
     <ToolLayout
       title="Compress Image"
       description="Reduce image file size while maintaining good quality."
       action={compressImage}
-      // Chấp nhận file ảnh
-      accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
+      accept={{ "image/*": [".png", ".jpg", ".jpeg"] }}
       multiple={false}
-      submitButtonText={`Compress to ${quality}% Quality`}
+      submitButtonText="Compress Image"
       submitButtonIcon={Minimize2}
     >
-      {/* --- INPUT CHỌN CHẤT LƯỢNG (Thanh trượt) --- */}
-      <div className="space-y-4 bg-white p-6 rounded-lg border shadow-sm">
-        <div className="flex justify-between items-center">
-            <Label className="text-base font-semibold">Image Quality: <span className="text-red-600">{quality}%</span></Label>
-            <span className="text-xs text-muted-foreground">(Lower % = Smaller file size)</span>
-        </div>
-        
-        {/* Input dạng thanh trượt (Range) từ 10% đến 100% */}
-        <input
-          type="range"
-          name="quality"
-          min="10"
-          max="100"
-          value={quality}
-          onChange={(e) => setQuality(Number(e.target.value))}
-          className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-red-600"
-        />
-        
-        <div className="flex justify-between text-xs font-medium text-gray-500">
-            <span>Low Quality (Smallest)</span>
-            <span>Best Quality (Largest)</span>
-        </div>
-      </div>
-      {/* --------------------------------------------- */}
+      <Card>
+        <CardContent className="p-6 space-y-6">
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <Label className="text-base font-semibold">Quality</Label>
+              <span className="px-3 py-1 text-sm font-bold text-primary bg-primary/10 rounded-full">
+                {quality}
+              </span>
+            </div>
+            <Slider
+              defaultValue={[quality]}
+              onValueChange={(value) => setQuality(value[0])}
+              max={100}
+              step={1}
+            />
+            <input type="hidden" name="quality" value={quality} />
+          </div>
+        </CardContent>
+      </Card>
     </ToolLayout>
   );
 }

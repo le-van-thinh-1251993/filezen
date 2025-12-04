@@ -1,65 +1,67 @@
 "use client";
 
-import { editImage } from "@/lib/actions";
-import { ToolLayout } from "@/components/tool-layout";
-import { SlidersHorizontal } from "lucide-react";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch"; // Cần cài switch nếu chưa có
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
-export default function EditImagePage() {
-  return (
-    <ToolLayout
-      title="Edit Image"
-      description="Rotate, flip, or apply filters to your photos."
-      action={editImage}
-      accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
-      multiple={false}
-      submitButtonText="Process Image"
-      submitButtonIcon={SlidersHorizontal}
-    >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-6 rounded-xl border shadow-sm">
-        
-        {/* 1. Xoay ảnh */}
-        <div className="space-y-2">
-          <Label className="font-semibold">Rotate</Label>
-          <Select name="rotate" defaultValue="0">
-            <SelectTrigger className="h-11">
-              <SelectValue placeholder="No Rotation" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="0">No Rotation</SelectItem>
-              <SelectItem value="90">90° Clockwise</SelectItem>
-              <SelectItem value="180">180°</SelectItem>
-              <SelectItem value="270">90° Counter Clockwise</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* 2. Các tùy chọn bật tắt (Switch) */}
-        <div className="flex flex-col gap-4 justify-center">
-          
-          {/* Lật ngang (Mirror) */}
-          <div className="flex items-center justify-between p-3 border rounded-lg hover:bg-slate-50">
-            <Label htmlFor="flip" className="cursor-pointer">Flip Horizontal (Mirror)</Label>
-            {/* Dùng input checkbox ẩn để gửi form data đơn giản */}
-            <input type="checkbox" name="flip" id="flip" className="w-5 h-5 accent-red-600 cursor-pointer" />
-          </div>
-
-          {/* Đen trắng */}
-          <div className="flex items-center justify-between p-3 border rounded-lg hover:bg-slate-50">
-            <Label htmlFor="grayscale" className="cursor-pointer">Black & White</Label>
-            <input type="checkbox" name="grayscale" id="grayscale" className="w-5 h-5 accent-red-600 cursor-pointer" />
-          </div>
-
-        </div>
-      </div>
-    </ToolLayout>
-  );
-}
+ import { editImage } from "@/lib/actions";
+ import { ToolLayout } from "@/components/tool-layout";
+ import { Wand2 } from "lucide-react";
+ import { Label } from "@/components/ui/label";
+ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+ import { Card, CardContent } from "@/components/ui/card";
+ 
+ export default function EditImagePage() {
+   return (
+     <ToolLayout
+       title="Edit Image"
+       description="Rotate, flip, and apply filters to your images."
+       action={editImage}
+       accept={{ "image/*": [".png", ".jpg", ".jpeg"] }}
+       multiple={false}
+       submitButtonText="Apply Changes"
+       submitButtonIcon={Wand2}
+     >
+       <Card>
+         <CardContent className="p-6 space-y-6">
+           {/* Rotate Options */}
+           <div className="space-y-3">
+             <Label className="text-base font-semibold">Rotate</Label>
+             <RadioGroup defaultValue="0" name="rotate" className="flex flex-wrap gap-x-6 gap-y-3">
+               <div className="flex items-center space-x-2">
+                 <RadioGroupItem value="0" id="rotate-0" />
+                 <Label htmlFor="rotate-0" className="cursor-pointer">0°</Label>
+               </div>
+               <div className="flex items-center space-x-2">
+                 <RadioGroupItem value="90" id="rotate-90" />
+                 <Label htmlFor="rotate-90" className="cursor-pointer">90°</Label>
+               </div>
+               <div className="flex items-center space-x-2">
+                 <RadioGroupItem value="180" id="rotate-180" />
+                 <Label htmlFor="rotate-180" className="cursor-pointer">180°</Label>
+               </div>
+               <div className="flex items-center space-x-2">
+                 <RadioGroupItem value="270" id="rotate-270" />
+                 <Label htmlFor="rotate-270" className="cursor-pointer">270°</Label>
+               </div>
+             </RadioGroup>
+           </div>
+           {/* Flip Options */}
+           <div className="space-y-3">
+             <Label className="text-base font-semibold">Flip</Label>
+             <RadioGroup defaultValue="none" name="flip" className="flex flex-wrap gap-x-6 gap-y-3">
+               <div className="flex items-center space-x-2">
+                 <RadioGroupItem value="none" id="flip-none" />
+                 <Label htmlFor="flip-none" className="cursor-pointer">None</Label>
+               </div>
+               <div className="flex items-center space-x-2">
+                 <RadioGroupItem value="horizontal" id="flip-horizontal" />
+                 <Label htmlFor="flip-horizontal" className="cursor-pointer">Horizontal</Label>
+               </div>
+               <div className="flex items-center space-x-2">
+                 <RadioGroupItem value="vertical" id="flip-vertical" />
+                 <Label htmlFor="flip-vertical" className="cursor-pointer">Vertical</Label>
+               </div>
+             </RadioGroup>
+           </div>
+         </CardContent>
+       </Card>
+     </ToolLayout>
+   );
+ }

@@ -1,43 +1,44 @@
 "use client";
 
-import { convertImage } from "@/lib/actions"; // 1. Import đúng hàm convertImage
+import { convertImage } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
-import { FileImage } from "lucide-react"; // Đổi icon cho hợp lý
+import { Repeat } from "lucide-react";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Card, CardContent } from "@/components/ui/card";
 
-export default function ConvertImagePage() { // 2. Đổi tên component cho đúng
+export default function ConvertImagePage() {
   return (
     <ToolLayout
       title="Convert Image"
       description="Convert your images to JPG, PNG, or WEBP format."
-      action={convertImage} // 3. Gọi hàm action vừa viết
-      accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }} // 4. Sửa accept đúng chuẩn ảnh
+      action={convertImage}
+      accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
       multiple={false}
-      submitButtonText="Convert Now"
-      submitButtonIcon={FileImage}
+      submitButtonText="Convert Image"
+      submitButtonIcon={Repeat}
     >
-      {/* --- PHẦN CHỌN ĐỊNH DẠNG (Input phụ) --- */}
-      <div className="space-y-2 bg-white p-4 rounded-lg border shadow-sm">
-        <Label className="text-base font-semibold">Convert to:</Label>
-        <Select name="format" defaultValue="png">
-          <SelectTrigger className="h-12 text-lg">
-            <SelectValue placeholder="Select format" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="png">PNG</SelectItem>
-            <SelectItem value="jpg">JPG</SelectItem>
-            <SelectItem value="webp">WEBP</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      {/* ----------------------------------------- */}
+      <Card>
+        <CardContent className="p-6 space-y-6">
+          <div className="space-y-3">
+            <Label className="text-base font-semibold">Convert to</Label>
+            <RadioGroup defaultValue="jpg" name="format" className="flex flex-wrap gap-x-6 gap-y-3">
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="jpg" id="jpg" />
+                <Label htmlFor="jpg" className="cursor-pointer">JPG</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="png" id="png" />
+                <Label htmlFor="png" className="cursor-pointer">PNG</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="webp" id="webp" />
+                <Label htmlFor="webp" className="cursor-pointer">WEBP</Label>
+              </div>
+            </RadioGroup>
+          </div>
+        </CardContent>
+      </Card>
     </ToolLayout>
   );
 }

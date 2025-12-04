@@ -2,43 +2,43 @@
 
 import { editPdf } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
-import { RotateCw, FilePenLine } from "lucide-react"; // Icon xoay và sửa
+import { Wand2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Card, CardContent } from "@/components/ui/card";
 
 export default function EditPdfPage() {
   return (
     <ToolLayout
-      title="Edit PDF (Rotate)"
-      description="Rotate your PDF pages permanently to correct orientation."
+      title="Edit PDF"
+      description="Rotate pages in your PDF document."
       action={editPdf}
       accept={{ "application/pdf": [".pdf"] }}
       multiple={false}
       submitButtonText="Apply Changes"
-      submitButtonIcon={FilePenLine}
+      submitButtonIcon={Wand2}
     >
-      {/* --- INPUT CHỌN GÓC XOAY --- */}
-      <div className="space-y-3 bg-white p-5 rounded-xl border shadow-sm">
-        <Label className="text-base font-semibold flex items-center gap-2">
-          <RotateCw className="w-4 h-4" /> Rotation Direction
-        </Label>
-        <Select name="rotation" defaultValue="90">
-          <SelectTrigger className="h-12 text-lg">
-            <SelectValue placeholder="Select rotation" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="90">Rotate Right 90° (Clockwise)</SelectItem>
-            <SelectItem value="180">Rotate 180° (Upside Down)</SelectItem>
-            <SelectItem value="270">Rotate Left 90° (Counter Clockwise)</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <Card>
+        <CardContent className="p-6 space-y-6">
+          <div className="space-y-3">
+            <Label className="text-base font-semibold">Rotate All Pages</Label>
+            <RadioGroup defaultValue="0" name="rotate" className="flex flex-wrap gap-x-6 gap-y-3">
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="0" id="rotate-0" />
+                <Label htmlFor="rotate-0" className="cursor-pointer">0° (No change)</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="90" id="rotate-90" />
+                <Label htmlFor="rotate-90" className="cursor-pointer">90° Clockwise</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="180" id="rotate-180" />
+                <Label htmlFor="rotate-180" className="cursor-pointer">180°</Label>
+              </div>
+            </RadioGroup>
+          </div>
+        </CardContent>
+      </Card>
     </ToolLayout>
   );
 }
