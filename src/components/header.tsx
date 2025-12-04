@@ -15,14 +15,17 @@ import { toolCategories } from "@/lib/tools-data";
 import { PdfIcon } from "./custom-icons"; 
 
 export function Header() {
+  // Thêm state để quản lý việc đóng/mở menu chính
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-[100] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm transition-colors duration-300">
       <div className="container flex h-20 items-center px-4 md:px-8 relative justify-between">
         
         {/* --- 1. TRÁI: MENU 3 GẠCH (HOVER MENU) --- */}
         <div className="flex items-center gap-4">
-
-          <HoverCard openDelay={0} closeDelay={200}>
+          {/* Chuyển HoverCard thành dạng được kiểm soát (controlled) */}
+          <HoverCard open={isMenuOpen} onOpenChange={setIsMenuOpen} openDelay={0} closeDelay={200}>
             <HoverCardTrigger asChild>
               <div className="py-4">
                 <button className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none">
@@ -86,6 +89,7 @@ export function Header() {
                             <Link
                               key={tool.name}
                               href={tool.href}
+                              onClick={() => setIsMenuOpen(false)} // <-- Thêm onClick để đóng menu
                               className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-transparent dark:hover:bg-accent hover:text-blue-600 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:hover:border-accent"
                             >
                               {/* Thay thế dấu chấm tròn bằng icon của tool */}
@@ -104,7 +108,7 @@ export function Header() {
 
               {/* --- HOME LINK ĐÃ THÊM ICON --- */}
               <div className="border-t border-border p-2 bg-muted/20 rounded-b-xl">
-                <Link href="/" className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
+                <Link href="/" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
                   <Home className="h-5 w-5 text-blue-600" />  {/* ⬅️ ICON XANH */}
                   Về trang chủ
                 </Link>
