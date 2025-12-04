@@ -14,9 +14,9 @@ export const toolCategories = [
     icon: PdfIcon,
     tools: [
       { name: "Merge PDF", href: "/tools/pdf/merge-pdf", icon: MergeIcon, isPremium: false, description: "Combine multiple PDF files into a single document." },
-      { name: "Split PDF", href: "/tools/pdf/split-pdf", icon: SplitIcon, isPremium: true, description: "Extract one or more pages from a PDF file." },
+      { name: "Split PDF", href: "/tools/pdf/split-pdf", icon: SplitIcon, isPremium: true, description: "Extract one or more pages from a PDF file.", isNew: true },
       { name: "Compress PDF", href: "/tools/pdf/compress-pdf", icon: CompressIcon, isPremium: false, description: "Reduce the file size of your PDF while optimizing for quality." },
-      { name: "Edit PDF", href: "/tools/pdf/edit-pdf", icon: EditIcon, isPremium: false, description: "Rotate and organize PDF pages." },
+      { name: "Edit PDF", href: "/tools/pdf/edit-pdf", icon: EditIcon, isPremium: false, description: "Rotate and organize PDF pages.", isNew: true },
     ],
   },
   {
@@ -27,7 +27,7 @@ export const toolCategories = [
       { name: "Resize Image", href: "/tools/image/resize-image", icon: ResizeIcon, isPremium: false, description: "Resize an image by defining new dimensions in pixels." },
       { name: "Convert Image", href: "/tools/image/convert-image", icon: ConvertIcon, isPremium: false, description: "Convert your images to JPG, PNG, or WEBP format." },
       { name: "Compress Image", href: "/tools/image/compress-image", icon: CompressIcon, isPremium: true, description: "Reduce image file size while maintaining good quality." },
-      { name: "Edit Image", href: "/tools/image/edit-image", icon: EditIcon, isPremium: false, description: "Rotate, flip, and apply filters to images." },
+      { name: "Edit Image", href: "/tools/image/edit-image", icon: EditIcon, isPremium: false, description: "Rotate, flip, and apply filters to images.", isNew: true },
     ],
   },
   {
