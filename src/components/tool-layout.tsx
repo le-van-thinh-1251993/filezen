@@ -1,7 +1,7 @@
 "use client";
 
 // Lưu ý: Import đúng tên component FileUploader bạn đã tạo trước đó
-import { FileUploader } from "@/components/file-uploader"; 
+import { FileUploader, FileWithId } from "@/components/file-uploader"; 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Download, CheckCircle } from "lucide-react";
@@ -41,17 +41,13 @@ export function ToolLayout({
   submitButtonIcon
 }: ToolLayoutProps) {
   
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<FileWithId[]>([]);
   const [state, setState] = useState<ActionState>({ success: false, error: null, downloadUrl: null });
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const [imageDimensions, setImageDimensions] = useState<{width: number, height: number} | null>(null);
-
-  // Sử dụng useCallback để tạo một hàm ổn định, tránh re-render không cần thiết
-  const handleFilesChange = useCallback((newFiles: File[]) => {
-    setFiles(newFiles);
-  }, []);
+  const [selectedFiles, setSelectedFiles] = useState<Set<FileWithId>>(new Set());
 
   // Hiển thị thông báo Toast khi có kết quả
   useEffect(() => {
@@ -74,9 +70,18 @@ export function ToolLayout({
     setUploadProgress(0);
     setState({ success: false, error: null, downloadUrl: null }); // Reset state
 
+    // Xác định file nào sẽ được gửi đi
+    const filesToProcess = selectedFiles.size > 0 ? Array.from(selectedFiles).map(f => f.file) : files.map(f => f.file);
+
+    // Khởi tạo FormData từ form để lấy các input phụ (range, quality, etc.)
     const formData = new FormData(formRef.current!);
-    files.forEach(file => {
-      formData.append(multiple ? "files" : "file", file);
+
+    // Xóa các file mặc định đã được thêm tự động để tránh trùng lặp
+    formData.delete(multiple ? "files" : "file");
+
+    // Thêm lại các file đã được xử lý (sắp xếp, chọn lọc) theo đúng thứ tự
+    filesToProcess.forEach(file => {
+      formData.append("files", file);
     });
 
     // Dùng XMLHttpRequest để có progress event
@@ -136,7 +141,9 @@ export function ToolLayout({
                 <FileUploader 
                     name={multiple ? "files" : "file"} // Tự động đặt name cho input
                     files={files}
-                    onFilesChange={handleFilesChange}
+                    setFiles={setFiles}
+                    selectedFiles={selectedFiles}
+                    setSelectedFiles={setSelectedFiles}
                     onImageLoad={setImageDimensions}
                     multiple={multiple} 
                     accept={accept} 
