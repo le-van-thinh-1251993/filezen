@@ -1,14 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 // Lưu ý: Import đúng tên component FileUploader bạn đã tạo trước đó
 import { FileUploader } from "@/components/file-uploader"; 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Download, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { Progress } from "@/components/ui/progress";
 
 // Định nghĩa kiểu dữ liệu cho kết quả trả về từ Server Action
 type ActionState = {
@@ -25,27 +24,10 @@ interface ToolLayoutProps {
   multiple?: boolean;
   children?: React.ReactNode; // Các ô nhập liệu phụ (nếu có)
   submitButtonText?: string;
+  passImageDimensions?: boolean; // Prop mới để kiểm soát việc truyền imageDimensions
   submitButtonIcon?: React.ElementType;
 }
 
-// Component nút Submit (Tự động hiện Loading và disable khi đang xử lý)
-function SubmitButton({ text, icon: Icon }: { text: string, icon: any }) {
-  const { pending } = useFormStatus();
-  return (
-    // Đã đổi sang màu XANH DƯƠNG (blue-600)
-    <Button 
-      type="submit" 
-      disabled={pending} 
-      className="w-full h-12 text-lg font-medium bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-md active:scale-[0.98]"
-    >
-      {pending ? (
-        <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Processing...</>
-      ) : (
-        <>{Icon && <Icon className="mr-2 h-5 w-5" />} {text}</>
-      )}
-    </Button>
-  );
-}
 
 export function ToolLayout({ 
   title, 
@@ -55,13 +37,21 @@ export function ToolLayout({
   multiple = false, 
   children,
   submitButtonText = "Process File",
+  passImageDimensions = false,
   submitButtonIcon
 }: ToolLayoutProps) {
   
-  const initialState: ActionState = { success: false, error: null, downloadUrl: null };
-  // Sử dụng useActionState để quản lý trạng thái form (React 19 / Next.js 15)
-  const [state, formAction] = useActionState(action, initialState);
   const [files, setFiles] = useState<File[]>([]);
+  const [state, setState] = useState<ActionState>({ success: false, error: null, downloadUrl: null });
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [imageDimensions, setImageDimensions] = useState<{width: number, height: number} | null>(null);
+
+  // Sử dụng useCallback để tạo một hàm ổn định, tránh re-render không cần thiết
+  const handleFilesChange = useCallback((newFiles: File[]) => {
+    setFiles(newFiles);
+  }, []);
 
   // Hiển thị thông báo Toast khi có kết quả
   useEffect(() => {
@@ -72,6 +62,60 @@ export function ToolLayout({
       toast.success("Success!", { description: "Your file is ready for download." });
     }
   }, [state]);
+
+  const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (files.length === 0 && Object.keys(accept).length > 0) {
+      toast.error("Please upload at least one file.");
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadProgress(0);
+    setState({ success: false, error: null, downloadUrl: null }); // Reset state
+
+    const formData = new FormData(formRef.current!);
+    files.forEach(file => {
+      formData.append(multiple ? "files" : "file", file);
+    });
+
+    // Dùng XMLHttpRequest để có progress event
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/action-proxy", true); // Gửi đến một API route trung gian
+    
+    // Thêm tên action vào header để API route biết gọi server action nào
+    // Giả sử `action.name` là tên của server action function
+    formData.append("__actionName", action.name);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        const percentComplete = (e.loaded / e.total) * 100;
+        setUploadProgress(percentComplete);
+      }
+    };
+
+    xhr.onload = () => {
+      setIsUploading(false);
+      if (xhr.status >= 200 && xhr.status < 300) {
+        const result: ActionState = JSON.parse(xhr.responseText);
+        setState(result);
+      } else {
+        try {
+          const result: ActionState = JSON.parse(xhr.responseText);
+          setState({ success: false, error: result.error || "An unknown error occurred." });
+        } catch (e) {
+          setState({ success: false, error: "An unknown server error occurred." });
+        }
+      }
+    };
+
+    xhr.onerror = () => {
+      setIsUploading(false);
+      setState({ success: false, error: "A network error occurred. Please try again." });
+    };
+
+    xhr.send(formData);
+  };
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-3xl">
@@ -84,28 +128,56 @@ export function ToolLayout({
       {/* Phần Thẻ Chứa Form */}
       <Card className="border shadow-lg overflow-hidden">
         <CardContent className="p-8">
-          <form action={formAction} className="space-y-8">
+          <form ref={formRef} onSubmit={handleFormSubmit} className="space-y-8">
             
             {/* 1. Khu vực Upload File */}
-            <div className="bg-muted/30 p-2 rounded-xl border border-dashed border-border hover:bg-muted/50 transition-colors">
+            {Object.keys(accept).length > 0 && (
+              <div className="bg-muted/30 p-2 rounded-xl border border-dashed border-border hover:bg-muted/50 transition-colors">
                 <FileUploader 
                     name={multiple ? "files" : "file"} // Tự động đặt name cho input
-                    onFilesAccepted={setFiles} 
+                    files={files}
+                    onFilesChange={handleFilesChange}
+                    onImageLoad={setImageDimensions}
                     multiple={multiple} 
                     accept={accept} 
                 />
-            </div>
+              </div>
+            )}
 
             {/* 2. Khu vực Input phụ (được truyền từ bên ngoài vào) */}
             {/* Chỉ hiện khi đã chọn file hoặc nếu là tool không cần file (như text tools) */}
-            {(files.length > 0 || Object.keys(accept).length === 0) && children}
+            {(files.length > 0 || Object.keys(accept).length === 0) && (
+              // Chỉ truyền imageDimensions nếu passImageDimensions là true
+              passImageDimensions && React.isValidElement(children)
+                ? React.cloneElement(children, { imageDimensions } as any) 
+                : children
+            )}
 
             {/* 3. Nút Submit */}
-            {(files.length > 0 || Object.keys(accept).length === 0) && (
-                <SubmitButton 
-                  text={submitButtonText} 
-                  icon={submitButtonIcon || CheckCircle} 
-                />
+            {isUploading ? (
+              <div className="space-y-2">
+                <Progress value={uploadProgress} className="w-full" />
+                <p className="text-sm text-center text-muted-foreground">
+                  Uploading... {Math.round(uploadProgress)}%
+                </p>
+              </div>
+            ) : (
+              (files.length > 0 || Object.keys(accept).length === 0) && (
+                  <Button 
+                    type="submit" 
+                    disabled={isUploading} 
+                    className="w-full h-12 text-lg font-medium bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-md active:scale-[0.98]"
+                  >
+                    {isUploading ? (
+                      <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Processing...</>
+                    ) : (
+                      <>
+                        {submitButtonIcon && React.createElement(submitButtonIcon, { className: "mr-2 h-5 w-5" })}
+                        {submitButtonText}
+                      </>
+                    )}
+                  </Button>
+              )
             )}
           </form>
 
