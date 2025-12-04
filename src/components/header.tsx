@@ -15,7 +15,7 @@ export function Header() {
           href="/" 
           className="mr-8 flex items-center space-x-3 transition-opacity hover:opacity-80"
         >
-          <Code className="h-9 w-9 text-red-600" /> 
+          <Code className="h-9 w-9 text-blue-600" /> 
           {/* Sửa text-slate-900 -> text-foreground: Chữ tự động trắng/đen */}
           <span className="text-2xl font-black tracking-tighter text-foreground">
             MultiTool
@@ -25,13 +25,13 @@ export function Header() {
         {/* --- PHẦN 2: MENU NGANG (Desktop) --- */}
         {/* Sửa text-slate-600 -> text-muted-foreground: Màu chữ phụ tự động đổi */}
         <nav className="hidden lg:flex items-center gap-8 text-sm font-bold text-muted-foreground">
-          <Link href="/tools/pdf/merge-pdf" className="hover:text-red-600 transition-colors uppercase tracking-wide">
+          <Link href="/tools/pdf/merge-pdf" className="hover:text-blue-600 transition-colors uppercase tracking-wide">
             Merge PDF
           </Link>
-          <Link href="/tools/pdf/split-pdf" className="hover:text-red-600 transition-colors uppercase tracking-wide">
+          <Link href="/tools/pdf/split-pdf" className="hover:text-blue-600 transition-colors uppercase tracking-wide">
             Split PDF
           </Link>
-          <Link href="/tools/pdf/compress-pdf" className="hover:text-red-600 transition-colors uppercase tracking-wide">
+          <Link href="/tools/pdf/compress-pdf" className="hover:text-blue-600 transition-colors uppercase tracking-wide">
             Compress PDF
           </Link>
         </nav>
@@ -46,10 +46,10 @@ export function Header() {
           <div className="hidden sm:flex items-center gap-3">
             {/* Button variant="ghost" đã tự động xử lý hover:bg-accent rất đẹp */}
             {/* Chỉ cần đảm bảo không hardcode màu text */}
-            <Button variant="ghost" className="h-12 px-5 text-base font-bold hover:text-red-600 rounded-lg transition-colors">
+            <Button variant="ghost" className="h-12 px-5 text-base font-bold hover:text-blue-600 rounded-lg transition-colors">
               Login
             </Button>
-            <Button className="h-12 px-5 bg-red-600 hover:bg-red-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+            <Button className="h-12 px-5 bg-blue-600 hover:bg-red-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
               Sign up
             </Button>
           </div>
