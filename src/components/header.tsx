@@ -1,69 +1,146 @@
+"use client";
+
 import Link from "next/link";
-import { Code, Menu, MoreHorizontal } from "lucide-react";
+import { useState } from "react";
+import { Code, Menu, Settings, ChevronRight, Home } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
+import { toolCategories } from "@/lib/tools-data"; 
+import { PdfIcon } from "./custom-icons"; 
 
 export function Header() {
   return (
-    // Sửa bg-white -> bg-background/95: Nền tự đổi màu (có chút trong suốt)
-    // Sửa border-slate-200 -> border-border: Viền tự đổi màu tối đi
     <header className="sticky top-0 z-[100] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm transition-colors duration-300">
-      <div className="container flex h-20 items-center justify-between px-4 md:px-8">
+      <div className="container flex h-20 items-center px-4 md:px-8 relative justify-between">
         
-        {/* --- PHẦN 1: LOGO --- */}
-        <a 
-          href="/" 
-          className="mr-8 flex items-center space-x-3 transition-opacity hover:opacity-80"
-        >
-          <Code className="h-9 w-9 text-blue-600" /> 
-          {/* Sửa text-slate-900 -> text-foreground: Chữ tự động trắng/đen */}
-          <span className="text-2xl font-black tracking-tighter text-foreground">
-            MultiTool
-          </span>
-        </a>
+        {/* --- 1. TRÁI: MENU 3 GẠCH (HOVER MENU) --- */}
+        <div className="flex items-center gap-4">
 
-        {/* --- PHẦN 2: MENU NGANG (Desktop) --- */}
-        {/* Sửa text-slate-600 -> text-muted-foreground: Màu chữ phụ tự động đổi */}
-        <nav className="hidden lg:flex items-center gap-8 text-sm font-bold text-muted-foreground">
-          <Link href="/tools/pdf/merge-pdf" className="hover:text-blue-600 transition-colors uppercase tracking-wide">
-            Merge PDF
-          </Link>
-          <Link href="/tools/pdf/split-pdf" className="hover:text-blue-600 transition-colors uppercase tracking-wide">
-            Split PDF
-          </Link>
-          <Link href="/tools/pdf/compress-pdf" className="hover:text-blue-600 transition-colors uppercase tracking-wide">
-            Compress PDF
-          </Link>
-        </nav>
+          <HoverCard openDelay={0} closeDelay={200}>
+            <HoverCardTrigger asChild>
+              <div className="py-4">
+                <button className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none">
+                  <Menu className="h-8 w-8" strokeWidth={2.5} />
+                  <span className="sr-only">Open menu</span>
+                </button>
+              </div>
+            </HoverCardTrigger>
 
-        {/* --- PHẦN 3: ACTIONS (Phải) --- */}
+            <HoverCardContent 
+              side="bottom" 
+              align="start" 
+              className="w-[320px] p-0 border-border shadow-xl rounded-xl overflow-visible z-[50]"
+              sideOffset={0}
+            >
+              <div className="p-6 pb-2 border-b border-border bg-background rounded-t-xl">
+                <div className="flex items-center gap-3 text-2xl font-black text-blue-600 select-none">
+                  <Code className="h-8 w-8" /> MultiTool
+                </div>
+              </div>
+
+              {/* Danh sách nhóm */}
+              <div className="flex flex-col p-2 bg-background rounded-b-xl">
+                {toolCategories.map((category) => {
+
+                  // 🔥 NẾU LÀ PDF → đổi icon thành FilePIcon (chữ P rõ ràng)
+                  const IconToUse = category.name === "PDF Tools" 
+                    ? PdfIcon // ⬅️ Đổi từ FilePIcon sang PdfIcon
+                    : category.icon;
+
+                  return (
+                    <HoverCard key={category.id} openDelay={0} closeDelay={100}>
+                      <HoverCardTrigger asChild>
+                        <Link 
+                          href="#"
+                          className="flex items-center justify-between px-4 py-3.5 text-base font-bold text-foreground hover:bg-accent hover:text-blue-600 rounded-xl cursor-pointer transition-all group w-full relative"
+                        >
+                          <div className="flex items-center gap-3">
+                            {IconToUse && (
+                              <IconToUse className="h-5 w-5 text-muted-foreground group-hover:text-blue-600" />
+                            )}
+                            {category.name}
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-blue-600" />
+                        </Link>
+                      </HoverCardTrigger>
+
+                      {/* Menu con */}
+                      <HoverCardContent 
+                        side="right" 
+                        align="start" 
+                        className="w-[280px] p-2 ml-1 shadow-2xl border-border bg-popover rounded-xl z-[60]"
+                        sideOffset={14}
+                      >
+                        <div className="grid gap-1">
+                          <div className="px-3 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1 border-b border-border/50 select-none">
+                            {category.name}
+                          </div>
+                          
+                          {category.tools.map((tool) => (
+                            <Link
+                              key={tool.name}
+                              href={tool.href}
+                              className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-transparent dark:hover:bg-accent hover:text-blue-600 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:hover:border-accent"
+                            >
+                              {/* Thay thế dấu chấm tròn bằng icon của tool */}
+                              {tool.icon && (
+                                <tool.icon className="h-4 w-4 text-blue-600" />
+                              )}
+                              {tool.name}
+                            </Link>
+                          ))}
+                        </div>
+                      </HoverCardContent>
+                    </HoverCard>
+                  );
+                })}
+              </div>
+
+              {/* --- HOME LINK ĐÃ THÊM ICON --- */}
+              <div className="border-t border-border p-2 bg-muted/20 rounded-b-xl">
+                <Link href="/" className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
+                  <Home className="h-5 w-5 text-blue-600" />  {/* ⬅️ ICON XANH */}
+                  Về trang chủ
+                </Link>
+              </div>
+
+            </HoverCardContent>
+          </HoverCard>
+        </div>
+
+        {/* GIỮA: LOGO */}
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+          <Link href="/" className="flex items-center space-x-2 transition-opacity hover:opacity-80 pointer-events-auto">
+            <Code className="h-9 w-9 text-blue-600" /> 
+            <span className="text-2xl font-black tracking-tighter text-foreground hidden sm:inline-block">
+              MultiTool
+            </span>
+          </Link>
+        </div>
+
+        {/* PHẢI */}
         <div className="flex items-center gap-2 md:gap-3">
-          
-          {/* Nút Gạt Dark Mode */}
           <ModeToggle />
-
-          {/* Nhóm nút Login/Signup */}
           <div className="hidden sm:flex items-center gap-3">
-            {/* Button variant="ghost" đã tự động xử lý hover:bg-accent rất đẹp */}
-            {/* Chỉ cần đảm bảo không hardcode màu text */}
-            <Button variant="ghost" className="h-12 px-5 text-base font-bold hover:text-blue-600 rounded-lg transition-colors">
+            <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
               Login
             </Button>
-            <Button className="h-12 px-5 bg-blue-600 hover:bg-red-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+            <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
               Sign up
             </Button>
           </div>
-
-          {/* Nút "..." (More) */}
-          {/* Sử dụng variant="ghost" hoặc "outline" để tự động ăn theo theme */}
-          <Button variant="ghost" size="icon" className="h-12 w-12 rounded-lg">
-            <MoreHorizontal className="h-7 w-7" />
-          </Button>
-
-          {/* Nút Hamburger (Mobile) */}
-          <Button variant="ghost" size="icon" className="lg:hidden h-12 w-12 rounded-lg">
-            <Menu className="h-8 w-8" />
-          </Button>
+          <Link href="/settings">
+            <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
+                <Settings className="h-6 w-6" />
+                <span className="sr-only">Settings</span>
+            </Button>
+          </Link>
         </div>
 
       </div>

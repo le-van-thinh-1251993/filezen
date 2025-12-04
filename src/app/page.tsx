@@ -36,7 +36,7 @@ export default function Home() {
             <h2 className="text-3xl font-bold tracking-tight mb-8 flex items-center text-foreground">
               {/* Icon tiêu đề màu xanh */}
               {category.icon ? (
-                <category.icon className="w-8 h-8 mr-3 text-blue-600" />
+                <category.icon className="w-8 h-8 mr-3" />
               ) : (
                 <Code className="w-8 h-8 mr-3 text-blue-600" />
               )}
