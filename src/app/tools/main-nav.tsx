@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Crown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
@@ -39,12 +38,9 @@ export function MainNav() {
                       {/* Icon with colored background - consistent with tool card */}
                       <div
                         className="mr-3 flex h-7 w-7 items-center justify-center rounded-[10px]"
-                        style={{ backgroundColor: `${(category as any).color}20` }}
+                        style={{ backgroundColor: `${(category as any).color}20`, color: (category as any).color }}
                       >
-                        <tool.icon
-                          className="h-4 w-4"
-                          style={{ color: (category as any).color }}
-                        />
+                        <tool.icon className="h-4 w-4" />
                       </div>
                       <span>{tool.name}</span>
                     </div>

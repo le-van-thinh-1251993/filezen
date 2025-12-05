@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import type { FileWithPreview, ToolActionResponse } from "@/lib/types";
+import type { FileWithPreview, ActionResult } from "@/lib/types";
 import type { LucideIcon } from "lucide-react";
 
 interface FileUploadProps {
-  action: (formData: FormData) => Promise<ToolActionResponse<{ downloadUrl: string }>>;
+  action: (formData: FormData) => Promise<ActionResult>;
   accept: Accept;
   multiple?: boolean;
   submitButtonText?: string;
@@ -28,9 +28,17 @@ export function FileUpload({
   children,
 }: FileUploadProps) {
   const [files, setFiles] = useState<FileWithPreview[]>([]);
-  const [result, setResult] = useState<ToolActionResponse<{ downloadUrl: string }> | null>(null);
+  const [result, setResult] = useState<ActionResult | null>(null);
   const [isPending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
+
+  // Di chuyển handleReset lên trước onDrop để khắc phục lỗi "Cannot access variable before it is declared"
+  const handleReset = useCallback(() => {
+    files.forEach((file) => URL.revokeObjectURL(file.preview));
+    setFiles([]);
+    setResult(null);
+    formRef.current?.reset();
+  }, [files]);
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
@@ -47,7 +55,7 @@ export function FileUpload({
         )
       );
     },
-    [multiple]
+    [multiple, handleReset] // Thêm handleReset vào dependency array
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -73,39 +81,32 @@ export function FileUpload({
 
     startTransition(async () => {
       const res = await action(formData);
+      setResult(res); // Set the result regardless of success or failure
       if (res.success) {
-        toast.success(res.message);
-        setResult(res);
+        toast.success("Processing complete!");
       } else {
-        toast.error(res.message);
+        toast.error(res.error || "An unknown error occurred.");
       }
     });
   };
 
   const handleDownload = () => {
-    if (result?.data?.downloadUrl && result.fileName) {
+    if (result?.downloadUrl) {
       const link = document.createElement("a");
-      link.href = result.data.downloadUrl;
-      link.download = result.fileName;
+      link.href = result.downloadUrl;
+      link.download = result.newFileName || "download";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
     }
   };
 
-  const handleReset = () => {
-    files.forEach((file) => URL.revokeObjectURL(file.preview));
-    setFiles([]);
-    setResult(null);
-    formRef.current?.reset();
-  };
-
   if (result?.success) {
     return (
       <Card className="w-full max-w-lg mx-auto text-center p-8 border-dashed border-green-500 bg-green-50/50">
         <CardContent className="flex flex-col items-center justify-center gap-4">
-          <h3 className="text-2xl font-semibold text-green-800">Processing Complete!</h3>
-          <p className="text-muted-foreground">{result.message}</p>
+          <h3 className="text-2xl font-semibold text-green-800">Success!</h3>
+          <p className="text-muted-foreground">Your file is ready for download.</p>
           <div className="flex gap-4 mt-4">
             <Button onClick={handleDownload} className="h-12 px-6 text-lg bg-green-600 hover:bg-green-700">
               <Download className="mr-2 h-5 w-5" />

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, Fragment } from "react";
-import { Code, Menu, Settings, ChevronRight, Home, Crown } from "lucide-react";
+import { useState } from "react";
+import { Code, Menu, Settings, ChevronRight, Home } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";

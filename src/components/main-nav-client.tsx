@@ -24,7 +24,7 @@ type ListItemProps = {
   isPremium?: boolean;
 };
 
-const ListItem = ({ className, title, children, icon: Icon, href, isNew, isPremium, ...props }: ListItemProps) => {
+export const ListItem = ({ className, title, children, icon: Icon, href, isNew, isPremium, ...props }: ListItemProps) => {
     return (
       <li>
         <NavigationMenuLink asChild>
@@ -83,10 +83,10 @@ export function MainNavClient() {
                                         title={tool.name}
                                         href={tool.href}
                                         icon={tool.icon || category.icon}
-                                        isNew={(tool as any).isNew}
-                                        isPremium={(tool as any).isPremium}
+                                        isNew={tool.isNew}
+                                        isPremium={tool.isPremium}
                                       >
-                                        {(tool as any).description || "Online tool to process your files."}
+                                        {tool.description || "Online tool to process your files."}
                                       </ListItem>
                                 ))}
                             </ul>

@@ -69,11 +69,11 @@ export function FileUploader({
 
   // Sử dụng useEffect để quản lý vòng đời của preview URLs
   useEffect(() => {
-    // Hàm dọn dẹp: thu hồi tất cả các URL còn lại khi component bị unmount
+    // Dọn dẹp các preview URL mỗi khi previews thay đổi hoặc khi unmount
     return () => {
-      previews.forEach(url => URL.revokeObjectURL(url)); // previews ở đây là Map, không cần dependency
+      previews.forEach(url => URL.revokeObjectURL(url));
     };
-  }, []); // Chỉ chạy một lần khi mount và cleanup khi unmount
+  }, [previews]);
 
   // Cảm biến cho dnd-kit
   const sensors = useSensors(
@@ -164,7 +164,7 @@ export function FileUploader({
             strategy={verticalListSortingStrategy}
           >
             <div className="space-y-4">
-              {files.map((file, index) => (
+              {files.map((file) => (
                 <SortableFileItem 
                   key={file.id} 
                   fileWithId={file} 

@@ -1,5 +1,6 @@
 "use server";
 
+import { type ActionResult } from "@/lib/types"; // Sửa đường dẫn import
 import { promises as fs } from "fs";
 import path from "path";
 import mammoth from "mammoth";
@@ -20,20 +21,49 @@ function createDownloadUrl(filePath: string): string {
   return `/api/download/${fileName}`;
 }
 
-export async function convertFromWord(formData: FormData) {
-  const file = formData.get("file") as File || (formData.getAll("files")[0] as File);
-  if (!file) return { success: false, error: "Upload a Word file." };
+export async function convertFromWord(
+  formData: FormData
+): Promise<ActionResult> {
+  const fileValue = formData.get("file") ?? formData.getAll("files")[0];
+
+  if (!(fileValue instanceof File)) {
+    return {
+      success: false,
+      error: "Please upload a Word file.",
+      downloadUrl: null,
+      newFileName: null,
+    };
+  }
+
+  const file = fileValue;
 
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
     const result = await mammoth.extractRawText({ buffer: buffer });
 
     await ensureTempDir();
-    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-extracted.txt`);
+
+    const originalFileName = path.parse(file.name).name;
+    const newFileName = `${uuidv4()}-${originalFileName}.txt`;
+    const outputPath = path.join(TEMP_DIR, newFileName);
+
     await fs.writeFile(outputPath, result.value);
-    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
+    return {
+      success: true,
+      downloadUrl: createDownloadUrl(outputPath),
+      newFileName: newFileName,
+    };
   } catch (e) {
-    console.error(e);
-    return { success: false, error: "Word conversion failed." };
+    const errorMessage =
+      e instanceof Error
+        ? e.message
+        : "An unknown error occurred during conversion.";
+    console.error("Word conversion failed:", errorMessage);
+    return {
+      success: false,
+      error: "Word conversion failed.",
+      downloadUrl: null,
+      newFileName: null,
+    };
   }
 }

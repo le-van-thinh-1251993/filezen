@@ -7,7 +7,6 @@ import {
   Expand,
   Image,
   ArrowRightLeft,
-  Fingerprint,
   FileText,
 } from "lucide-react";
 

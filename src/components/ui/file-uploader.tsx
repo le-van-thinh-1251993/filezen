@@ -69,7 +69,7 @@ export function FileUploader({
     return () => {
       previews.forEach(url => URL.revokeObjectURL(url));
     };
-  }, []);
+  }, [previews]);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -152,7 +152,7 @@ export function FileUploader({
             strategy={verticalListSortingStrategy}
           >
             <div className="space-y-4">
-              {files.map((file, index) => (
+              {files.map((file) => (
                 <SortableFileItem 
                   key={file.id} 
                   fileWithId={file} 

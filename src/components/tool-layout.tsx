@@ -4,9 +4,9 @@
 import { FileUploader, FileWithId } from "@/components/ui/file-uploader"; 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Download, CheckCircle } from "lucide-react";
+import { Loader2, Download } from "lucide-react";
 import { toast } from "sonner";
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Progress } from "@/components/ui/progress";
 
 // Định nghĩa kiểu dữ liệu cho kết quả trả về từ Server Action
@@ -14,6 +14,7 @@ type ActionState = {
   success: boolean;
   error: string | null;
   downloadUrl: string | null;
+  newFileName?: string | null; // Thêm thuộc tính tùy chọn này
 };
 
 interface ToolLayoutProps {
@@ -68,23 +69,23 @@ export function ToolLayout({
       return;
     }
 
-    setIsUploading(true);
-    setUploadProgress(0);
-    setState({ success: false, error: null, downloadUrl: null }); // Reset state
+        setIsUploading(true);
+        setUploadProgress(0);
+        setState({ success: false, error: null, downloadUrl: null }); // Reset state
 
-    // Xác định file nào sẽ được gửi đi
-    const filesToProcess = selectedFiles.size > 0 ? Array.from(selectedFiles).map(f => f.file) : files.map(f => f.file);
+        // Xác định file nào sẽ được gửi đi
+        const filesToProcess = selectedFiles.size > 0 ? Array.from(selectedFiles).map((f) => f.file) : files.map((f) => f.file);
 
-    // Khởi tạo FormData từ form để lấy các input phụ (range, quality, etc.)
-    const formData = new FormData(formRef.current!);
+        // Khởi tạo FormData từ form để lấy các input phụ (range, quality, etc.)
+        const formData = new FormData(formRef.current!);
 
-    // Xóa các file mặc định đã được thêm tự động để tránh trùng lặp
-    formData.delete(multiple ? "files" : "file");
+        // Xóa các file mặc định đã được thêm tự động để tránh trùng lặp
+        formData.delete(multiple ? "files" : "file");
 
-    // Thêm lại các file đã được xử lý (sắp xếp, chọn lọc) theo đúng thứ tự
-    filesToProcess.forEach(file => {
+        // Thêm lại các file đã được xử lý (sắp xếp, chọn lọc) theo đúng thứ tự
+        filesToProcess.forEach((file) => {
       formData.append("files", file);
-    });
+        });
 
     // Dùng XMLHttpRequest để có progress event. If `actionEndpoint` is provided, post there.
     const endpoint = actionEndpoint || "/api/action-proxy";
@@ -109,22 +110,34 @@ export function ToolLayout({
         try {
           const result: ActionState = JSON.parse(xhr.responseText);
           setState(result);
-        } catch (err) {
-          setState({ success: false, error: "Invalid server response." });
+        } catch {
+          setState({
+            success: false,
+            error: "Invalid server response.",
+            downloadUrl: null,
+          });
         }
       } else {
         try {
           const result: ActionState = JSON.parse(xhr.responseText);
-          setState({ success: false, error: result.error || "An unknown error occurred." });
-        } catch (e) {
-          setState({ success: false, error: "An unknown server error occurred." });
+          setState({ success: false, error: result.error || "An unknown error occurred.", downloadUrl: null });
+        } catch {
+          setState({
+            success: false,
+            error: "An unknown server error occurred.",
+            downloadUrl: null,
+          });
         }
       }
     };
 
     xhr.onerror = () => {
       setIsUploading(false);
-      setState({ success: false, error: "A network error occurred. Please try again." });
+      setState({
+        success: false,
+        error: "A network error occurred. Please try again.",
+        downloadUrl: null,
+      });
     };
 
     xhr.send(formData);
@@ -163,9 +176,9 @@ export function ToolLayout({
             {/* Chỉ hiện khi đã chọn file hoặc nếu là tool không cần file (như text tools) */}
             {(files.length > 0 || Object.keys(accept).length === 0) && (
               // Chỉ truyền imageDimensions nếu passImageDimensions là true
-              passImageDimensions && React.isValidElement(children)
-                ? React.cloneElement(children, { imageDimensions } as any) 
-                : children
+              passImageDimensions && React.isValidElement<{ imageDimensions?: typeof imageDimensions }>(children)
+                ? React.cloneElement(children, { imageDimensions }) 
+                : children // Loại bỏ `as any`
             )}
 
             {/* 3. Nút Submit */}
@@ -203,7 +216,7 @@ export function ToolLayout({
               <p className="text-green-700 dark:text-green-300 mb-6">Your document has been processed successfully.</p>
               
               <Button asChild size="lg" className="h-14 px-8 text-lg shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
-                <a href={state.downloadUrl} download>
+                <a href={state.downloadUrl} download={state.newFileName || "download"}>
                   <Download className="mr-2 h-6 w-6" /> Download Now
                 </a>
               </Button>

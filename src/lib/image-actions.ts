@@ -20,7 +20,7 @@ function createDownloadUrl(filePath: string): string {
   return `/api/download/${fileName}`;
 }
 
-export async function resizeImage(prevState: any, formData: FormData) {
+export async function resizeImage(prevState: unknown, formData: FormData) {
   const file = formData.get("file") as File;
   const width = parseInt(formData.get("width") as string);
   const height = parseInt(formData.get("height") as string);
@@ -35,7 +35,7 @@ export async function resizeImage(prevState: any, formData: FormData) {
   } catch { return { success: false, error: "Resize failed." }; }
 }
 
-export async function compressImage(prevState: any, formData: FormData) {
+export async function compressImage(prevState: unknown, formData: FormData) {
   const file = formData.get("file") as File;
   const quality = parseInt(formData.get("quality") as string) || 80;
   if (!file) return { success: false, error: "Upload an image." };
@@ -49,7 +49,7 @@ export async function compressImage(prevState: any, formData: FormData) {
   } catch { return { success: false, error: "Compression failed." }; }
 }
 
-export async function convertImage(prevState: any, formData: FormData) {
+export async function convertImage(prevState: unknown, formData: FormData) {
   const file = formData.get("file") as File;
   const format = formData.get("format") as string;
   if (!file) return { success: false, error: "Upload an image." };
@@ -67,7 +67,7 @@ export async function convertImage(prevState: any, formData: FormData) {
   } catch { return { success: false, error: "Convert failed." }; }
 }
 
-export async function editImage(prevState: any, formData: FormData) {
+export async function editImage(prevState: unknown, formData: FormData) {
   const file = formData.get("file") as File;
   const rotate = parseInt(formData.get("rotate") as string) || 0;
   const flip = formData.get("flip") === "on";

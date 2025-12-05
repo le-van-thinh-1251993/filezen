@@ -35,13 +35,13 @@ export function useUpload() {
             const data = JSON.parse(xhr.responseText);
             setState((s) => ({ ...s, response: data }));
             resolve(data);
-          } catch (err) {
+          } catch {
             setState((s) => ({ ...s, error: "Invalid server response" }));
             reject(new Error("Invalid server response"));
           }
         } else {
           let msg = "Upload failed";
-          try { msg = JSON.parse(xhr.responseText).error || msg; } catch (_) {}
+          try { msg = JSON.parse(xhr.responseText).error || msg; } catch { }
           setState((s) => ({ ...s, error: msg }));
           reject(new Error(msg));
         }

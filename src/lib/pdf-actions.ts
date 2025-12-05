@@ -21,7 +21,7 @@ function createDownloadUrl(filePath: string): string {
   return `/api/download/${fileName}`;
 }
 
-export async function mergePdf(prevState: any, formData: FormData) {
+export async function mergePdf(prevState: unknown, formData: FormData) {
   const files = formData.getAll("files") as File[];
   const fileList = files.length > 0 ? files : (formData.get("files") ? [formData.get("files")] : []);
 
@@ -42,12 +42,12 @@ export async function mergePdf(prevState: any, formData: FormData) {
     const outputPath = path.join(TEMP_DIR, `${uuidv4()}-merged.pdf`);
     await fs.writeFile(outputPath, mergedPdfBytes as Uint8Array);
     return { success: true, downloadUrl: createDownloadUrl(outputPath) };
-  } catch (error) {
+  } catch {
     return { success: false, error: "Merge failed. Check your files." };
   }
 }
 
-export async function splitPdf(prevState: any, formData: FormData) {
+export async function splitPdf(prevState: unknown, formData: FormData) {
   const file = formData.get("file") as File;
   const range = formData.get("range") as string;
   if (!file || !range) return { success: false, error: "Missing file or range." };
@@ -79,12 +79,12 @@ export async function splitPdf(prevState: any, formData: FormData) {
     const outputPath = path.join(TEMP_DIR, `${uuidv4()}-split.pdf`);
     await fs.writeFile(outputPath, await newPdf.save());
     return { success: true, downloadUrl: createDownloadUrl(outputPath) };
-  } catch (error) {
+  } catch {
     return { success: false, error: "Split failed." };
   }
 }
 
-export async function compressPdf(prevState: any, formData: FormData) {
+export async function compressPdf(prevState: unknown, formData: FormData) {
   const file = formData.get("file") as File;
   if (!file) return { success: false, error: "Upload a PDF." };
   try {
@@ -97,7 +97,7 @@ export async function compressPdf(prevState: any, formData: FormData) {
   } catch { return { success: false, error: "Compression failed." }; }
 }
 
-export async function editPdf(prevState: any, formData: FormData) {
+export async function editPdf(prevState: unknown, formData: FormData) {
   const file = formData.get("file") as File;
   const rotation = parseInt(formData.get("rotation") as string) || 0;
   if (!file) return { success: false, error: "Upload a PDF." };
@@ -115,7 +115,7 @@ export async function editPdf(prevState: any, formData: FormData) {
   } catch { return { success: false, error: "Edit failed." }; }
 }
 
-export async function generateCoverLetter(prevState: any, formData: FormData) {
+export async function generateCoverLetter(prevState: unknown, formData: FormData) {
   const name = formData.get("name") as string;
   const role = formData.get("role") as string;
   const company = formData.get("company") as string;

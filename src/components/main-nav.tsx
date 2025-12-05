@@ -12,8 +12,7 @@ import {
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 import { toolCategories } from "@/lib/tools-data"; 
-import { Code } from "lucide-react";
-import { PremiumBadge, ToolBadge } from "@/components/ui/badges"; // Import badges
+import { ListItem } from "./main-nav-client"; // Import ListItem đã được tái cấu trúc
 
 export function MainNav() {
   return (
@@ -63,49 +62,3 @@ export function MainNav() {
     </NavigationMenu>
   );
 }
-
-// Component con để hiển thị từng dòng trong menu
-const ListItem = ({ className, title, children, icon: Icon, href, ...props }: {
-  className?: string;
-  title: string;
-  children: React.ReactNode;
-  icon: React.ComponentType<{ className?: string }>;
-  href: string;
-  isNew?: boolean; // Add isNew prop
-  isPremium?: boolean; // Add isPremium prop
-}) => {
-  // isNew and isPremium are now directly available
-  return (
-    <li>
-      <NavigationMenuLink asChild>
-        <Link
-          href={href}
-          className={cn("group flex items-start gap-4 rounded-lg p-3 text-sm transition-colors hover:bg-muted/50", className)}
-          {...props}
-        >
-          {/* --- ICON CONTAINER (Synced with Homepage) --- */}
-          <div className="p-2 bg-primary/10 rounded-lg group-hover:bg-primary transition-colors duration-300">
-            {Icon ? (
-              <Icon className="h-5 w-5 text-primary group-hover:text-primary-foreground transition-colors" />
-            ) : (
-              <Code className="h-5 w-5 text-primary group-hover:text-primary-foreground transition-colors" />
-            )}
-          </div>
-
-          <div className="flex-1">
-            <div className="flex items-center justify-between">
-              <div className="font-bold text-foreground group-hover:text-primary transition-colors">
-                {title}
-              </div>
-              <div className="flex items-center gap-1">
-                {isNew && <ToolBadge>New</ToolBadge>}
-                {isPremium && <PremiumBadge />}
-              </div>
-            </div>
-            <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1">{children}</p>
-          </div>
-        </Link>
-      </NavigationMenuLink>
-    </li>
-  );
-};

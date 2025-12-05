@@ -25,7 +25,7 @@ export async function beautifyJson(prevState: any, formData: FormData) {
     if (!text) return { success: false, error: "No text provided." };
     const pretty = JSON.stringify(JSON.parse(text), null, 2);
     return { success: true, result: pretty };
-  } catch (e) {
+  } catch {
     return { success: false, error: "Invalid JSON." };
   }
 }
@@ -39,7 +39,7 @@ export async function handleBase64(prevState: any, formData: FormData) {
       ? Buffer.from(text).toString("base64")
       : Buffer.from(text, "base64").toString("utf-8");
     return { success: true, result };
-  } catch (e) {
+  } catch {
     return { success: false, error: "Failed to process base64." };
   }
 }

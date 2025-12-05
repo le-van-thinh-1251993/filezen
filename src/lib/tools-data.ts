@@ -1,4 +1,5 @@
 import { ArrowRightLeft } from "lucide-react";
+import type { ToolCategory } from "./types";
 
 // Import đủ bộ icon (bao gồm Base64Icon, JsonIcon mới)
 import { 
@@ -7,11 +8,12 @@ import {
   CsvIcon, LetterIcon, Base64Icon, JsonIcon 
 } from "@/components/custom-icons";
 
-export const toolCategories = [
+export const toolCategories: ToolCategory[] = [
   {
     id: "pdf-tools",
     name: "PDF Tools",
     icon: PdfIcon,
+    color: "#e53e3e", // Ví dụ: màu đỏ
     tools: [
       { name: "Merge PDF", href: "/tools/pdf/merge-pdf", icon: MergeIcon, isPremium: false, description: "Combine multiple PDF files into a single document." },
       { name: "Split PDF", href: "/tools/pdf/split-pdf", icon: SplitIcon, isPremium: true, description: "Extract one or more pages from a PDF file.", isNew: true },
@@ -23,6 +25,7 @@ export const toolCategories = [
     id: "image-tools",
     name: "Image Tools",
     icon: ImageIcon,
+    color: "#3b82f6", // Ví dụ: màu xanh dương
     tools: [
       { name: "Resize Image", href: "/tools/image/resize-image", icon: ResizeIcon, isPremium: false, description: "Resize an image by defining new dimensions in pixels." },
       { name: "Convert Image", href: "/tools/image/convert-image", icon: ConvertIcon, isPremium: false, description: "Convert your images to JPG, PNG, or WEBP format." },

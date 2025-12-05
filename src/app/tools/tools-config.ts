@@ -1,6 +1,4 @@
 import {
-  FileJson,
-  FileText,
   FileImage,
   FileArchive,
   FileLock,
@@ -10,8 +8,6 @@ import {
   RotateCcw,
   FileKey,
   LucideIcon,
-  Code,
-  Crown,
 } from "lucide-react";
 
 export interface Tool {
