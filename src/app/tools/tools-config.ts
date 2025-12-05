@@ -1,12 +1,9 @@
 import {
   FileImage,
   FileArchive,
-  FileLock,
-  FileSignature,
   Scissors,
   Combine,
   RotateCcw,
-  FileKey,
   LucideIcon,
 } from "lucide-react";
 

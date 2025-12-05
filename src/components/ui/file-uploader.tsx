@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Image from "next/image";
 import { UploadCloud, File as FileIcon, X, PlusCircle, GripVertical } from "lucide-react";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
@@ -223,13 +224,15 @@ function SortableFileItem({ fileWithId, previewUrl, onRemove, onImageLoad, isSel
           <X className="h-4 w-4" />
         </Button>
       </div>
-      <div className="w-full h-64 rounded-md overflow-hidden border bg-background">
+      <div className="relative w-full h-64 rounded-md overflow-hidden border bg-background">
         {previewUrl && file.type.startsWith("image/") ? (
-          <img 
-            src={previewUrl} 
-            alt={file.name} 
-            className="w-full h-full object-contain" 
-            onLoad={(e) => onImageLoad?.({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
+          <Image
+            src={previewUrl}
+            alt={file.name}
+            className="object-contain"
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            onLoad={(e) => onImageLoad?.({ width: e.naturalWidth, height: e.naturalHeight })}
           />
         ) : previewUrl && file.type === "application/pdf" ? (
           <object data={previewUrl} type="application/pdf" width="100%" height="100%">

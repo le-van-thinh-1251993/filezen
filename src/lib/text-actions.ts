@@ -1,24 +1,5 @@
 "use server";
 
-import { promises as fs } from "fs";
-import path from "path";
-import { v4 as uuidv4 } from "uuid";
-
-const TEMP_DIR = path.join(process.cwd(), "temp");
-
-async function ensureTempDir() {
-  try {
-    await fs.access(TEMP_DIR);
-  } catch {
-    await fs.mkdir(TEMP_DIR, { recursive: true });
-  }
-}
-
-function createDownloadUrl(filePath: string): string {
-  const fileName = path.basename(filePath);
-  return `/api/download/${fileName}`;
-}
-
 export async function beautifyJson(prevState: any, formData: FormData) {
   try {
     const text = formData.get("text") as string;
