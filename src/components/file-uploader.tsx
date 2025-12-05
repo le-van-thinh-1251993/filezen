@@ -50,29 +50,30 @@ export function FileUploader({
   accept,
   multiple = false,
 }: FileUploaderProps) {
-  const [previews, setPreviews] = useState<string[]>([]);
+  const [previews, setPreviews] = useState<Map<string, string>>(new Map());
 
   // Sử dụng useCallback để ngăn việc tạo lại hàm onDrop trên mỗi lần render
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length) {
       const newFilesWithId = acceptedFiles.map(file => ({ file, id: uuidv4() }));
       setFiles(prevFiles => multiple ? [...prevFiles, ...newFilesWithId] : newFilesWithId);
+
+      // Tạo preview cho các file mới
+      const newPreviews = new Map(previews);
+      newFilesWithId.forEach(fileWithId => {
+        newPreviews.set(fileWithId.id, URL.createObjectURL(fileWithId.file));
+      });
+      setPreviews(newPreviews);
     }
-  }, [multiple, setFiles]);
+  }, [multiple, setFiles, previews]);
 
   // Sử dụng useEffect để quản lý vòng đời của preview URLs
   useEffect(() => {
-    // Khi danh sách file thay đổi, chỉ tạo URL cho các file mới
-    // và giữ nguyên các URL cũ để tránh việc re-render không cần thiết
-    if (!files) return;
-    const objectUrls = files.map(fileWithId => URL.createObjectURL(fileWithId.file));
-    setPreviews(objectUrls);
-
-    // Hàm dọn dẹp: thu hồi các URL để tránh rò rỉ bộ nhớ
+    // Hàm dọn dẹp: thu hồi tất cả các URL còn lại khi component bị unmount
     return () => {
-      objectUrls.forEach(url => URL.revokeObjectURL(url));
+      previews.forEach(url => URL.revokeObjectURL(url)); // previews ở đây là Map, không cần dependency
     };
-  }, [files]);
+  }, []); // Chỉ chạy một lần khi mount và cleanup khi unmount
 
   // Cảm biến cho dnd-kit
   const sensors = useSensors(
@@ -93,14 +94,21 @@ export function FileUploader({
   const removeFile = (fileId: string) => {
     const newFiles = files.filter((f) => f.id !== fileId);
     setFiles(newFiles);
+    // Xóa và thu hồi URL của file bị xóa
+    setPreviews(prev => {
+      const newPreviews = new Map(prev);
+      URL.revokeObjectURL(newPreviews.get(fileId)!);
+      newPreviews.delete(fileId);
+      return newPreviews;
+    });
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
       setFiles((items: FileWithId[]) => {
-        const oldIndex = items.findIndex((item) => item.name === active.id);
-        const newIndex = items.findIndex((item) => item.name === over.id);
+        const oldIndex = items.findIndex((item) => item.id === active.id);
+        const newIndex = items.findIndex((item) => item.id === over.id);
         return arrayMove(items, oldIndex, newIndex);
       });
     }
@@ -160,7 +168,7 @@ export function FileUploader({
                 <SortableFileItem 
                   key={file.id} 
                   fileWithId={file} 
-                  previewUrl={previews[index]}
+                  previewUrl={previews.get(file.id) || ""}
                   onRemove={removeFile}
                   onImageLoad={onImageLoad}
                   isSelected={selectedFiles.has(file)}
