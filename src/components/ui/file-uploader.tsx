@@ -232,7 +232,7 @@ function SortableFileItem({ fileWithId, previewUrl, onRemove, onImageLoad, isSel
             className="object-contain"
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            onLoad={(e) => onImageLoad?.({ width: e.naturalWidth, height: e.naturalHeight })}
+            onLoad={(e) => onImageLoad?.({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
           />
         ) : previewUrl && file.type === "application/pdf" ? (
           <object data={previewUrl} type="application/pdf" width="100%" height="100%">

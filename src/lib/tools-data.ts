@@ -1,7 +1,9 @@
 import { ArrowRightLeft } from "lucide-react";
 import type { ToolCategory } from "./types";
 
-// Import đủ bộ icon (bao gồm Base64Icon, JsonIcon mới)
+export * from "./types"; 
+
+// Import đủ bộ icon
 import { 
   PdfIcon, WordIcon, ExcelIcon, ImageIcon, TextIcon, GeneratorIcon, 
   MergeIcon, SplitIcon, CompressIcon, EditIcon, ResizeIcon, ConvertIcon,
@@ -13,7 +15,7 @@ export const toolCategories: ToolCategory[] = [
     id: "pdf-tools",
     name: "PDF Tools",
     icon: PdfIcon,
-    color: "#e53e3e", // Ví dụ: màu đỏ
+    color: "#e53e3e", 
     tools: [
       { name: "Merge PDF", href: "/tools/pdf/merge-pdf", icon: MergeIcon, isPremium: false, description: "Combine multiple PDF files into a single document." },
       { name: "Split PDF", href: "/tools/pdf/split-pdf", icon: SplitIcon, isPremium: true, description: "Extract one or more pages from a PDF file.", isNew: true },
@@ -25,7 +27,7 @@ export const toolCategories: ToolCategory[] = [
     id: "image-tools",
     name: "Image Tools",
     icon: ImageIcon,
-    color: "#3b82f6", // Ví dụ: màu xanh dương
+    color: "#3b82f6", 
     tools: [
       { name: "Resize Image", href: "/tools/image/resize-image", icon: ResizeIcon, isPremium: false, description: "Resize an image by defining new dimensions in pixels." },
       { name: "Convert Image", href: "/tools/image/convert-image", icon: ConvertIcon, isPremium: false, description: "Convert your images to JPG, PNG, or WEBP format." },
@@ -47,9 +49,7 @@ export const toolCategories: ToolCategory[] = [
     name: "Excel Tools",
     icon: ExcelIcon,
     tools: [
-      // Tool 1: Dùng icon CsvIcon
       { name: "Excel to CSV", href: "/tools/excel/convert-excel", icon: CsvIcon, isPremium: false, description: "Convert Excel files to CSV format." },
-      // Tool 2: Dùng icon ArrowRightLeft (Khác biệt)
       { name: "Convert from Excel", href: "/tools/excel/convert-excel", icon: ArrowRightLeft, isPremium: false, description: "Convert Excel files to other formats." },
     ],
   },
@@ -58,9 +58,7 @@ export const toolCategories: ToolCategory[] = [
     name: "Text Tools",
     icon: TextIcon,
     tools: [
-      // Tool 1: Dùng Base64Icon
       { name: "Base64 Encode/Decode", href: "/tools/text/base64-text", icon: Base64Icon, isPremium: false, description: "Encode your data to Base64 or decode it back." },
-      // Tool 2: Dùng JsonIcon (Khác biệt)
       { name: "JSON Beautify", href: "/tools/text/json-text", icon: JsonIcon, isPremium: false, description: "Format and beautify your JSON data for readability." },
     ],
   },

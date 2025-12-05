@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { toolCategories, Tool } from "@/lib/tools-data";
+import { toolCategories, Tool } from "@/app/tools/tools-config";
 
 export function useTools() {
   // Return categories and a flat list of tools
