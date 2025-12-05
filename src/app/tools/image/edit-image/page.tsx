@@ -1,25 +1,25 @@
 "use client";
-
- import { editImage } from "@/lib/actions";
  import { ToolLayout } from "@/components/tool-layout";
  import { Wand2 } from "lucide-react";
  import { Label } from "@/components/ui/label";
  import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
  import { Card, CardContent } from "@/components/ui/card";
+ import ImagePreview from "@/features/image/components/ImagePreview";
  
  export default function EditImagePage() {
    return (
      <ToolLayout
        title="Edit Image"
        description="Rotate, flip, and apply filters to your images."
-       action={editImage}
+      actionEndpoint="/api/image/edit"
        accept={{ "image/*": [".png", ".jpg", ".jpeg"] }}
        multiple={false}
        submitButtonText="Apply Changes"
        submitButtonIcon={Wand2}
      >
-       <Card>
-         <CardContent className="p-6 space-y-6">
+      <Card>
+        <CardContent className="p-6 space-y-6">
+          <ImagePreview src={undefined} />
            {/* Rotate Options */}
            <div className="space-y-3">
              <Label className="text-base font-semibold">Rotate</Label>

@@ -1,7 +1,7 @@
 "use client";
 
 // Lưu ý: Import đúng tên component FileUploader bạn đã tạo trước đó
-import { FileUploader, FileWithId } from "@/components/file-uploader"; 
+import { FileUploader, FileWithId } from "@/components/ui/file-uploader"; 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Download, CheckCircle } from "lucide-react";
@@ -19,7 +19,8 @@ type ActionState = {
 interface ToolLayoutProps {
   title: string;
   description: string;
-  action: (state: any, formData: FormData) => Promise<ActionState>; // Hàm xử lý logic
+  action?: (state: any, formData: FormData) => Promise<ActionState>; // Hàm xử lý logic (optional if using actionEndpoint)
+  actionEndpoint?: string; // Optional API endpoint to POST formData to
   accept: Record<string, string[]>; // Định dạng file cho phép
   multiple?: boolean;
   children?: React.ReactNode; // Các ô nhập liệu phụ (nếu có)
@@ -33,6 +34,7 @@ export function ToolLayout({
   title, 
   description, 
   action, 
+  actionEndpoint,
   accept, 
   multiple = false, 
   children,
@@ -84,13 +86,15 @@ export function ToolLayout({
       formData.append("files", file);
     });
 
-    // Dùng XMLHttpRequest để có progress event
+    // Dùng XMLHttpRequest để có progress event. If `actionEndpoint` is provided, post there.
+    const endpoint = actionEndpoint || "/api/action-proxy";
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/action-proxy", true); // Gửi đến một API route trung gian
-    
-    // Thêm tên action vào header để API route biết gọi server action nào
-    // Giả sử `action.name` là tên của server action function
-    formData.append("__actionName", action.name);
+    xhr.open("POST", endpoint, true);
+
+    // If we are posting to generic action-proxy, include action name
+    if (!actionEndpoint && action) {
+      formData.append("__actionName", action.name);
+    }
 
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) {
@@ -102,8 +106,12 @@ export function ToolLayout({
     xhr.onload = () => {
       setIsUploading(false);
       if (xhr.status >= 200 && xhr.status < 300) {
-        const result: ActionState = JSON.parse(xhr.responseText);
-        setState(result);
+        try {
+          const result: ActionState = JSON.parse(xhr.responseText);
+          setState(result);
+        } catch (err) {
+          setState({ success: false, error: "Invalid server response." });
+        }
       } else {
         try {
           const result: ActionState = JSON.parse(xhr.responseText);

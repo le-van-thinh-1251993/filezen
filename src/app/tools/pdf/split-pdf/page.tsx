@@ -1,6 +1,4 @@
 "use client";
-
-import { splitPdf } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
 import { Scissors } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -12,7 +10,7 @@ export default function SplitPdfPage() {
     <ToolLayout
       title="Split PDF"
       description="Extract specific pages from your PDF file instantly."
-      action={splitPdf}
+      actionEndpoint="/api/pdf/split"
       accept={{ "application/pdf": [".pdf"] }}
       multiple={false}
       submitButtonText="Split PDF"

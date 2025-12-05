@@ -1,19 +1,18 @@
 "use client";
-
-import { handleBase64 } from "@/lib/actions"; // Gọi action xử lý text
 import { ToolLayout } from "@/components/tool-layout";
 import { FileCode, ArrowRightLeft } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent } from "@/components/ui/card";
+import TextPreview from "@/features/text/components/TextPreview";
 
 export default function Base64Page() {
   return (
     <ToolLayout
       title="Base64 Encode/Decode"
       description="Encode text to Base64 or decode Base64 strings back to text."
-      action={handleBase64}
+      actionEndpoint="/api/text/base64"
       accept={{}} // Không cần upload file
       multiple={false}
       submitButtonText="Process Text"
@@ -47,6 +46,7 @@ export default function Base64Page() {
               className="min-h-[150px] font-mono text-sm"
               required
             />
+            <TextPreview content={undefined} />
           </div>
         </CardContent>
       </Card>

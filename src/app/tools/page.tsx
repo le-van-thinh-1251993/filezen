@@ -5,10 +5,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ArrowRight, Code, Crown } from "lucide-react"; // Đã thêm Crown
+import { ArrowRight, Code } from "lucide-react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { toolCategories } from "@/lib/tools-data"; 
+import { PremiumBadge, ToolBadge } from "@/components/ui/badges"; // Import badges
 
 export default function Home() {
   return (
@@ -55,18 +56,13 @@ export default function Home() {
                             <Code className="w-10 h-10 text-red-600 group-hover:text-white transition-colors" />
                           )}
                         </div>
-
-                        {/* --- HUY HIỆU PREMIUM MỚI --- */}
-                        {tool.isPremium && (
-                          <div className="flex items-center gap-1 bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full border border-yellow-200">
-                            <Crown className="w-3 h-3 fill-yellow-700" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">
-                              Premium
-                            </span>
-                          </div>
-                        )}
-                        {/* ------------------------- */}
-
+                        {/* Badges - consistent with tool card */}
+                        <div className="flex items-center gap-2">
+                          {tool.badge && (
+                            <ToolBadge>{tool.badge}</ToolBadge>
+                          )}
+                          {tool.isPremium && <PremiumBadge />}
+                        </div>
                       </div>
                       <CardTitle className="text-2xl font-bold text-slate-900 group-hover:text-red-600 transition-colors">
                         {tool.name}

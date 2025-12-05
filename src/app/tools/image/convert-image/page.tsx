@@ -1,18 +1,17 @@
 "use client";
-
-import { convertImage } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
 import { Repeat } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent } from "@/components/ui/card";
+import ImagePreview from "@/features/image/components/ImagePreview";
 
 export default function ConvertImagePage() {
   return (
     <ToolLayout
       title="Convert Image"
       description="Convert your images to JPG, PNG, or WEBP format."
-      action={convertImage}
+      actionEndpoint="/api/image/convert"
       accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
       multiple={false}
       submitButtonText="Convert Image"
@@ -20,6 +19,7 @@ export default function ConvertImagePage() {
     >
       <Card>
         <CardContent className="p-6 space-y-6">
+          <ImagePreview src={undefined} />
           <div className="space-y-3">
             <Label className="text-base font-semibold">Convert to</Label>
             <RadioGroup defaultValue="jpg" name="format" className="flex flex-wrap gap-x-6 gap-y-3">

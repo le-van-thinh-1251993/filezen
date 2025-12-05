@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Code, Menu, Settings, ChevronRight, Home } from "lucide-react";
+import { useState, Fragment } from "react";
+import { Code, Menu, Settings, ChevronRight, Home, Crown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -11,7 +11,8 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import { toolCategories } from "@/lib/tools-data"; 
+import { toolCategories } from "@/lib/tools-data";
+import { PremiumBadge, ToolBadge } from "@/components/ui/badges"; // Import badges
 import { PdfIcon } from "./custom-icons"; 
 
 export function Header() {
@@ -88,15 +89,22 @@ export function Header() {
                           {category.tools.map((tool) => (
                             <Link
                               key={tool.name}
-                              href={tool.href}
+                              href={tool.href} 
                               onClick={() => setIsMenuOpen(false)} // <-- Thêm onClick để đóng menu
-                              className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-transparent dark:hover:bg-accent hover:text-blue-600 rounded-lg transition-colors border border-transparent hover:border-blue-200 dark:hover:border-accent"
+                              className="group flex items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors"
                             >
-                              {/* Thay thế dấu chấm tròn bằng icon của tool */}
-                              {tool.icon && (
-                                <tool.icon className="h-4 w-4 text-blue-600" />
-                              )}
-                              {tool.name}
+                              <div className="flex items-center gap-3">
+                                {tool.icon ? (
+                                  <tool.icon className="h-4 w-4 text-primary" />
+                                ) : (
+                                  <Code className="h-4 w-4 text-primary" />
+                                )}
+                                <span className="group-hover:text-primary">{tool.name}</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                {(tool.badge || tool.isNew) && <ToolBadge>{tool.badge || "New"}</ToolBadge>}
+                                {tool.isPremium && <PremiumBadge />}
+                              </div>
                             </Link>
                           ))}
                         </div>

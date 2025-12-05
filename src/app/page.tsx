@@ -6,6 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ArrowRight, Code, Crown, Sparkles } from "lucide-react";
+import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { toolCategories } from "@/lib/tools-data"; 
@@ -62,22 +63,8 @@ export default function Home() {
 
                         {/* --- VÙNG CHỨA BADGE (NEW & PREMIUM) --- */}
                         <div className="flex items-center gap-2">
-                          {tool.isNew && (
-                            <div className="flex items-center gap-1 bg-red-100 text-red-700 px-2 py-1 rounded-full border border-red-200">
-                              <Sparkles className="w-3 h-3 fill-red-700" />
-                              <span className="text-[10px] font-bold uppercase tracking-wider">
-                                New
-                              </span>
-                            </div>
-                          )}
-                          {tool.isPremium && (
-                            <div className="flex items-center gap-1 bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full border border-yellow-200">
-                              <Crown className="w-3 h-3 fill-yellow-700" />
-                              <span className="text-[10px] font-bold uppercase tracking-wider">
-                                Premium
-                              </span>
-                            </div>
-                          )}
+                          {tool.isNew && <ToolBadge>New</ToolBadge>}
+                          {tool.isPremium && <PremiumBadge />}
                         </div>
                         {/* ------------------------------------ */}
 

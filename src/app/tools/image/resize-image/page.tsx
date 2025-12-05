@@ -1,13 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { resizeImage } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
-import { Scaling, Lock, Unlock } from "lucide-react";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import { Scaling } from "lucide-react";
+import ImageControls from "@/features/image/components/ImageControls";
+import ImagePreview from "@/features/image/components/ImagePreview";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 
 interface ResizeImagePageProps {
   imageDimensions?: { width: number; height: number };
@@ -55,57 +53,26 @@ export default function ResizeImagePage({ imageDimensions }: ResizeImagePageProp
     <ToolLayout
       title="Resize Image"
       description="Resize an image by defining new dimensions in pixels."
-      action={resizeImage}
+      actionEndpoint="/api/image/resize"
       accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
       multiple={false}
       passImageDimensions={true} // Báo cho ToolLayout truyền prop imageDimensions
       submitButtonText="Resize Image"
       submitButtonIcon={Scaling}
     >
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center gap-4">
-            {/* Width Input */}
-            <div className="flex-1 space-y-2">
-              <Label htmlFor="width" className="text-base font-semibold">
-                Width (px)
-              </Label>
-              <Input
-                id="width"
-                name="width"
-                type="number"
-                placeholder="1920"
-                className="h-12 text-lg"
-                required
-                value={width}
-                onChange={handleWidthChange}
-              />
-            </div>
-            {/* Lock Button */}
-            <div className="pt-8">
-              <Button variant="ghost" size="icon" onClick={() => setIsLocked(!isLocked)} className="h-12 w-12" aria-label="Toggle aspect ratio lock">
-                {isLocked ? <Lock className="h-6 w-6" /> : <Unlock className="h-6 w-6" />}
-              </Button>
-            </div>
-            {/* Height Input */}
-            <div className="flex-1 space-y-2">
-              <Label htmlFor="height" className="text-base font-semibold">
-                Height (px)
-              </Label>
-              <Input
-                id="height"
-                name="height"
-                type="number"
-                placeholder="1080"
-                className="h-12 text-lg"
-                required
-                value={height}
-                onChange={handleHeightChange}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <ImagePreview src={undefined} />
+            <ImageControls
+              width={width}
+              height={height}
+              isLocked={isLocked}
+              onWidthChange={handleWidthChange}
+              onHeightChange={handleHeightChange}
+              onToggleLock={() => setIsLocked(!isLocked)}
+            />
+          </CardContent>
+        </Card>
     </ToolLayout>
   );
 }

@@ -1,12 +1,11 @@
 "use client";
-
-import { compressImage } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
 import { Minimize2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Card, CardContent } from "@/components/ui/card";
 import { useState } from "react";
+import ImagePreview from "@/features/image/components/ImagePreview";
 
 export default function CompressImagePage() {
   const [quality, setQuality] = useState(80);
@@ -15,7 +14,7 @@ export default function CompressImagePage() {
     <ToolLayout
       title="Compress Image"
       description="Reduce image file size while maintaining good quality."
-      action={compressImage}
+      actionEndpoint="/api/image/compress"
       accept={{ "image/*": [".png", ".jpg", ".jpeg"] }}
       multiple={false}
       submitButtonText="Compress Image"
@@ -23,6 +22,7 @@ export default function CompressImagePage() {
     >
       <Card>
         <CardContent className="p-6 space-y-6">
+          <ImagePreview src={undefined} />
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <Label className="text-base font-semibold">Quality</Label>

@@ -1,6 +1,4 @@
 "use client";
-
-import { editPdf } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
 import { Wand2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
@@ -12,7 +10,7 @@ export default function EditPdfPage() {
     <ToolLayout
       title="Edit PDF"
       description="Rotate pages in your PDF document."
-      action={editPdf}
+      actionEndpoint="/api/pdf/edit"
       accept={{ "application/pdf": [".pdf"] }}
       multiple={false}
       submitButtonText="Apply Changes"

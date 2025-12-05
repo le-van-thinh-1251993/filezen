@@ -1,18 +1,17 @@
 "use client";
-
-import { beautifyJson } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
 import { FileJson, Braces } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import TextPreview from "@/features/text/components/TextPreview";
 
 export default function JsonBeautifyPage() {
   return (
     <ToolLayout
       title="JSON Beautify"
       description="Format and prettify your minified JSON code."
-      action={beautifyJson}
+      actionEndpoint="/api/text/json-beautify"
       accept={{}} // Không cần file
       multiple={false}
       submitButtonText="Beautify JSON"
@@ -30,6 +29,7 @@ export default function JsonBeautifyPage() {
               className="min-h-[200px] font-mono text-sm"
               required
             />
+            <TextPreview content={undefined} />
           </div>
         </CardContent>
       </Card>

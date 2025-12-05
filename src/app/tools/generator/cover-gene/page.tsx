@@ -1,6 +1,6 @@
 "use client";
 
-import { generateCoverLetter } from "@/lib/actions";
+// Server action handled via API endpoint
 import { ToolLayout } from "@/components/tool-layout";
 import { FileText, PenTool } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ export default function CoverLetterPage() {
     <ToolLayout
       title="Cover Letter Generator"
       description="Create a professional cover letter in seconds. Download as PDF & DOCX."
-      action={generateCoverLetter}
+      actionEndpoint="/api/pdf/generate-cover"
       accept={{}} // Không cần file
       multiple={false}
       submitButtonText="Generate Document"

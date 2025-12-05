@@ -9,9 +9,10 @@ import {
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu";
-import { toolCategories } from "@/lib/config";
-import { Code, Crown } from "lucide-react";
+} from "@/components/ui/navigation-menu"; // Make sure this path is correct
+import { toolCategories } from "@/lib/tools-data"; // Sync with homepage data source
+import { Code } from "lucide-react";
+import { PremiumBadge, ToolBadge } from "@/components/ui/badges"; // Import badges
 
 type ListItemProps = {
   className?: string;
@@ -29,30 +30,28 @@ const ListItem = ({ className, title, children, icon: Icon, href, isNew, isPremi
         <NavigationMenuLink asChild>
           <Link
             href={href}
-            className={cn(
-              "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground group",
-              className
-            )}
+            className={cn("group flex items-start gap-4 rounded-lg p-3 text-sm transition-colors hover:bg-muted/50", className)}
             {...props}
           >
-            <div className="flex items-center justify-between text-sm font-bold leading-none text-foreground group-hover:text-blue-600 transition-colors">
-              <div className="flex items-center gap-2">
-                {Icon ? <Icon className="h-4 w-4" /> : <Code className="h-4 w-4" />}
-                {title}
-              </div>
-              <div className="flex items-center gap-2">
-                {isNew && <span className="text-xs font-bold text-white bg-green-500 px-2 py-0.5 rounded-full">New</span>}
-                {isPremium && (
-                  <div className="flex items-center gap-1 text-yellow-600 dark:text-yellow-500">
-                    <Crown className="h-3 w-3 fill-current" />
-                    <span className="text-xs font-bold">Premium</span>
-                  </div>
-                )}
-              </div>
+            {/* --- ICON CONTAINER (Synced with Homepage) --- */}
+            <div className="p-2 bg-primary/10 rounded-lg group-hover:bg-primary transition-colors duration-300">
+              {Icon ? (
+                <Icon className="h-5 w-5 text-primary group-hover:text-primary-foreground transition-colors" />
+              ) : (
+                <Code className="h-5 w-5 text-primary group-hover:text-primary-foreground transition-colors" />
+              )}
             </div>
-            <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1">
-              {children}
-            </p>
+
+            <div className="flex-1">
+              <div className="flex items-center justify-between">
+                <div className="font-bold text-foreground group-hover:text-primary transition-colors">{title}</div>
+                <div className="flex items-center gap-2">
+                  {isNew && <ToolBadge>New</ToolBadge>}
+                  {isPremium && <PremiumBadge />}
+                </div>
+              </div>
+              <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1">{children}</p>
+            </div>
           </Link>
         </NavigationMenuLink>
       </li>
@@ -61,8 +60,16 @@ const ListItem = ({ className, title, children, icon: Icon, href, isNew, isPremi
 
 export function MainNavClient() {
     return (
-        <NavigationMenu>
+        <NavigationMenu className="hidden lg:flex">
             <NavigationMenuList>
+                {/* Thêm link đến trang All Tools */}
+                <NavigationMenuItem>
+                    <Link href="/tools" legacyBehavior passHref>
+                        <NavigationMenuLink className={cn("bg-transparent text-muted-foreground hover:text-blue-600 font-bold uppercase tracking-wide", "inline-flex h-10 items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors focus:outline-none disabled:pointer-events-none disabled:opacity-50")}>
+                            All Tools
+                        </NavigationMenuLink>
+                    </Link>
+                </NavigationMenuItem>
                 {toolCategories.map((category) => (
                     <NavigationMenuItem key={category.id}>
                         <NavigationMenuTrigger className="bg-transparent text-muted-foreground hover:text-blue-600 font-bold uppercase tracking-wide">
