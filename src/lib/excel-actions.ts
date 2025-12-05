@@ -20,7 +20,7 @@ function createDownloadUrl(filePath: string): string {
   return `/api/download/${fileName}`;
 }
 
-export async function convertFromExcel(formData: FormData) {
+export async function convertFromExcel(formData: FormData): Promise<any> {
   const file = formData.get("file") as File || (formData.getAll("files")[0] as File);
   if (!file) return { success: false, error: "Upload an Excel file." };
 

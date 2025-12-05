@@ -1,6 +1,8 @@
 "use server";
 
-export async function beautifyJson(prevState: any, formData: FormData) {
+import { ActionState } from "@/types/actions";
+
+export async function beautifyJson(prevState: any, formData: FormData): Promise<ActionState> {
   try {
     const text = formData.get("text") as string;
     if (!text) return { success: false, error: "No text provided." };
@@ -11,7 +13,7 @@ export async function beautifyJson(prevState: any, formData: FormData) {
   }
 }
 
-export async function handleBase64(prevState: any, formData: FormData) {
+export async function handleBase64(prevState: any, formData: FormData): Promise<ActionState> {
   try {
     const text = formData.get("text") as string;
     const action = formData.get("action") as "encode" | "decode";
