@@ -7,11 +7,13 @@ import ImageControls from "@/features/image/components/ImageControls";
 import ImagePreview from "@/features/image/components/ImagePreview";
 import { Card, CardContent } from "@/components/ui/card";
 
-interface ResizeImagePageProps {
+// 1. Tạo component con để xử lý logic và hứng prop "imageDimensions"
+// Việc này ngăn prop bị tràn xuống thẻ HTML (gây lỗi DOM)
+interface ResizeEditorProps {
   imageDimensions?: { width: number; height: number };
 }
 
-export default function ResizeImagePage({ imageDimensions }: ResizeImagePageProps) {
+function ResizeEditor({ imageDimensions }: ResizeEditorProps) {
   const [width, setWidth] = useState<string>("");
   const [height, setHeight] = useState<string>("");
   const [isLocked, setIsLocked] = useState<boolean>(true);
@@ -24,7 +26,6 @@ export default function ResizeImagePage({ imageDimensions }: ResizeImagePageProp
       setHeight(h.toString());
       setAspectRatio(w / h);
     } else {
-      // Reset khi không có file
       setWidth("");
       setHeight("");
       setAspectRatio(null);
@@ -36,7 +37,9 @@ export default function ResizeImagePage({ imageDimensions }: ResizeImagePageProp
     setWidth(newWidth);
     if (isLocked && aspectRatio && newWidth) {
       const newHeight = Math.round(parseInt(newWidth) / aspectRatio);
-      setHeight(newHeight.toString());
+      if (!isNaN(newHeight)) {
+         setHeight(newHeight.toString());
+      }
     }
   };
 
@@ -45,10 +48,35 @@ export default function ResizeImagePage({ imageDimensions }: ResizeImagePageProp
     setHeight(newHeight);
     if (isLocked && aspectRatio && newHeight) {
       const newWidth = Math.round(parseInt(newHeight) * aspectRatio);
-      setWidth(newWidth.toString());
+      if (!isNaN(newWidth)) {
+        setWidth(newWidth.toString());
+      }
     }
   };
 
+  // Component này nhận imageDimensions nhưng KHÔNG truyền nó vào Card
+  return (
+    <Card>
+      <CardContent className="p-6 space-y-4">
+        <ImagePreview src={undefined} />
+        <ImageControls
+          width={width}
+          height={height}
+          isLocked={isLocked}
+          onWidthChange={handleWidthChange}
+          onHeightChange={handleHeightChange}
+          onToggleLock={() => setIsLocked(!isLocked)}
+        />
+        {/* Input ẩn để gửi dữ liệu lên server khi submit form */}
+        <input type="hidden" name="width" value={width} />
+        <input type="hidden" name="height" value={height} />
+      </CardContent>
+    </Card>
+  );
+}
+
+// 2. Component chính chỉ đóng vai trò Layout
+export default function ResizeImagePage() {
   return (
     <ToolLayout
       title="Resize Image"
@@ -56,23 +84,12 @@ export default function ResizeImagePage({ imageDimensions }: ResizeImagePageProp
       actionEndpoint="/api/image/resize"
       accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
       multiple={false}
-      passImageDimensions={true} // Báo cho ToolLayout truyền prop imageDimensions
+      passImageDimensions={true} // ToolLayout sẽ clone và truyền prop vào ResizeEditor
       submitButtonText="Resize Image"
       submitButtonIcon={Scaling}
     >
-        <Card>
-          <CardContent className="p-6 space-y-4">
-            <ImagePreview src={undefined} />
-            <ImageControls
-              width={width}
-              height={height}
-              isLocked={isLocked}
-              onWidthChange={handleWidthChange}
-              onHeightChange={handleHeightChange}
-              onToggleLock={() => setIsLocked(!isLocked)}
-            />
-          </CardContent>
-        </Card>
+      {/* ResizeEditor sẽ nhận prop imageDimensions từ ToolLayout */}
+      <ResizeEditor />
     </ToolLayout>
   );
 }
