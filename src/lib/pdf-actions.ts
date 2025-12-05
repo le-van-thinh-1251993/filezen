@@ -49,8 +49,7 @@ export async function mergePdf(prevState: unknown, formData: FormData) {
     await fs.writeFile(outputPath, mergedPdfBytes); // fs.writeFile tự nhận Uint8Array
     
     return { success: true, downloadUrl: createDownloadUrl(outputPath) };
-  } catch (e) {
-    console.error(e);
+  } catch  {
     return { success: false, error: "Merge failed. Check your files." };
   }
 }
@@ -158,8 +157,7 @@ export async function generateCoverLetter(prevState: unknown, formData: FormData
     await fs.writeFile(docxPath, buffer);
 
     return { success: true, pdfUrl: createDownloadUrl(pdfPath), docxUrl: createDownloadUrl(docxPath) };
-  } catch (e) { 
-    console.error(e);
+  } catch{ 
     return { success: false, error: "Gen failed." }; 
   }
 }
