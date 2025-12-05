@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { generateCoverLetter as generateCoverAction } from '@/lib/pdf-actions';
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
     const result = await generateCoverAction(null as any, formData as FormData);

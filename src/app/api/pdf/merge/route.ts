@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { PDFDocument } from 'pdf-lib';
 import path from 'path';
 import { promises as fs } from 'fs';
@@ -19,7 +19,7 @@ function createDownloadUrl(filePath: string) {
   return `/api/download/${fileName}`;
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
     const files = formData.getAll('files') as File[];

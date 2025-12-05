@@ -83,11 +83,11 @@ export function MainNavClient() {
                                         title={tool.name}
                                         href={tool.href}
                                         icon={tool.icon || category.icon}
-                                        isNew={tool.isNew}
-                                        isPremium={tool.isPremium}
-                                    >
-                                        {tool.description || "Online tool to process your files."}
-                                    </ListItem>
+                                        isNew={(tool as any).isNew}
+                                        isPremium={(tool as any).isPremium}
+                                      >
+                                        {(tool as any).description || "Online tool to process your files."}
+                                      </ListItem>
                                 ))}
                             </ul>
                         </NavigationMenuContent>

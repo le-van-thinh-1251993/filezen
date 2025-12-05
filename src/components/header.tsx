@@ -102,8 +102,10 @@ export function Header() {
                                 <span className="group-hover:text-primary">{tool.name}</span>
                               </div>
                               <div className="flex items-center gap-1">
-                                {(tool.badge || tool.isNew) && <ToolBadge>{tool.badge || "New"}</ToolBadge>}
-                                {tool.isPremium && <PremiumBadge />}
+                                {(((tool as any).badge) || ((tool as any).isNew)) && (
+                                  <ToolBadge>{(tool as any).badge || "New"}</ToolBadge>
+                                )}
+                                {(tool as any).isPremium && <PremiumBadge />}
                               </div>
                             </Link>
                           ))}

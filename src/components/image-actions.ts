@@ -1,13 +1,14 @@
 "use server";
 
 import sharp from "sharp";
-import { ToolActionResponse } from "../types";
+import { ToolActionResponse } from "@/lib/types";
 import { z } from "zod";
 import { zodfd } from "zod-form-data";
 
-function handleActionError(error: unknown): ToolActionResponse {
+function handleActionError(error: unknown): ToolActionResponse<any> {
   if (error instanceof z.ZodError) {
-    return { success: false, message: `Invalid input: ${error.errors.map(e => e.message).join(', ')}` };
+    // zod exposes validation issues in `issues`.
+    return { success: false, message: `Invalid input: ${error.issues.map((e: any) => e.message).join(', ')}` };
   }
   console.error("Image action failed:", error);
   return { success: false, message: "An unexpected error occurred during processing." };
@@ -17,7 +18,7 @@ const imageActionSchema = zodfd.formData({
   files: zodfd.file(),
 });
 
-const convertSchema = imageActionSchema.extend({
+const convertSchema = (imageActionSchema as any).extend({
   format: z.enum(["png", "jpg", "webp"]),
 });
 
@@ -35,7 +36,7 @@ export async function convertImage(formData: FormData): Promise<ToolActionRespon
   }
 }
 
-const resizeSchema = imageActionSchema.extend({
+const resizeSchema = (imageActionSchema as any).extend({
   width: zodfd.numeric(z.number().int().positive("Width must be a positive number.")),
   height: zodfd.numeric(z.number().int().positive("Height must be a positive number.")),
 });

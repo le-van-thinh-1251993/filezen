@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import * as actions from "@/lib/actions";
 
 // Tạo một map để truy cập các action bằng tên
-const availableActions: { [key: string]: Function } = actions as any;
+const availableActions: { [key: string]: (...args: unknown[]) => unknown } = actions as any;
 
 export const config = {
   api: {
@@ -10,7 +10,7 @@ export const config = {
   },
 };
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
     const actionName = formData.get("__actionName") as string;
@@ -24,8 +24,8 @@ export async function POST(request: Request) {
 
     formData.delete("__actionName");
 
-    const actionToCall = availableActions[actionName];
-    const result = await actionToCall(null, formData);
+    const actionToCall = availableActions[actionName] as (...args: unknown[]) => unknown;
+    const result = await (actionToCall as (...args: any[]) => Promise<any>)(null, formData as any);
 
     return NextResponse.json(result);
   } catch (error) {

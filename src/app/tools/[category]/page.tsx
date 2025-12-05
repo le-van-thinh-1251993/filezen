@@ -30,14 +30,14 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
 
   return (
     <main className="container mx-auto px-4 py-8">
-      <DynamicBreadcrumb categoryId={categoryData.id} />
+      <DynamicBreadcrumb />
       <div className="text-center mb-12">
         <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl md:text-6xl flex items-center justify-center gap-3">
           <categoryData.icon className="h-10 w-10 text-red-600" />
           {categoryData.name}
         </h1>
         <p className="mt-3 max-w-md mx-auto text-base text-muted-foreground sm:text-lg md:mt-5 md:text-xl md:max-w-3xl">
-          {categoryData.description}
+          {(categoryData as any).description}
         </p>
       </div>
       
@@ -58,8 +58,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
                     {tool.name}
                   </CardTitle>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    {(tool.badge || tool.isNew) && (
-                      <ToolBadge>{tool.badge || 'New'}</ToolBadge>
+                    {(((tool as any).badge) || ((tool as any).isNew)) && (
+                      <ToolBadge>{(tool as any).badge || 'New'}</ToolBadge>
                     )}
                     {tool.isPremium && <PremiumBadge />}
                   </div>

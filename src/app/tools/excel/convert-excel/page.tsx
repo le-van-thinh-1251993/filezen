@@ -17,7 +17,7 @@ export default function ConvertExcelPage() {
       submitButtonText="Convert to CSV"
       submitButtonIcon={FileSpreadsheet}
     >
-      <ExcelPreview src={undefined} />
+      <ExcelPreview fileUrl={undefined} />
     </ToolLayout>
   );
 }

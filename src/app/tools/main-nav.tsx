@@ -39,11 +39,11 @@ export function MainNav() {
                       {/* Icon with colored background - consistent with tool card */}
                       <div
                         className="mr-3 flex h-7 w-7 items-center justify-center rounded-[10px]"
-                        style={{ backgroundColor: `${category.color}20` }}
+                        style={{ backgroundColor: `${(category as any).color}20` }}
                       >
                         <tool.icon
                           className="h-4 w-4"
-                          style={{ color: category.color }}
+                          style={{ color: (category as any).color }}
                         />
                       </div>
                       <span>{tool.name}</span>
@@ -51,10 +51,10 @@ export function MainNav() {
 
                     {/* Badges - consistent with tool card */}
                     <div className="flex items-center gap-2">
-                      {tool.badge && (
-                        <ToolBadge>{tool.badge}</ToolBadge>
+                      {(tool as any).badge && (
+                        <ToolBadge>{(tool as any).badge}</ToolBadge>
                       )}
-                      {tool.isPremium && (
+                      {(tool as any).isPremium && (
                         <PremiumBadge />
                       )}
                     </div>

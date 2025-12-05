@@ -58,10 +58,10 @@ export default function Home() {
                         </div>
                         {/* Badges - consistent with tool card */}
                         <div className="flex items-center gap-2">
-                          {tool.badge && (
-                            <ToolBadge>{tool.badge}</ToolBadge>
+                          {(tool as any).badge && (
+                            <ToolBadge>{(tool as any).badge}</ToolBadge>
                           )}
-                          {tool.isPremium && <PremiumBadge />}
+                          {(tool as any).isPremium && <PremiumBadge />}
                         </div>
                       </div>
                       <CardTitle className="text-2xl font-bold text-slate-900 group-hover:text-red-600 transition-colors">

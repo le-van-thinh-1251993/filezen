@@ -63,7 +63,7 @@ export default function Home() {
 
                         {/* --- VÙNG CHỨA BADGE (NEW & PREMIUM) --- */}
                         <div className="flex items-center gap-2">
-                          {tool.isNew && <ToolBadge>New</ToolBadge>}
+                            {(tool as any).isNew && <ToolBadge>New</ToolBadge>}
                           {tool.isPremium && <PremiumBadge />}
                         </div>
                         {/* ------------------------------------ */}

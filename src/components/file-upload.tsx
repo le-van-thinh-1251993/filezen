@@ -142,8 +142,8 @@ export function FileUpload({
             </div>
           ) : (
             <div className="space-y-4">
-              {files.map((file) => (
-                <div key={file.path} className="flex items-center justify-between p-2 bg-muted/50 rounded-lg">
+                {files.map((file) => (
+                  <div key={file.preview} className="flex items-center justify-between p-2 bg-muted/50 rounded-lg">
                   <div className="flex items-center gap-3">
                     <FileIcon className="h-6 w-6 text-muted-foreground" />
                     <span className="font-medium text-sm truncate max-w-xs">{file.name}</span>
