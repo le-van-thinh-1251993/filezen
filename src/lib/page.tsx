@@ -1,6 +1,6 @@
 "use client";
 
-import { convertFromExcel } from "@/lib/actions/excel-actions";
+import { convertExcelToCsv } from "@/lib/actions";
 import { ToolLayout } from "@/components/tool-layout";
 import { RotateCw } from "lucide-react";
 
@@ -9,7 +9,7 @@ export default function ConvertExcelPage() {
     <ToolLayout
       title="Convert from Excel"
       description="Convert Excel files to other formats like CSV."
-      action={convertFromExcel}
+      action={convertExcelToCsv}
       accept={{ "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] }}
       multiple={false}
       submitButtonText="Convert Excel"

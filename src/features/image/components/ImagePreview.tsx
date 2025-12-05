@@ -19,9 +19,9 @@ export default function ImagePreview({ src, alt = "preview", onImageLoad }: Prop
         width={1920}
         height={1080}
         className="max-w-full h-auto max-h-96 rounded-md object-contain"
-        onLoad={(e) => onImageLoad?.({ 
-            width: e.currentTarget.naturalWidth, 
-            height: e.currentTarget.naturalHeight 
+        onLoad={(e) => onImageLoad?.({
+            width: (e.target as HTMLImageElement).naturalWidth,
+            height: (e.target as HTMLImageElement).naturalHeight
         })}
         sizes="100vw" 
         priority 
