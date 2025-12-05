@@ -4,11 +4,6 @@ import * as actions from "@/lib/actions";
 // Tạo một map để truy cập các action bằng tên
 const availableActions: Record<string, (...args: unknown[]) => unknown> = actions as unknown as Record<string, (...args: unknown[]) => unknown>;
 
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
 
 export async function POST(request: NextRequest) {
   try {

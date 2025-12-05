@@ -1,11 +1,13 @@
 "use server";
 
+import { PDFDocument, degrees } from "pdf-lib";
 import { promises as fs } from "fs";
 import path from "path";
-import { PDFDocument, degrees } from "pdf-lib";
 import { v4 as uuidv4 } from "uuid";
-import { Packer, Paragraph, TextRun, Document } from "docx";
+// Import thư viện docx để dùng trong hàm generateCoverLetter
+import { Document, Packer, Paragraph, TextRun } from "docx"; 
 
+// --- 1. KHAI BÁO BIẾN & HÀM PHỤ TRỢ (HELPERS) ---
 const TEMP_DIR = path.join(process.cwd(), "temp");
 
 async function ensureTempDir() {
@@ -21,9 +23,12 @@ function createDownloadUrl(filePath: string): string {
   return `/api/download/${fileName}`;
 }
 
+// --- 2. CÁC HÀM XỬ LÝ CHÍNH (ACTIONS) ---
+
 export async function mergePdf(prevState: unknown, formData: FormData) {
   const files = formData.getAll("files") as File[];
-  const fileList = files.length > 0 ? files : (formData.get("files") ? [formData.get("files")] : []);
+  // Xử lý logic để đảm bảo luôn có mảng file
+  const fileList = files.length > 0 ? files : (formData.get("files") ? [formData.get("files") as File] : []);
 
   if (fileList.length < 2) return { success: false, error: "Please upload at least two PDF files." };
 
@@ -38,11 +43,14 @@ export async function mergePdf(prevState: unknown, formData: FormData) {
       }
     }
     const mergedPdfBytes = await mergedPdf.save();
+    
     await ensureTempDir();
     const outputPath = path.join(TEMP_DIR, `${uuidv4()}-merged.pdf`);
-    await fs.writeFile(outputPath, mergedPdfBytes as Uint8Array);
+    await fs.writeFile(outputPath, mergedPdfBytes); // fs.writeFile tự nhận Uint8Array
+    
     return { success: true, downloadUrl: createDownloadUrl(outputPath) };
-  } catch {
+  } catch (e) {
+    console.error(e);
     return { success: false, error: "Merge failed. Check your files." };
   }
 }
@@ -78,6 +86,7 @@ export async function splitPdf(prevState: unknown, formData: FormData) {
     await ensureTempDir();
     const outputPath = path.join(TEMP_DIR, `${uuidv4()}-split.pdf`);
     await fs.writeFile(outputPath, await newPdf.save());
+    
     return { success: true, downloadUrl: createDownloadUrl(outputPath) };
   } catch {
     return { success: false, error: "Split failed." };
@@ -92,6 +101,8 @@ export async function compressPdf(prevState: unknown, formData: FormData) {
     const pdfDoc = await PDFDocument.load(pdfBytes);
     await ensureTempDir();
     const outputPath = path.join(TEMP_DIR, `${uuidv4()}-compressed.pdf`);
+    // useObjectStreams: false giúp giảm dung lượng trong một số trường hợp, 
+    // nhưng nén PDF thực thụ khá phức tạp, đây là mức cơ bản.
     await fs.writeFile(outputPath, await pdfDoc.save({ useObjectStreams: false }));
     return { success: true, downloadUrl: createDownloadUrl(outputPath) };
   } catch { return { success: false, error: "Compression failed." }; }
@@ -127,16 +138,28 @@ export async function generateCoverLetter(prevState: unknown, formData: FormData
 
   try {
     await ensureTempDir();
+    
+    // 1. Tạo file PDF
     const pdfDoc = await PDFDocument.create();
     const page = pdfDoc.addPage();
     page.drawText(content, { x: 50, y: page.getHeight() - 50, size: 12 });
     const pdfPath = path.join(TEMP_DIR, `${uuidv4()}-cover.pdf`);
     await fs.writeFile(pdfPath, await pdfDoc.save());
 
-    const doc = new Document({ sections: [{ children: content.split('\n').map(t => new Paragraph({ children: [new TextRun(t)] })) }] });
+    // 2. Tạo file DOCX (Word)
+    const doc = new Document({ 
+      sections: [{ 
+        children: content.split('\n').map(t => new Paragraph({ children: [new TextRun(t)] })) 
+      }] 
+    });
     const docxPath = path.join(TEMP_DIR, `${uuidv4()}-cover.docx`);
-    await fs.writeFile(docxPath, await Packer.toBuffer(doc));
+    // Packer.toBuffer trả về Buffer, fs.writeFile ghi tốt
+    const buffer = await Packer.toBuffer(doc);
+    await fs.writeFile(docxPath, buffer);
 
     return { success: true, pdfUrl: createDownloadUrl(pdfPath), docxUrl: createDownloadUrl(docxPath) };
-  } catch { return { success: false, error: "Gen failed." }; }
+  } catch (e) { 
+    console.error(e);
+    return { success: false, error: "Gen failed." }; 
+  }
 }
