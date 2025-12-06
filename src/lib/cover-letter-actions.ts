@@ -19,16 +19,14 @@ async function ensureTempDir() {
 export async function generateCoverLetter(formData: FormData) {
   await ensureTempDir();
 
-  const data = Object.fromEntries(formData.entries());
-  const { 
-    name, 
-    email, 
-    phone, 
-    company, 
-    position, 
-    content = "",
-    date = new Date().toLocaleDateString()
-  } = data;
+  // SỬA: Lấy giá trị và kiểm tra type
+  const name = formData.get("name") as string;
+  const email = formData.get("email") as string;
+  const phone = formData.get("phone") as string;
+  const company = formData.get("company") as string;
+  const position = formData.get("position") as string;
+  const content = formData.get("content") as string;
+  const date = new Date().toLocaleDateString();
 
   try {
     const pdfDoc = await PDFDocument.create();
@@ -38,14 +36,14 @@ export async function generateCoverLetter(formData: FormData) {
     const fontSize = 12;
     
     // Draw content
-    page.drawText(`${name}`, {
+    page.drawText(name || "", {
       x: 50,
       y: height - 50,
       size: 16,
       color: rgb(0, 0, 0),
     });
     
-    page.drawText(`${email} | ${phone}`, {
+    page.drawText(`${email || ""} | ${phone || ""}`, {
       x: 50,
       y: height - 80,
       size: fontSize,
@@ -59,14 +57,14 @@ export async function generateCoverLetter(formData: FormData) {
       color: rgb(0, 0, 0),
     });
     
-    page.drawText(`To: ${company}`, {
+    page.drawText(`To: ${company || ""}`, {
       x: 50,
       y: height - 120,
       size: fontSize,
       color: rgb(0, 0, 0),
     });
     
-    page.drawText(`Position: ${position}`, {
+    page.drawText(`Position: ${position || ""}`, {
       x: 50,
       y: height - 140,
       size: fontSize,
@@ -80,8 +78,8 @@ export async function generateCoverLetter(formData: FormData) {
       color: rgb(0, 0, 0),
     });
     
-    // Add content
-    const lines = content.split('\n');
+    // Add content - SỬA: Kiểm tra content không phải là File
+    const lines = (content || "").split('\n');
     let y = height - 220;
     
     for (const line of lines) {
@@ -102,7 +100,7 @@ export async function generateCoverLetter(formData: FormData) {
       color: rgb(0, 0, 0),
     });
     
-    page.drawText(name, {
+    page.drawText(name || "", {
       x: 50,
       y: y - 60,
       size: fontSize,
