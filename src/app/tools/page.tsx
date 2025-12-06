@@ -17,7 +17,6 @@ import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 export default function ToolsPage() {
   const [query, setQuery] = useState("");
 
-  // Logic lọc dữ liệu (giữ nguyên logic tốt nhất)
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return toolCategories;
@@ -37,7 +36,6 @@ export default function ToolsPage() {
 
   return (
     <div className="container mx-auto px-4 py-12">
-      {/* --- HEADER & SEARCH (Đồng bộ style với Trang chủ) --- */}
       <div className="mb-16 text-center">
         <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mb-6">
           All Tools
@@ -73,12 +71,10 @@ export default function ToolsPage() {
         </div>
       </div>
 
-      {/* --- DANH SÁCH TOOL --- */}
       <main className="space-y-20">
         {filtered.length > 0 ? (
           filtered.map((category) => (
             <section key={category.id} className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-              {/* Tiêu đề Category */}
               <div className="flex items-center gap-3 mb-8 border-b pb-4 border-border">
                 {category.icon ? (
                   <category.icon className="w-8 h-8 text-foreground" />
@@ -90,14 +86,12 @@ export default function ToolsPage() {
                 </h2>
               </div>
 
-              {/* Grid Tools */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {category.tools.map((tool) => (
                   <Link key={tool.href} href={tool.href} className="group block h-full">
                     <Card className="h-full shadow-sm hover:shadow-xl hover:border-blue-200 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden bg-card border-border">
                       <CardHeader className="pb-3 pt-8 px-6">
                         <div className="flex items-start justify-between mb-6">
-                          {/* Icon với nền xanh (giống trang chủ) */}
                           <div className="p-4 bg-blue-50 dark:bg-blue-950/30 rounded-2xl group-hover:bg-blue-600 transition-colors duration-300 text-blue-600 group-hover:text-white">
                             {tool.icon ? (
                               <tool.icon className="w-8 h-8 transition-colors" />
@@ -105,8 +99,6 @@ export default function ToolsPage() {
                               <Code className="w-8 h-8 transition-colors" />
                             )}
                           </div>
-                          
-                          {/* Badges */}
                           <div className="flex flex-col items-end gap-2">
                             {(tool as any).isNew && <ToolBadge>New</ToolBadge>}
                             {(tool as any).isPremium && <PremiumBadge />}
@@ -135,14 +127,14 @@ export default function ToolsPage() {
             </section>
           ))
         ) : (
-          // Giao diện khi không tìm thấy
           <div className="text-center py-20">
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-muted mb-6">
               <Search className="w-10 h-10 text-muted-foreground" />
             </div>
             <h3 className="text-2xl font-bold text-foreground mb-2">No tools found</h3>
+            {/* ĐOẠN NÀY ĐÃ ĐƯỢC SỬA LỖI LINT */}
             <p className="text-muted-foreground max-w-md mx-auto">
-              We couldn't find any tools matching "{query}".
+              We couldn&apos;t find any tools matching &quot;{query}&quot;.
             </p>
             <button 
               onClick={() => setQuery("")}

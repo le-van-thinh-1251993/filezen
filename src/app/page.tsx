@@ -17,17 +17,13 @@ import { toolCategories } from "@/lib/tools-data";
 export default function Home() {
   const [query, setQuery] = useState("");
 
-  // Logic tìm kiếm: Lọc danh mục và công cụ dựa trên từ khóa
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return toolCategories;
 
     return toolCategories
       .map((cat) => {
-        // Kiểm tra tên danh mục
         const isCategoryMatch = cat.name.toLowerCase().includes(q);
-
-        // Lọc các công cụ bên trong
         const tools = (cat.tools || []).filter((t) => {
           const nameMatch = (t.name || "").toLowerCase().includes(q);
           const descMatch = (t.description || "").toLowerCase().includes(q);
@@ -36,7 +32,7 @@ export default function Home() {
 
         return { ...cat, tools };
       })
-      .filter((cat) => (cat.tools || []).length > 0); // Chỉ hiện danh mục có tool
+      .filter((cat) => (cat.tools || []).length > 0);
   }, [query]);
 
   return (
@@ -49,7 +45,6 @@ export default function Home() {
           Compress, convert, and edit your PDFs and Images with our comprehensive suite of online tools.
         </p>
         
-        {/* KHUNG TÌM KIẾM ĐÃ NÂNG CẤP */}
         <div className="mt-10 max-w-lg mx-auto relative">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
@@ -69,7 +64,6 @@ export default function Home() {
               </button>
             )}
           </div>
-          {/* Hiển thị số lượng kết quả nếu đang tìm kiếm */}
           {query && filtered.length > 0 && (
             <p className="text-sm text-slate-500 mt-3 animate-in fade-in">
               Found results in {filtered.length} categories
@@ -83,7 +77,6 @@ export default function Home() {
           filtered.map((category) => (
             <section key={category.id} id={category.id} className="scroll-mt-24 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <h2 className="text-3xl font-bold tracking-tight mb-8 flex items-center text-foreground">
-                {/* Icon tiêu đề màu xanh */}
                 {category.icon ? (
                   <category.icon className="w-8 h-8 mr-3" />
                 ) : (
@@ -98,7 +91,6 @@ export default function Home() {
                     <Card className="h-full shadow-sm hover:shadow-xl hover:border-blue-200 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden border-slate-200">
                       <CardHeader className="pb-3 pt-8 px-6">
                         <div className="flex items-start justify-between mb-6">
-                          {/* --- NỀN VÀ ICON MÀU XANH --- */}
                           <div className="p-4 bg-blue-50 dark:bg-blue-950/30 rounded-2xl group-hover:bg-blue-600 transition-colors duration-300 text-blue-600 group-hover:text-white">
                             {tool.icon ? (
                               <tool.icon className="w-10 h-10 transition-colors" />
@@ -106,10 +98,7 @@ export default function Home() {
                               <Code className="w-10 h-10 transition-colors" />
                             )}
                           </div>
-
-                          {/* --- VÙNG CHỨA BADGE (NEW & PREMIUM) --- */}
                           <div className="flex items-center gap-2">
-                             {/* Ép kiểu any tạm thời để tránh lỗi TS nếu property chưa khai báo trong type */}
                             {(tool as any).isNew && <ToolBadge>New</ToolBadge>}
                             {(tool as any).isPremium && <PremiumBadge />}
                           </div>
@@ -133,14 +122,14 @@ export default function Home() {
             </section>
           ))
         ) : (
-          // Giao diện khi không tìm thấy kết quả
           <div className="text-center py-10">
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-slate-100 mb-6">
               <Search className="w-10 h-10 text-slate-400" />
             </div>
             <h3 className="text-2xl font-bold text-slate-900 mb-2">No tools found</h3>
+            {/* ĐOẠN NÀY ĐÃ ĐƯỢC SỬA LỖI LINT */}
             <p className="text-slate-500 max-w-md mx-auto">
-              We couldn't find any tools matching "{query}". Try searching for keywords like "PDF", "Image", or "Convert".
+              We couldn&apos;t find any tools matching &quot;{query}&quot;. Try searching for keywords like &quot;PDF&quot;, &quot;Image&quot;, or &quot;Convert&quot;.
             </p>
             <button 
               onClick={() => setQuery("")}
