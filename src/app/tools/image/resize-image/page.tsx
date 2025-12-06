@@ -1,101 +1,91 @@
-// src/app/tools/page.tsx
-"use client";
+﻿'use client';
 
-import { useState, useMemo } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { ToolLayout } from "@/components/tool-layout";
+import { Maximize2 } from "lucide-react";  // ✅ Icon đúng cho resize
+import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { toolCategories } from "@/lib/tools-data";
-import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
+import { Switch } from "@/components/ui/switch";
 
-export default function Home() {
-  const [query, setQuery] = useState("");
-
-  // --------------------------------------------
-  //   SEARCH FIXED VERSION – full working logic
-  // --------------------------------------------
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return toolCategories;
-
-    return toolCategories
-      .map((cat) => {
-        const tools = (cat.tools || []).filter((t) => {
-          const name = (t.name || "").toLowerCase();
-          return name.includes(q);
-        });
-
-        return tools.length > 0 ? { ...cat, tools } : null;
-      })
-      .filter(Boolean);
-  }, [query]);
-
-  // --------------------------------------------
-
+export default function ResizeImagePage() {
   return (
-    <div className="container mx-auto px-4 py-12">
-      {/* SEARCH BAR */}
-      <div className="mb-6">
-        <Input
-          placeholder="Tìm tool theo tên (ví dụ: 'pdf')"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+    <ToolLayout
+      title="Resize Image"
+      description="Resize your images to any dimension while maintaining quality."
+      actionEndpoint="/api/image/resize"
+      accept={{
+        "image/jpeg": [".jpg", ".jpeg"],
+        "image/png": [".png"],
+        "image/webp": [".webp"],
+        "image/gif": [".gif"],
+      }}
+      multiple={false}
+      submitButtonText="Resize Now"
+      submitButtonIcon={Maximize2}  // ✅ Dùng Maximize2
+    >
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="width">Width (pixels)</Label>
+              <Input
+                id="width"
+                type="number"
+                placeholder="e.g., 800"
+                defaultValue={800}
+                className="mt-1"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="height">Height (pixels)</Label>
+              <Input
+                id="height"
+                type="number"
+                placeholder="e.g., 600"
+                defaultValue={600}
+                className="mt-1"
+              />
+            </div>
+          </div>
+          
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="aspect-ratio">Maintain aspect ratio</Label>
+              <Switch id="aspect-ratio" defaultChecked />
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <Label htmlFor="quality">High quality</Label>
+              <Switch id="quality" defaultChecked />
+            </div>
+            
+            <div className="pt-4">
+              <Label>Output format</Label>
+              <div className="flex gap-4 mt-2">
+                <Label className="flex items-center gap-2">
+                  <input type="radio" name="format" value="jpg" defaultChecked />
+                  JPG
+                </Label>
+                <Label className="flex items-center gap-2">
+                  <input type="radio" name="format" value="png" />
+                  PNG
+                </Label>
+                <Label className="flex items-center gap-2">
+                  <input type="radio" name="format" value="webp" />
+                  WebP
+                </Label>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+          <p className="text-sm text-blue-700 dark:text-blue-300">
+            <strong>Tip:</strong> For best results, maintain aspect ratio to avoid distortion.
+            Maximum file size: 10MB per image.
+          </p>
+        </div>
       </div>
-
-      <main className="space-y-10">
-        {filtered.map((category: any) => (
-          <section key={category.id}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-semibold">{category.name}</h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {category.tools.map((tool: any) => (
-                <Link key={tool.href} href={tool.href}>
-                  <Card className="group hover:shadow-xl transition-shadow cursor-pointer">
-                    <CardHeader className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          {tool.icon && <tool.icon className="w-8 h-8" />}
-
-                          {tool.badge && (
-                            <ToolBadge>{tool.badge}</ToolBadge>
-                          )}
-                        </div>
-
-                        {tool.isPremium && <PremiumBadge />}
-                      </div>
-
-                      <CardTitle className="text-2xl font-bold text-slate-900 group-hover:text-red-600 transition-colors mt-4">
-                        {tool.name}
-                      </CardTitle>
-                    </CardHeader>
-
-                    <CardContent className="px-6 pb-8">
-                      <CardDescription className="text-base text-slate-500 line-clamp-3 leading-relaxed">
-                        {tool.description ||
-                          "Process your files efficiently with our specialized tool."}
-                      </CardDescription>
-
-                      <div className="mt-6 flex items-center text-sm font-medium text-slate-700 group-hover:text-red-600 transition-all transform translate-y-2 group-hover:translate-y-0">
-                        Use Tool <ArrowRight className="ml-2 w-5 h-5" />
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ))}
-      </main>
-    </div>
+    </ToolLayout>
   );
 }

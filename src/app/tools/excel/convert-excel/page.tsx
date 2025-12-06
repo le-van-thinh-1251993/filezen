@@ -3,7 +3,7 @@ import { ToolLayout } from "@/components/tool-layout";
 import { FileSpreadsheet } from "lucide-react";
 import ExcelPreview from "@/features/excel/components/ExcelPreview";
 
-export default function ConvertExcelPage() {
+export default function ExcelToCsvPage() {
   return (
     <ToolLayout
       title="Convert Excel to CSV"

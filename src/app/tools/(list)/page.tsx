@@ -88,7 +88,7 @@ export default function ToolsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {category.tools.map((tool) => (
-                  // ĐÃ SỬA: Dùng tool.name làm key thay vì tool.href
+                  // --- SỬA LỖI TẠI ĐÂY: key={tool.name} ---
                   <Link key={tool.name} href={tool.href} className="group block h-full">
                     <Card className="h-full shadow-sm hover:shadow-xl hover:border-blue-200 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden bg-card border-border">
                       <CardHeader className="pb-3 pt-8 px-6">

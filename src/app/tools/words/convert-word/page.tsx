@@ -3,7 +3,7 @@ import { ToolLayout } from "@/components/tool-layout";
 import { FileText } from "lucide-react";
 import WordPreview from "@/features/word/components/WordPreview";
 
-export default function ConvertWordPage() {
+export default function WordToTextPage() {
   return (
     <ToolLayout
       title="Word to Text"

@@ -5,6 +5,7 @@ import {
   Combine,
   RotateCcw,
   LucideIcon,
+  Scaling,
 } from "lucide-react";
 
 export interface Tool {
@@ -87,6 +88,12 @@ export const toolCategories: ToolCategory[] = [
         href: "/tools/image/to-webp",
         icon: FileImage,
         badge: "New",
+      },
+      {
+        name: "Resize Image",
+        description: "Easily resize your images to any dimension.",
+        href: "/tools/image/resize-image",
+        icon: Scaling,
       },
     ],
   },
