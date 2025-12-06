@@ -3,7 +3,7 @@
 import { FileUploader, FileWithId } from "@/components/ui/file-uploader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Download } from "lucide-react";
+import { Download } from "lucide-react"; // ⬅️ ĐÃ XÓA Loader2
 import { toast } from "sonner";
 import React, { useEffect, useState, useRef } from "react";
 import { Progress } from "@/components/ui/progress";
@@ -24,7 +24,7 @@ interface ToolLayoutProps {
   multiple?: boolean;
   children?: React.ReactNode;
   submitButtonText?: string;
-  passImageDimensions?: boolean; // Prop mới
+  passImageDimensions?: boolean;
   submitButtonIcon?: React.ElementType;
 }
 
@@ -71,7 +71,6 @@ export function ToolLayout({
     const filesToProcess = selectedFiles.size > 0 ? Array.from(selectedFiles).map((f) => f.file) : files.map((f) => f.file);
     const formData = new FormData(formRef.current!);
     
-    // Xóa file cũ để tránh trùng và append lại file đã chọn/sắp xếp
     formData.delete(multiple ? "files" : "file");
     filesToProcess.forEach((file) => {
       formData.append("files", file);
@@ -80,10 +79,7 @@ export function ToolLayout({
     const endpoint = actionEndpoint || "/api/action-proxy";
     const xhr = new XMLHttpRequest();
     xhr.open("POST", endpoint, true);
-    
-    // --- QUAN TRỌNG: Đặt responseType là blob để nhận file ---
-    xhr.responseType = "blob"; 
-    // ---------------------------------------------------------
+    xhr.responseType = "blob";
 
     if (!actionEndpoint && action) {
       formData.append("__actionName", action.name);
@@ -98,10 +94,8 @@ export function ToolLayout({
     xhr.onload = () => {
       setIsUploading(false);
       
-      // Xử lý kết quả trả về
       const blob = xhr.response;
 
-      // Trường hợp 1: Server trả về JSON (thường là lỗi)
       if (blob.type === "application/json") {
         const reader = new FileReader();
         reader.onload = () => {
@@ -116,11 +110,9 @@ export function ToolLayout({
         return;
       }
 
-      // Trường hợp 2: Server trả về File (Success)
       if (xhr.status >= 200 && xhr.status < 300) {
         const url = window.URL.createObjectURL(blob);
         
-        // Lấy tên file từ header (nếu backend có gửi)
         let fileName = "downloaded-file";
         const disposition = xhr.getResponseHeader("Content-Disposition");
         if (disposition && disposition.indexOf("filename=") !== -1) {
@@ -192,7 +184,6 @@ export function ToolLayout({
             <div className="mt-8 p-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-center animate-in fade-in zoom-in duration-300">
               <h3 className="text-xl font-bold text-green-800 dark:text-green-400 mb-2">Success!</h3>
               <p className="text-green-700 dark:text-green-300 mb-6">Your document has been processed successfully.</p>
-              {/* ⬇️ ĐÃ XÓA asChild */}
               <Button size="lg" className="h-14 px-8 text-lg shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
                 <a href={state.downloadUrl} download={state.newFileName || "download"}>
                   <Download className="mr-2 h-6 w-6" /> Download Now
