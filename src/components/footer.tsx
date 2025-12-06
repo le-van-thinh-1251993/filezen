@@ -1,16 +1,11 @@
-// src/components/footer.tsx
 "use client";
 
 import Link from "next/link";
-import { useState } from "react"; // ⬅️ THÊM useState
+import { useState } from "react";
 import { Facebook, Twitter, Instagram, Youtube, Github, Globe } from "lucide-react";
-import { Button } from "@/components/ui/button";
-
 export function Footer() {
   const currentYear = new Date().getFullYear();
-  const [language, setLanguage] = useState('en'); // ⬅️ THÊM state cho ngôn ngữ
-
-  // ⬇️ XÓA useTranslations, dùng object thay thế
+  const [language, setLanguage] = useState('en');
   const translations = {
     en: {
       product: "PRODUCT",
@@ -42,13 +37,18 @@ export function Footer() {
       press: "Press",
       careers: "Careers",
       getItOn: "GET IT ON",
+      downloadOn: "Download on the",
+      downloadFor: "Download for",
       googlePlay: "Google Play",
       appStore: "App Store",
-      macAppStore: "Mac App Store",
       microsoftStore: "Microsoft Store",
+      windowsDesktop: "Windows Desktop",
+      mobile: "Mobile",
       language: "Language",
       copyright: `© MultiTool ${currentYear} • All-in-One Toolkit`,
-      madeWithLove: "Made with ❤️ for creators worldwide"
+      madeWithLove: "Made with ❤️ for creators worldwide",
+      viewAll: "View All →",
+      downloadSection: "Downloads"
     },
     vi: {
       product: "SẢN PHẨM",
@@ -80,17 +80,53 @@ export function Footer() {
       press: "Báo chí",
       careers: "Tuyển dụng",
       getItOn: "TẢI VỀ",
+      downloadOn: "Tải trên",
+      downloadFor: "Tải cho",
       googlePlay: "Google Play",
       appStore: "App Store",
-      macAppStore: "Mac App Store",
       microsoftStore: "Microsoft Store",
+      windowsDesktop: "Windows Desktop",
+      mobile: "Điện thoại",
       language: "Ngôn ngữ",
       copyright: `© MultiTool ${currentYear} • Bộ công cụ đa năng`,
-      madeWithLove: "Được tạo bằng ❤️ cho các nhà sáng tạo toàn cầu"
+      madeWithLove: "Được tạo bằng ❤️ cho các nhà sáng tạo toàn cầu",
+      viewAll: "Xem tất cả →",
+      downloadSection: "Tải xuống"
     }
   };
 
   const t = translations[language as 'en' | 'vi'];
+
+  // Cấu hình các BADGE download - CHỈ HIỂN THỊ BADGE
+  const downloadBadges = [
+    {
+      id: 1,
+      badgeUrl: "https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg",
+      alt: "Get it on Google Play",
+      downloadUrl: "https://play.google.com/store/apps/details?id=com.multitool.app",
+      external: true,
+      height: '48px',
+      with: '92px'
+    },
+    {
+      id: 2,
+      badgeUrl: "https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg",
+      alt: "Download on the App Store",
+      downloadUrl: "https://apps.apple.com/app/multitool/id1234567890",
+      external: true,
+      height: '48px',
+      with: '92px'
+    },
+    {
+      id: 3,
+      badgeUrl: "https://upload.wikimedia.org/wikipedia/commons/f/f7/Get_it_from_Microsoft_Badge.svg",
+      alt: "Get it from Microsoft Store",
+      downloadUrl: "https://www.microsoft.com/en-us/p/multitool/9nblggh4nns1",
+      external: true,
+      height: '35px',
+      with: '90px'
+    },
+  ];
 
   return (
     <footer className="bg-slate-900 text-slate-200 mt-20">
@@ -157,34 +193,45 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* App Downloads */}
+          {/* App Downloads - HIỂN THỊ BADGE TO, VỪA KHÍT */}
           <div className="lg:col-span-1">
-            <h3 className="text-lg font-semibold text-white mb-4">{t.getItOn}</h3>
+            <h3 className="text-lg font-semibold text-white mb-4">Downloads</h3>
             <div className="space-y-3">
-              {/* ... giữ nguyên các nút download ... */}
-              <Button 
-                variant="outline" 
-                className="bg-slate-800 border-slate-700 hover:bg-slate-700 hover:text-white h-12 w-full justify-start px-4"
-              >
-                <div className="flex items-center w-full">
-                  <div className="text-xl mr-3">📱</div>
-                  <div className="text-left">
-                    <div className="text-xs text-slate-400">GET IT ON</div>
-                    <div className="text-sm font-semibold">{t.googlePlay}</div>
-                  </div>
-                </div>
-              </Button>
-              {/* ... các nút khác ... */}
+              {downloadBadges.map((badge) => (
+                <img 
+                  key={badge.id}
+                  src={badge.badgeUrl}
+                  alt={badge.alt}
+                  className="w-full cursor-pointer hover:opacity-90 transition-opacity duration-200"
+                  style={{ height: badge.height,width: badge.with, objectFit: 'contain' }}
+                  onClick={() => window.open(badge.downloadUrl, '_blank', 'noopener,noreferrer')}
+                  loading="lazy"
+                />
+              ))}
             </div>
           </div>
-        </div>
+          </div>
 
         {/* HÀNG 2 */}
         <div className="pt-10 flex flex-col sm:flex-row items-center justify-between gap-6">
           
           {/* Social Icons */}
           <div className="flex items-center space-x-4">
-            {/* ... giữ nguyên social icons ... */}
+            <Link href="https://facebook.com" className="text-slate-400 hover:text-blue-400 transition-colors">
+              <Facebook className="w-5 h-5" />
+            </Link>
+            <Link href="https://twitter.com" className="text-slate-400 hover:text-blue-300 transition-colors">
+              <Twitter className="w-5 h-5" />
+            </Link>
+            <Link href="https://instagram.com" className="text-slate-400 hover:text-pink-400 transition-colors">
+              <Instagram className="w-5 h-5" />
+            </Link>
+            <Link href="https://youtube.com" className="text-slate-400 hover:text-red-400 transition-colors">
+              <Youtube className="w-5 h-5" />
+            </Link>
+            <Link href="https://github.com" className="text-slate-400 hover:text-white transition-colors">
+              <Github className="w-5 h-5" />
+            </Link>
           </div>
 
           {/* Language Selector */}
@@ -194,7 +241,7 @@ export function Footer() {
               <span>{t.language}</span>
             </div>
             <select 
-              className="bg-slate-800 border border-slate-700 text-slate-300 px-4 py-2 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 w-48"
+              className="bg-slate-800 border border-slate-700 text-slate-300 px-4 py-2 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 w-48 cursor-pointer"
               aria-label="Select language"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
