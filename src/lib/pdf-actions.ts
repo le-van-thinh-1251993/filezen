@@ -1,13 +1,10 @@
 "use server";
 
-import { PDFDocument, degrees } from "pdf-lib";
-import { promises as fs } from "fs";
+import { PDFDocument } from "pdf-lib";
 import path from "path";
+import { promises as fs } from "fs";
 import { v4 as uuidv4 } from "uuid";
-// Import thư viện docx để dùng trong hàm generateCoverLetter
-import { Document, Packer, Paragraph, TextRun } from "docx"; 
 
-// --- 1. KHAI BÁO BIẾN & HÀM PHỤ TRỢ (HELPERS) ---
 const TEMP_DIR = path.join(process.cwd(), "temp");
 
 async function ensureTempDir() {
@@ -18,146 +15,117 @@ async function ensureTempDir() {
   }
 }
 
-function createDownloadUrl(filePath: string): string {
-  const fileName = path.basename(filePath);
-  return `/api/download/${fileName}`;
-}
+function parsePageRanges(rangeStr: string, totalPages: number): number[] {
+  const indices = new Set<number>();
+  if (!rangeStr) return [];
 
-// --- 2. CÁC HÀM XỬ LÝ CHÍNH (ACTIONS) ---
-
-export async function mergePdf(prevState: unknown, formData: FormData) {
-  const files = formData.getAll("files") as File[];
-  // Xử lý logic để đảm bảo luôn có mảng file
-  const fileList = files.length > 0 ? files : (formData.get("files") ? [formData.get("files") as File] : []);
-
-  if (fileList.length < 2) return { success: false, error: "Please upload at least two PDF files." };
-
-  try {
-    const mergedPdf = await PDFDocument.create();
-    for (const file of fileList) {
-      if (file instanceof File) {
-        const pdfBytes = await file.arrayBuffer();
-        const pdf = await PDFDocument.load(pdfBytes);
-        const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
-        copiedPages.forEach((page) => mergedPdf.addPage(page));
+  const parts = rangeStr.split(',');
+  for (const part of parts) {
+    const trimmedPart = part.trim();
+    if (trimmedPart.includes('-')) {
+      const [start, end] = trimmedPart.split('-').map(num => parseInt(num.trim(), 10));
+      if (!isNaN(start) && !isNaN(end)) {
+        for (let i = start; i <= end; i++) {
+          if (i > 0 && i <= totalPages) {
+            indices.add(i - 1); // Convert to 0-based index
+          }
+        }
+      }
+    } else {
+      const pageNum = parseInt(trimmedPart, 10);
+      if (!isNaN(pageNum) && pageNum > 0 && pageNum <= totalPages) {
+        indices.add(pageNum - 1); // Convert to 0-based index
       }
     }
-    const mergedPdfBytes = await mergedPdf.save();
-    
-    await ensureTempDir();
-    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-merged.pdf`);
-    await fs.writeFile(outputPath, mergedPdfBytes); // fs.writeFile tự nhận Uint8Array
-    
-    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
-  } catch  {
-    return { success: false, error: "Merge failed. Check your files." };
   }
+  return Array.from(indices).sort((a, b) => a - b);
 }
 
-export async function splitPdf(prevState: unknown, formData: FormData) {
-  const file = formData.get("file") as File;
-  const range = formData.get("range") as string;
-  if (!file || !range) return { success: false, error: "Missing file or range." };
+export async function splitPdfAction(prevState: any, formData: FormData) {
+  await ensureTempDir();
 
-  try {
-    const pdfBytes = await file.arrayBuffer();
-    const pdfDoc = await PDFDocument.load(pdfBytes);
+  const file = formData.get("files") as File | null;
+  const range = formData.get("range") as string | null;
 
-    const parsePageRange = (rangeStr: string, totalPages: number) => {
-      const pages = new Set<number>();
-      rangeStr.split(",").forEach((part) => {
-        const [start, end] = part.split("-").map((p) => parseInt(p.trim()));
-        if (!isNaN(start)) {
-          if (!isNaN(end)) { for (let i = start; i <= end; i++) if (i >= 1 && i <= totalPages) pages.add(i - 1); }
-          else { if (start >= 1 && start <= totalPages) pages.add(start - 1); }
-        }
-      });
-      return Array.from(pages).sort((a, b) => a - b);
-    };
-
-    const pageIndices = parsePageRange(range, pdfDoc.getPageCount());
-    if (pageIndices.length === 0) return { success: false, error: "Invalid range." };
-
-    const newPdf = await PDFDocument.create();
-    const copiedPages = await newPdf.copyPages(pdfDoc, pageIndices);
-    copiedPages.forEach((page) => newPdf.addPage(page));
-
-    await ensureTempDir();
-    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-split.pdf`);
-    await fs.writeFile(outputPath, await newPdf.save());
-    
-    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
-  } catch {
-    return { success: false, error: "Split failed." };
+  if (!file) {
+    return { success: false, error: "No PDF file uploaded." };
   }
+  if (!range) {
+    return { success: false, error: "Page range is required." };
+  }
+
+  const originalPdfBytes = await file.arrayBuffer();
+  const pdfDoc = await PDFDocument.load(originalPdfBytes);
+  const totalPages = pdfDoc.getPageCount();
+
+  const pageIndicesToCopy = parsePageRanges(range, totalPages);
+  if (pageIndicesToCopy.length === 0) {
+    return { success: false, error: "Invalid or empty page range specified." };
+  }
+
+  const newPdfDoc = await PDFDocument.create();
+  const copiedPages = await newPdfDoc.copyPages(pdfDoc, pageIndicesToCopy);
+  copiedPages.forEach((page) => newPdfDoc.addPage(page));
+
+  const newPdfBytes = await newPdfDoc.save();
+  const outputPath = path.join(TEMP_DIR, `${uuidv4()}-split.pdf`);
+  await fs.writeFile(outputPath, newPdfBytes);
+
+  return { success: true, downloadUrl: `/api/download/${path.basename(outputPath)}` };
 }
 
-export async function compressPdf(prevState: unknown, formData: FormData) {
-  const file = formData.get("file") as File;
-  if (!file) return { success: false, error: "Upload a PDF." };
+export async function compressPdfAction(prevState: any, formData: FormData) {
+  await ensureTempDir();
+
+  const file = formData.get("files") as File | null;
+  // const level = formData.get("level") as string | null; // Placeholder for compression level
+
+  if (!file) {
+    return { success: false, error: "No PDF file uploaded." };
+  }
+
   try {
-    const pdfBytes = await file.arrayBuffer();
-    const pdfDoc = await PDFDocument.load(pdfBytes);
-    await ensureTempDir();
+    const originalPdfBytes = await file.arrayBuffer();
+    const pdfDoc = await PDFDocument.load(originalPdfBytes);
+
+    // Note: pdf-lib's save method can optimize and remove unused objects,
+    // which may result in a smaller file size. For more advanced compression
+    // (e.g., image downsampling), a library like Ghostscript would be needed.
+    const compressedPdfBytes = await pdfDoc.save({ useObjectStreams: true });
+
     const outputPath = path.join(TEMP_DIR, `${uuidv4()}-compressed.pdf`);
-    // useObjectStreams: false giúp giảm dung lượng trong một số trường hợp, 
-    // nhưng nén PDF thực thụ khá phức tạp, đây là mức cơ bản.
-    await fs.writeFile(outputPath, await pdfDoc.save({ useObjectStreams: false }));
-    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
-  } catch { return { success: false, error: "Compression failed." }; }
+    await fs.writeFile(outputPath, compressedPdfBytes);
+
+    return { success: true, downloadUrl: `/api/download/${path.basename(outputPath)}` };
+  } catch (error) {
+    console.error("PDF compression error:", error);
+    return { success: false, error: "Failed to compress PDF. The file might be corrupted or protected." };
+  }
 }
 
-export async function editPdf(prevState: unknown, formData: FormData) {
-  const file = formData.get("file") as File;
-  const rotation = parseInt(formData.get("rotation") as string) || 0;
-  if (!file) return { success: false, error: "Upload a PDF." };
+export async function editPdfAction(prevState: any, formData: FormData) {
+  await ensureTempDir();
+
+  const file = formData.get("files") as File | null;
+
+  if (!file) {
+    return { success: false, error: "No PDF file uploaded." };
+  }
 
   try {
-    const pdfBytes = await file.arrayBuffer();
-    const pdfDoc = await PDFDocument.load(pdfBytes);
-    pdfDoc.getPages().forEach((page) => {
-      page.setRotation(degrees(page.getRotation().angle + rotation));
-    });
-    await ensureTempDir();
-    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-rotated.pdf`);
-    await fs.writeFile(outputPath, await pdfDoc.save());
-    return { success: true, downloadUrl: createDownloadUrl(outputPath) };
-  } catch { return { success: false, error: "Edit failed." }; }
-}
+    // For now, the "edit" action is a placeholder.
+    // It simply takes the uploaded file and saves it again.
+    // You can add actual modification logic here in the future.
+    const originalPdfBytes = await file.arrayBuffer();
+    const pdfDoc = await PDFDocument.load(originalPdfBytes);
 
-export async function generateCoverLetter(prevState: unknown, formData: FormData) {
-  const name = formData.get("name") as string;
-  const role = formData.get("role") as string;
-  const company = formData.get("company") as string;
-  const experience = formData.get("experience") as string;
+    const editedPdfBytes = await pdfDoc.save();
+    const outputPath = path.join(TEMP_DIR, `${uuidv4()}-edited.pdf`);
+    await fs.writeFile(outputPath, editedPdfBytes);
 
-  if (!name || !role || !company || !experience) return { success: false, error: "Fill fields." };
-
-  const content = `Date: ${new Date().toLocaleDateString()}\n\nDear Hiring Manager at ${company},\n\nI am applying for ${role}.\n${experience}\n\nSincerely,\n${name}`;
-
-  try {
-    await ensureTempDir();
-    
-    // 1. Tạo file PDF
-    const pdfDoc = await PDFDocument.create();
-    const page = pdfDoc.addPage();
-    page.drawText(content, { x: 50, y: page.getHeight() - 50, size: 12 });
-    const pdfPath = path.join(TEMP_DIR, `${uuidv4()}-cover.pdf`);
-    await fs.writeFile(pdfPath, await pdfDoc.save());
-
-    // 2. Tạo file DOCX (Word)
-    const doc = new Document({ 
-      sections: [{ 
-        children: content.split('\n').map(t => new Paragraph({ children: [new TextRun(t)] })) 
-      }] 
-    });
-    const docxPath = path.join(TEMP_DIR, `${uuidv4()}-cover.docx`);
-    // Packer.toBuffer trả về Buffer, fs.writeFile ghi tốt
-    const buffer = await Packer.toBuffer(doc);
-    await fs.writeFile(docxPath, buffer);
-
-    return { success: true, pdfUrl: createDownloadUrl(pdfPath), docxUrl: createDownloadUrl(docxPath) };
-  } catch{ 
-    return { success: false, error: "Gen failed." }; 
+    return { success: true, downloadUrl: `/api/download/${path.basename(outputPath)}` };
+  } catch (error) {
+    console.error("PDF edit error:", error);
+    return { success: false, error: "Failed to process PDF. The file might be corrupted." };
   }
 }

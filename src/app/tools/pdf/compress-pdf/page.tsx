@@ -1,18 +1,26 @@
 "use client";
 
-import { ToolLayout } from "@/components/tool-layout"; // Import khung sườn
-import { Shuffle } from "lucide-react"; // Import icon
+import { ToolLayout } from "@/components/tool-layout";
+import { FileUp } from "lucide-react";
+import { useCompress } from "@/features/pdf/useCompress";
+import PdfPreview from "@/features/pdf/components/PdfPreview";
+import PdfCompressControls from "@/features/pdf/components/PdfCompressControls";
 
-export default function MergePdfPage() {
+export default function CompressPdfPage() {
+  const { endpoint } = useCompress();
+
   return (
     <ToolLayout
-      title="Merge PDF Files"
-      description="Combine multiple PDFs into one unified document with just one click."
-      actionEndpoint="/api/pdf/merge"
+      title="Compress PDF"
+      description="Reduce the file size of your PDF while optimizing for maximal quality."
       accept={{ "application/pdf": [".pdf"] }}
-      multiple={true} // Cho phép chọn nhiều file
-      submitButtonText="Merge PDFs"
-      submitButtonIcon={Shuffle}
-    />
+      multiple={false}
+      submitButtonText="Compress PDF"
+      submitButtonIcon={FileUp}
+      actionEndpoint={endpoint}
+    >
+      <PdfPreview />
+      <PdfCompressControls />
+    </ToolLayout>
   );
 }
