@@ -142,7 +142,6 @@ export function ToolLayout({
     xhr.send(formData);
   };
 
-  // ... (Phần return giữ nguyên như code bạn gửi, không cần sửa gì thêm ở giao diện)
   return (
     <div className="container mx-auto px-4 py-12 max-w-3xl">
       <div className="text-center mb-10 space-y-2">
@@ -193,7 +192,8 @@ export function ToolLayout({
             <div className="mt-8 p-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-center animate-in fade-in zoom-in duration-300">
               <h3 className="text-xl font-bold text-green-800 dark:text-green-400 mb-2">Success!</h3>
               <p className="text-green-700 dark:text-green-300 mb-6">Your document has been processed successfully.</p>
-              <Button asChild size="lg" className="h-14 px-8 text-lg shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
+              {/* ⬇️ ĐÃ XÓA asChild */}
+              <Button size="lg" className="h-14 px-8 text-lg shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
                 <a href={state.downloadUrl} download={state.newFileName || "download"}>
                   <Download className="mr-2 h-6 w-6" /> Download Now
                 </a>

@@ -1,5 +1,7 @@
-@import "tailwindcss";
+/* src/app/globals.css */
 
+/* Tailwind v4 - Chỉ dùng một trong hai */
+@import "tailwindcss";
 @plugin "tailwindcss-animate";
 
 @custom-variant dark (&:is(.dark *));
@@ -14,7 +16,6 @@
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
   
-  /* --- ĐỔI SANG MÀU XANH DƯƠNG --- */
   --primary: 221.2 83.2% 53.3%; /* Blue 600 */
   --primary-foreground: 210 40% 98%;
   
@@ -33,7 +34,6 @@
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
   
-  /* --- RING CŨNG SANG XANH --- */
   --ring: 221.2 83.2% 53.3%;
   
   --radius: 0.75rem;
@@ -49,7 +49,6 @@
   --popover: 222.2 84% 4.9%;
   --popover-foreground: 210 40% 98%;
   
-  /* --- XANH DƯƠNG DARK MODE (Sáng hơn chút) --- */
   --primary: 217.2 91.2% 59.8%;
   --primary-foreground: 222.2 47.4% 11.2%;
   
@@ -101,5 +100,52 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer utilities {
+  .footer-link {
+    @apply text-slate-400 hover:text-white transition-colors duration-200;
+  }
+  
+  .app-store-btn {
+    @apply bg-slate-800 border border-slate-700 hover:bg-slate-700 
+           transition-colors duration-300 rounded-lg px-4 py-3 
+           flex items-center space-x-2;
+  }
+  
+  /* Animation utilities */
+  .animate-in {
+    animation-duration: 200ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .fade-in {
+    animation-name: fadeIn;
+  }
+  
+  .slide-in-from-top {
+    animation-name: slideInFromTop;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideInFromTop {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
   }
 }

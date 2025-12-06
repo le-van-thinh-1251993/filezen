@@ -1,3 +1,4 @@
+// src/components/header.tsx
 "use client";
 
 import Link from "next/link";
@@ -12,11 +13,10 @@ import {
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
 import { toolCategories } from "@/lib/tools-data";
-import { PremiumBadge, ToolBadge } from "@/components/ui/badges"; // Import badges
-import { PdfIcon } from "./custom-icons"; 
+import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
+import { PdfIcon } from "./custom-icons";
 
 export function Header() {
-  // Thêm state để quản lý việc đóng/mở menu chính
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   return (
@@ -25,15 +25,16 @@ export function Header() {
         
         {/* --- 1. TRÁI: MENU 3 GẠCH (HOVER MENU) --- */}
         <div className="flex items-center gap-4">
-          {/* Chuyển HoverCard thành dạng được kiểm soát (controlled) */}
           <HoverCard open={isMenuOpen} onOpenChange={setIsMenuOpen} openDelay={0} closeDelay={200}>
+            {/* SỬA: Xóa div wrapper, đặt trực tiếp trên button */}
             <HoverCardTrigger asChild>
-              <div className="py-4">
-                <button className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none">
-                  <Menu className="h-8 w-8" strokeWidth={2.5} />
-                  <span className="sr-only">Open menu</span>
-                </button>
-              </div>
+              <button 
+                className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none"
+                onClick={() => setIsMenuOpen(!isMenuOpen)} // Thêm onClick
+              >
+                <Menu className="h-8 w-8" strokeWidth={2.5} />
+                <span className="sr-only">Open menu</span>
+              </button>
             </HoverCardTrigger>
 
             <HoverCardContent 
@@ -51,10 +52,8 @@ export function Header() {
               {/* Danh sách nhóm */}
               <div className="flex flex-col p-2 bg-background rounded-b-xl">
                 {toolCategories.map((category) => {
-
-                  // 🔥 NẾU LÀ PDF → đổi icon thành FilePIcon (chữ P rõ ràng)
                   const IconToUse = category.name === "PDF Tools" 
-                    ? PdfIcon // ⬅️ Đổi từ FilePIcon sang PdfIcon
+                    ? PdfIcon 
                     : category.icon;
 
                   return (
@@ -90,7 +89,7 @@ export function Header() {
                             <Link
                               key={tool.name}
                               href={tool.href} 
-                              onClick={() => setIsMenuOpen(false)} // <-- Thêm onClick để đóng menu
+                              onClick={() => setIsMenuOpen(false)}
                               className="group flex items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors"
                             >
                               <div className="flex items-center gap-3">
@@ -116,10 +115,10 @@ export function Header() {
                 })}
               </div>
 
-              {/* --- HOME LINK ĐÃ THÊM ICON --- */}
+              {/* --- HOME LINK --- */}
               <div className="border-t border-border p-2 bg-muted/20 rounded-b-xl">
                 <Link href="/" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
-                  <Home className="h-5 w-5 text-blue-600" />  {/* ⬅️ ICON XANH */}
+                  <Home className="h-5 w-5 text-blue-600" />
                   Về trang chủ
                 </Link>
               </div>
@@ -140,7 +139,9 @@ export function Header() {
 
         {/* PHẢI */}
         <div className="flex items-center gap-2 md:gap-3">
+          {/* NÚT DARK/LIGHT MODE - ĐÃ THÊM */}
           <ModeToggle />
+          
           <div className="hidden sm:flex items-center gap-3">
             <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
               Login
@@ -149,6 +150,7 @@ export function Header() {
               Sign up
             </Button>
           </div>
+          
           <Link href="/settings">
             <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
                 <Settings className="h-6 w-6" />
