@@ -57,7 +57,7 @@ export async function generateCoverLetter(prevState: any, formData: FormData): P
     page.drawText(content, { x: 50, y: page.getHeight() - 50, size: 12 });
     const pdfBytes = await pdfDoc.saveAsBase64({ dataUri: true });
     return { success: true, downloadUrl: pdfBytes, fileName: "cover-letter.pdf" };
-  } catch (e) {
+  } catch {
     return { success: false, error: "Failed to generate cover letter." };
   }
 }

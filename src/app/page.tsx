@@ -87,6 +87,7 @@ export default function Home() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {category.tools.map((tool) => (
+                  // ĐÃ SỬA: Dùng tool.name làm key thay vì tool.href
                   <Link href={tool.href} key={tool.name} className="group block h-full">
                     <Card className="h-full shadow-sm hover:shadow-xl hover:border-blue-200 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden border-slate-200">
                       <CardHeader className="pb-3 pt-8 px-6">
@@ -127,7 +128,6 @@ export default function Home() {
               <Search className="w-10 h-10 text-slate-400" />
             </div>
             <h3 className="text-2xl font-bold text-slate-900 mb-2">No tools found</h3>
-            {/* ĐOẠN NÀY ĐÃ ĐƯỢC SỬA LỖI LINT */}
             <p className="text-slate-500 max-w-md mx-auto">
               We couldn&apos;t find any tools matching &quot;{query}&quot;. Try searching for keywords like &quot;PDF&quot;, &quot;Image&quot;, or &quot;Convert&quot;.
             </p>

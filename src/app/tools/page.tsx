@@ -88,7 +88,8 @@ export default function ToolsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {category.tools.map((tool) => (
-                  <Link key={tool.href} href={tool.href} className="group block h-full">
+                  // ĐÃ SỬA: Dùng tool.name làm key thay vì tool.href
+                  <Link key={tool.name} href={tool.href} className="group block h-full">
                     <Card className="h-full shadow-sm hover:shadow-xl hover:border-blue-200 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden bg-card border-border">
                       <CardHeader className="pb-3 pt-8 px-6">
                         <div className="flex items-start justify-between mb-6">
@@ -132,7 +133,6 @@ export default function ToolsPage() {
               <Search className="w-10 h-10 text-muted-foreground" />
             </div>
             <h3 className="text-2xl font-bold text-foreground mb-2">No tools found</h3>
-            {/* ĐOẠN NÀY ĐÃ ĐƯỢC SỬA LỖI LINT */}
             <p className="text-muted-foreground max-w-md mx-auto">
               We couldn&apos;t find any tools matching &quot;{query}&quot;.
             </p>
