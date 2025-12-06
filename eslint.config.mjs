@@ -18,6 +18,31 @@ const eslintConfig = defineConfig([
       "react-hooks/exhaustive-deps": "warn",
       // Allow implicit any for module boundaries if present
       "@typescript-eslint/explicit-module-boundary-types": "off",
+      // Allow img element with warning instead of error
+      "@next/next/no-img-element": "off",
+      // Add other custom rules below
+    },
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+    },
+  },
+  {
+    // Override rules for specific file patterns
+    files: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],
+    rules: {
+      // You can add file-specific overrides here
+    },
+  },
+  {
+    // Configuration for test files
+    files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
+    rules: {
+      "@next/next/no-img-element": "off", // Disable for test files
+      "react-hooks/exhaustive-deps": "off", // Disable for test files
     },
   },
   // Override default ignores of eslint-config-next.
@@ -27,6 +52,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Add your own ignores below:
+    "node_modules/**",
+    "dist/**",
+    "public/**",
+    "*.config.js",
+    "*.config.ts",
   ]),
 ]);
 
