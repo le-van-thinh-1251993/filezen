@@ -1,10 +1,10 @@
-// src/app/layout.tsx
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { ThemeProvider } from '@/components/theme-provider';
+import { LanguageProvider } from '@/components/language-context'; 
 
 const inter = Inter({ 
   subsets: ["latin"],
@@ -32,9 +32,13 @@ export default function RootLayout({
           disableTransitionOnChange
           storageKey="multitool-theme"
         >
-          <Header />
-          <main className="min-h-screen">{children}</main>
-          <Footer />
+          {/* 2. Bọc toàn bộ nội dung (Header, Main, Footer) vào trong LanguageProvider */}
+          <LanguageProvider>
+            <Header />
+            <main className="min-h-screen">{children}</main>
+            <Footer />
+          </LanguageProvider>
+          
         </ThemeProvider>
       </body>
     </html>

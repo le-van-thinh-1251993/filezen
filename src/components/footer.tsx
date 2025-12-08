@@ -1,101 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Facebook, Twitter, Instagram, Youtube, Github, Globe } from "lucide-react";
-export function Footer() {
-  const currentYear = new Date().getFullYear();
-  const [language, setLanguage] = useState('en');
-  const translations = {
-    en: {
-      product: "PRODUCT",
-      home: "Home",
-      features: "Features",
-      pricing: "Pricing",
-      tools: "Tools",
-      faq: "FAQ",
-      resources: "RESOURCES",
-      desktopApp: "Desktop App",
-      mobileApp: "Mobile App",
-      api: "API",
-      extensions: "Extensions",
-      tutorials: "Tutorials",
-      solutions: "SOLUTIONS",
-      business: "Business",
-      education: "Education",
-      developers: "Developers",
-      nonProfit: "Non-Profit",
-      legal: "LEGAL",
-      security: "Security",
-      privacy: "Privacy",
-      terms: "Terms",
-      cookies: "Cookies",
-      company: "COMPANY",
-      aboutUs: "About Us",
-      contact: "Contact",
-      blog: "Blog",
-      press: "Press",
-      careers: "Careers",
-      getItOn: "GET IT ON",
-      downloadOn: "Download on the",
-      downloadFor: "Download for",
-      googlePlay: "Google Play",
-      appStore: "App Store",
-      microsoftStore: "Microsoft Store",
-      windowsDesktop: "Windows Desktop",
-      mobile: "Mobile",
-      language: "Language",
-      copyright: `© MultiTool ${currentYear} • All-in-One Toolkit`,
-      madeWithLove: "Made with ❤️ for creators worldwide",
-      viewAll: "View All →",
-      downloadSection: "Downloads"
-    },
-    vi: {
-      product: "SẢN PHẨM",
-      home: "Trang chủ",
-      features: "Tính năng",
-      pricing: "Giá cả",
-      tools: "Công cụ",
-      faq: "FAQ",
-      resources: "TÀI NGUYÊN",
-      desktopApp: "Ứng dụng Desktop",
-      mobileApp: "Ứng dụng di động",
-      api: "API",
-      extensions: "Tiện ích mở rộng",
-      tutorials: "Hướng dẫn",
-      solutions: "GIẢI PHÁP",
-      business: "Doanh nghiệp",
-      education: "Giáo dục",
-      developers: "Nhà phát triển",
-      nonProfit: "Phi lợi nhuận",
-      legal: "PHÁP LÝ",
-      security: "Bảo mật",
-      privacy: "Quyền riêng tư",
-      terms: "Điều khoản",
-      cookies: "Cookies",
-      company: "CÔNG TY",
-      aboutUs: "Về chúng tôi",
-      contact: "Liên hệ",
-      blog: "Blog",
-      press: "Báo chí",
-      careers: "Tuyển dụng",
-      getItOn: "TẢI VỀ",
-      downloadOn: "Tải trên",
-      downloadFor: "Tải cho",
-      googlePlay: "Google Play",
-      appStore: "App Store",
-      microsoftStore: "Microsoft Store",
-      windowsDesktop: "Windows Desktop",
-      mobile: "Điện thoại",
-      language: "Ngôn ngữ",
-      copyright: `© MultiTool ${currentYear} • Bộ công cụ đa năng`,
-      madeWithLove: "Được tạo bằng ❤️ cho các nhà sáng tạo toàn cầu",
-      viewAll: "Xem tất cả →",
-      downloadSection: "Tải xuống"
-    }
-  };
+import { Facebook, Twitter, Instagram, Youtube, ChevronUp } from "lucide-react";
+import { useLanguage } from "./language-context";
 
-  const t = translations[language as 'en' | 'vi'];
+export function Footer() {
+  const { language, setLanguage, t } = useLanguage();
 
   // Cấu hình các BADGE download - CHỈ HIỂN THỊ BADGE
   const downloadBadges = [
@@ -229,28 +139,39 @@ export function Footer() {
             <Link href="https://youtube.com" className="text-slate-400 hover:text-red-400 transition-colors">
               <Youtube className="w-5 h-5" />
             </Link>
-            <Link href="https://github.com" className="text-slate-400 hover:text-white transition-colors">
-              <Github className="w-5 h-5" />
-            </Link>
           </div>
 
-          {/* Language Selector */}
-          <div className="relative inline-block">
-            <div className="flex items-center gap-2 text-slate-400 text-sm mb-2">
-              <Globe className="w-4 h-4" />
-              <span>{t.language}</span>
+          {/* Language Selector Wrapper */}
+          <div className="relative group">           
+            {/* Dropdown menu */}
+            <div className="absolute bottom-full left-0 w-full pb-2 hidden group-hover:block">
+              <div className="bg-slate-800 border border-slate-700 rounded-lg shadow-xl overflow-hidden">               
+                {/* English Option */}
+                <button 
+                  onClick={() => setLanguage('en')} 
+                  className={`w-full text-left px-4 py-2 text-sm transition-colors hover:bg-slate-700 ${
+                    language === 'en' ? 'text-white font-semibold bg-slate-700/50' : 'text-slate-400'
+                  }`}
+                >
+                  English
+                </button>
+                {/* Vietnamese Option */}
+                <button 
+                  onClick={() => setLanguage('vi')} 
+                  className={`w-full text-left px-4 py-2 text-sm transition-colors hover:bg-slate-700 ${
+                    language === 'vi' ? 'text-white font-semibold bg-slate-700/50' : 'text-slate-400'
+                  }`}
+                >
+                  Tiếng Việt
+                </button>               
+              </div>
             </div>
-            <select 
-              className="bg-slate-800 border border-slate-700 text-slate-300 px-4 py-2 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500 w-48 cursor-pointer"
-              aria-label="Select language"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-            >
-              <option value="en">English</option>
-              <option value="vi">Tiếng Việt</option>
-            </select>
+            {/* Button chính */}
+            <button className="flex items-center justify-between w-40 px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-400 hover:text-white transition-colors">
+              <span>{language === 'en' ? 'English' : 'Tiếng Việt'}</span>
+              <ChevronUp className="w-4 h-4 transition-transform duration-200 group-hover:rotate-180" />
+            </button>           
           </div>
-
           {/* Copyright */}
           <div className="text-center sm:text-right">
             <p className="text-slate-500 text-sm">

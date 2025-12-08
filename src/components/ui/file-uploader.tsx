@@ -6,6 +6,9 @@ import { UploadCloud, File as FileIcon, X, PlusCircle, GripVertical } from "luci
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+// 1. Import hook ngôn ngữ
+import { useLanguage } from "@/components/language-context"; 
+
 import {
   DndContext,
   closestCenter,
@@ -51,6 +54,9 @@ export function FileUploader({
   accept,
   multiple = false,
 }: FileUploaderProps) {
+  // 2. Sử dụng hook để lấy từ điển t
+  const { t } = useLanguage();
+  
   const [previews, setPreviews] = useState<Map<string, string>>(new Map());
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -133,11 +139,15 @@ export function FileUploader({
           <div className="flex flex-col items-center justify-center gap-4 sm:px-5">
             <UploadCloud className="h-8 w-8 text-muted-foreground" />
             {isDragActive ? (
-              <p className="font-medium text-muted-foreground">Drop the files here...</p>
+              // 3. Thay text cứng bằng biến t
+              <p className="font-medium text-muted-foreground">{t.dragDrop}</p>
             ) : (
               <>
-                <p className="font-medium text-muted-foreground">Kéo & thả file vào đây, hoặc nhấn để chọn file</p>
-                <p className="text-sm text-muted-foreground">Vui lòng tải file đúng định dạng</p>
+                <p className="font-medium text-muted-foreground">{t.dragDrop}</p>
+                <p className="text-sm text-muted-foreground">
+                    {/* Hiển thị text phù hợp tùy vào việc cho phép upload nhiều file hay 1 file */}
+                    {multiple ? t.uploadMultiple : t.uploadSingle}
+                </p>
               </>
             )}
           </div>

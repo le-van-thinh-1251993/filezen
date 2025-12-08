@@ -5,6 +5,7 @@ import { Combine } from "lucide-react";
 import { useMerge } from "@/features/pdf/useMerge";
 import PdfPreview from "@/features/pdf/components/PdfPreview";
 import PdfMergeControls from "@/features/pdf/components/PdfMergeControls";
+import { FileUpload } from "@/components/file-upload";
 
 export default function MergePdfPage() {
   const { endpoint } = useMerge();

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useCallback, useRef, useTransition } from "react";
-import { useDropzone, Accept } from "react-dropzone";
+import { type Accept, useDropzone } from "react-dropzone";
 import { UploadCloud, File as FileIcon, X, Loader2, Download, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useLanguage } from "./language-context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { FileWithPreview, ActionResult } from "@/lib/types";
@@ -31,6 +32,7 @@ export function FileUpload({
   const [result, setResult] = useState<ActionResult | null>(null);
   const [isPending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
+  const { t } = useLanguage();
 
   // Di chuyển handleReset lên trước onDrop để khắc phục lỗi "Cannot access variable before it is declared"
   const handleReset = useCallback(() => {
@@ -74,7 +76,7 @@ export function FileUpload({
       toast.error("Please upload at least one file.");
       return;
     }
-
+    
     files.forEach((file) => {
       formData.append("files", file);
     });
@@ -105,16 +107,16 @@ export function FileUpload({
     return (
       <Card className="w-full max-w-lg mx-auto text-center p-8 border-dashed border-green-500 bg-green-50/50">
         <CardContent className="flex flex-col items-center justify-center gap-4">
-          <h3 className="text-2xl font-semibold text-green-800">Success!</h3>
-          <p className="text-muted-foreground">Your file is ready for download.</p>
+          <h3 className="text-2xl font-semibold text-green-800">{t.successTitle}</h3>
+          <p className="text-muted-foreground">{t.successDescription}</p>
           <div className="flex gap-4 mt-4">
             <Button onClick={handleDownload} className="h-12 px-6 text-lg bg-green-600 hover:bg-green-700">
               <Download className="mr-2 h-5 w-5" />
-              Download File
+              {t.downloadFile}
             </Button>
             <Button onClick={handleReset} variant="outline" className="h-12 px-6 text-lg">
               <RefreshCw className="mr-2 h-5 w-5" />
-              Process Another
+              {t.processAnother}
             </Button>
           </div>
         </CardContent>
@@ -136,9 +138,9 @@ export function FileUpload({
             >
               <input {...getInputProps()} />
               <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
-              <p className="font-semibold">Drag & drop files here, or click to select</p>
+              <p className="font-semibold">{t.dragDrop}</p>
               <p className="text-sm text-muted-foreground mt-1">
-                {multiple ? "Upload multiple files" : "Upload a single file"}
+                {multiple ? t.uploadMultiple : t.uploadSingle}
               </p>
             </div>
           ) : (
@@ -169,7 +171,7 @@ export function FileUpload({
               ) : (
                 <SubmitIcon className="mr-2 h-5 w-5" />
               )}
-              {isPending ? "Processing..." : submitButtonText}
+              {isPending ? t.processing : submitButtonText}
             </Button>
           </div>
         </div>
