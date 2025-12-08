@@ -1,14 +1,12 @@
-export async function postFormData(url: string, formData: FormData) {
-  const res = await fetch(url, { method: 'POST', body: formData });
-  return res.json();
-}
+import { postFormData } from '@/lib/shared';
 
 export const pdfService = {
-  merge: (formData: FormData) => postFormData('/api/pdf/merge', formData),
-  split: (formData: FormData) => postFormData('/api/pdf/split', formData),
-  compress: (formData: FormData) => postFormData('/api/pdf/compress', formData),
-  edit: (formData: FormData) => postFormData('/api/pdf/edit', formData),
+  merge: <T = unknown>(formData: FormData): Promise<T> => postFormData<T>('/api/pdf/merge', formData),
+  split: <T = unknown>(formData: FormData): Promise<T> => postFormData<T>('/api/pdf/split', formData),
+  compress: <T = unknown>(formData: FormData): Promise<T> => postFormData<T>('/api/pdf/compress', formData),
+  edit: <T = unknown>(formData: FormData): Promise<T> => postFormData<T>('/api/pdf/edit', formData),
 };
+
 export async function mergePdfService(formData: FormData) {
   const res = await fetch('/api/pdf/merge', {
     method: 'POST',

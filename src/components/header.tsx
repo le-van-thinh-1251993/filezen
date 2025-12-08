@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Code, Menu, Settings, ChevronRight, Home } from "lucide-react";
+import { Code, Menu, Settings, Home, ChevronDown, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -17,6 +17,57 @@ import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 import { PdfIcon } from "./custom-icons";
 import { useLanguage } from "@/components/language-context";
 
+function MobileCategory({ category, IconToUse, t, setIsMenuOpen }: any) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen((s) => !s)}
+        className="w-full flex items-center justify-between px-1 py-0 text-sm font-bold text-foreground hover:bg-accent rounded-lg transition-all"
+      >
+        <div className="flex items-center gap-3">
+          {IconToUse && <IconToUse className="h-6 w-6 text-muted-foreground" />}
+          <span className="ml-2 text-sm">{category.nameKey ? (t[category.nameKey] || category.name) : category.name}</span>
+        </div>
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="mt-2 pl-3 space-y-2">
+          {category.tools.map((tool: any) => (
+            <Link
+              key={tool.name}
+              href={tool.href}
+              onClick={() => {
+                setIsMenuOpen(false);
+                setOpen(false);
+              }}
+              className="flex flex-col gap-0 px-0 py-0.5 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors w-full"
+            >
+              <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
+                {tool.icon ? (
+                  <tool.icon className="h-6 w-6 text-primary flex-shrink-0" />
+                ) : (
+                  <Code className="h-6 w-6 text-primary flex-shrink-0" />
+                )}
+                <div className="flex items-center gap-1 flex-wrap">
+                  <span className="text-sm text-foreground break-words whitespace-normal">{(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}</span>
+                  {(((tool as any).badge) || ((tool as any).isNew)) && (
+                    <ToolBadge className="px-1.5 py-0.5 text-[10px]">{(tool as any).badge || (t['ui.new'] || 'New')}</ToolBadge>
+                  )}
+                  {(tool as any).isPremium && <PremiumBadge className="px-1.5 py-0.5 text-[10px]" />}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { t } = useLanguage();
@@ -27,109 +78,145 @@ export function Header() {
         
         {/* --- 1. TRÁI: MENU 3 GẠCH (HOVER MENU) --- */}
         <div className="flex items-center gap-4">
-          <HoverCard open={isMenuOpen} onOpenChange={setIsMenuOpen} openDelay={0} closeDelay={200}>
-            {/* SỬA: Xóa div wrapper, đặt trực tiếp trên button */}
-            <HoverCardTrigger asChild>
-              <button 
+          <div className="flex items-center gap-4">
+            {/* Desktop HoverCard (visible on sm+) */}
+            <div className="hidden lg:block">
+              <HoverCard open={isMenuOpen} onOpenChange={setIsMenuOpen} openDelay={0} closeDelay={200}>
+                <HoverCardTrigger asChild>
+                  <button
+                    className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none"
+                    onClick={() => setIsMenuOpen(!isMenuOpen)}
+                  >
+                    <Menu className="h-8 w-8" strokeWidth={2.5} />
+                    <span className="sr-only">Open menu</span>
+                  </button>
+                </HoverCardTrigger>
+
+                <HoverCardContent
+                  side="bottom"
+                  align="start"
+                  className="inline-block p-0 max-w-[80vw] w-max min-w-[150px] border-border shadow-xl rounded-xl overflow-visible z-[50]"
+                  sideOffset={0}
+                >
+                  <div className="p-5 pb-2 border-b border-border bg-background rounded-t-xl flex justify-center">
+                    <img src="/logo-new.svg" className="h-auto max-h-10 w-[110px] sm:w-[150px] object-contain" alt="Site Logo" />
+                  </div>
+
+                  <div className="flex flex-col p-2 bg-background rounded-b-xl">
+                    {toolCategories.map((category) => {
+                      const IconToUse = category.name === "PDF Tools" ? PdfIcon : category.icon;
+                      return (
+                        <HoverCard key={category.id} openDelay={0} closeDelay={100}>
+                          <HoverCardTrigger asChild>
+                            <Link
+                              href="#"
+                              className="inline-flex items-center justify-start px-2 py-2 text-sm font-bold text-foreground hover:bg-accent rounded-lg cursor-pointer transition-all group relative"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                {IconToUse && (
+                                  <IconToUse className="h-6 w-6 text-muted-foreground group-hover:text-blue-600" />
+                                )}
+                                <span className="ml-2 text-sm text-foreground">{category.nameKey ? (t[category.nameKey] || category.name) : category.name}</span>
+                              </div>
+                            </Link>
+                          </HoverCardTrigger>
+
+                          <HoverCardContent
+                            side="right"
+                            align="start"
+                            className="inline-block w-max min-w-[150px] p-1 ml-1 max-w-[95vw] shadow-2xl border-border bg-popover rounded-xl z-[60]"
+                            sideOffset={12}
+                          >
+                            <div className="grid gap-1">
+                              <div className="px-2 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1 border-b border-border/50 select-none">
+                                {IconToUse && (
+                                  <IconToUse className="h-5 w-5 inline-block mr-2 text-muted-foreground" />
+                                )}
+                                <span className="sr-only">{category.nameKey ? (t[category.nameKey] || category.name) : category.name}</span>
+                              </div>
+                              {category.tools.map((tool) => (
+                                <Link
+                                  key={tool.name}
+                                  href={tool.href}
+                                  onClick={() => setIsMenuOpen(false)}
+                                  className="group flex items-center justify-between gap-3 px-1 py-0.5 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors w-full"
+                                >
+                                  <div className="flex items-center gap-3">
+                                    {tool.icon ? (
+                                      <tool.icon className="h-6 w-6 text-primary flex-shrink-0" />
+                                    ) : (
+                                      <Code className="h-6 w-6 text-primary flex-shrink-0" />
+                                    )}
+                                    <span className="ml-2 text-sm text-foreground whitespace-nowrap">{(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}</span>
+                                  </div>
+                                  <div className="ml-3 flex items-center gap-1 flex-shrink-0">
+                                    {(((tool as any).badge) || ((tool as any).isNew)) && (
+                                      <ToolBadge>{(tool as any).badge || (t['ui.new'] || "New")}</ToolBadge>
+                                    )}
+                                    {(tool as any).isPremium && <PremiumBadge />}
+                                  </div>
+                                </Link>
+                              ))}
+                            </div>
+                          </HoverCardContent>
+                        </HoverCard>
+                      );
+                    })}
+                  </div>
+
+                  <div className="border-t border-border p-2 bg-muted/20 rounded-b-xl">
+                    <Link href="/" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
+                      <Home className="h-5 w-5 text-blue-600" />
+                      {t['home'] || 'Home'}
+                    </Link>
+                  </div>
+                </HoverCardContent>
+              </HoverCard>
+            </div>
+
+            {/* Mobile: button + conditional menu */}
+            <div className="block lg:hidden">
+              <button
                 className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none"
-                onClick={() => setIsMenuOpen(!isMenuOpen)} // Thêm onClick
+                onClick={() => setIsMenuOpen((s) => !s)}
               >
                 <Menu className="h-8 w-8" strokeWidth={2.5} />
                 <span className="sr-only">Open menu</span>
               </button>
-            </HoverCardTrigger>
+            </div>
 
-            <HoverCardContent 
-              side="bottom" 
-              align="start" 
-              className="inline-block p-0 max-w-[90vw] border-border shadow-xl rounded-xl overflow-visible z-[50]"
-              sideOffset={0}
-            >
-                <div className="p-5 pb-2 border-b border-border bg-background rounded-t-xl flex justify-center">
-                <img src="/logo-new.svg" className="h-auto max-h-10 w-[110px] sm:w-[150px] object-contain" alt="Site Logo" />
+            {isMenuOpen && (
+              <div className="lg:hidden fixed inset-0 z-[80] bg-transparent">
+                <div className="fixed left-1/2 top-0 bottom-0 w-[80vw] max-w-[300px] sm:left-0 sm:w-[360px] bg-background border border-border sm:rounded-r-lg shadow-lg overflow-hidden m-0 flex flex-col transform -translate-x-1/2 sm:translate-x-0">
+                  <div className="flex items-center justify-between p-4 border-b border-border">
+                    <div className="flex items-center gap-3">
+                      <img src="/logo-new.svg" className="h-8 w-auto object-contain" alt="Site Logo" />
+                    </div>
+                    <button onClick={() => setIsMenuOpen(false)} className="p-2 rounded-md hover:bg-accent">
+                      <X className="h-5 w-5" />
+                      <span className="sr-only">Close menu</span>
+                    </button>
+                  </div>
+
+                  <div className="overflow-auto p-4 flex-1">
+                    {toolCategories.map((category) => (
+                      <div key={category.id} className="mb-4">
+                        <MobileCategory category={category} IconToUse={category.name === 'PDF Tools' ? PdfIcon : category.icon} t={t} setIsMenuOpen={setIsMenuOpen} />
+                      </div>
+                    ))}
+
+                    <div className="border-t border-border mt-2 pt-2">
+                      <Link href="/" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
+                        <Home className="h-5 w-5 text-blue-600" />
+                        {t['home'] || 'Home'}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
               </div>
-
-              {/* Danh sách nhóm */}
-              <div className="flex flex-col p-2 bg-background rounded-b-xl">
-                {toolCategories.map((category) => {
-                  const IconToUse = category.name === "PDF Tools" 
-                    ? PdfIcon 
-                    : category.icon;
-
-                  return (
-                    <HoverCard key={category.id} openDelay={0} closeDelay={100}>
-                      <HoverCardTrigger asChild>
-                        <Link 
-                          href="#"
-                          className="inline-flex items-center justify-start px-2 py-2 text-sm font-bold text-foreground hover:bg-accent rounded-lg cursor-pointer transition-all group relative"
-                        >
-                          <div className="flex items-center gap-3">
-                            {IconToUse && (
-                              <IconToUse className="h-6 w-6 text-muted-foreground group-hover:text-blue-600" />
-                            )}
-                            <span className="ml-2 text-sm text-foreground">{category.nameKey ? (t[category.nameKey] || category.name) : category.name}</span>
-                          </div>
-                        </Link>
-                      </HoverCardTrigger>
-
-                      {/* Menu con */}
-                      <HoverCardContent 
-                        side="right" 
-                        align="start" 
-                        className="inline-block p-2 ml-1 max-w-[80vw] shadow-2xl border-border bg-popover rounded-xl z-[60]"
-                        sideOffset={14}
-                      >
-                        <div className="grid gap-1">
-                          <div className="px-2 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1 border-b border-border/50 select-none">
-                            {IconToUse && (
-                                <IconToUse className="h-5 w-5 inline-block mr-2 text-muted-foreground" />
-                              )}
-                            <span className="sr-only">{category.nameKey ? (t[category.nameKey] || category.name) : category.name}</span>
-                          </div>
-                          
-                            {category.tools.map((tool) => (
-                            <Link
-                              key={tool.name}
-                              href={tool.href} 
-                              onClick={() => setIsMenuOpen(false)}
-                              className="group inline-flex items-center justify-start gap-3 px-3 py-2 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors"
-                            >
-                              <div className="flex items-center gap-3">
-                                {tool.icon ? (
-                                  <tool.icon className="h-6 w-6 text-primary" />
-                                ) : (
-                                  <Code className="h-6 w-6 text-primary" />
-                                )}
-                                <span className="ml-2 text-sm text-foreground">{(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}</span>
-                              </div>
-                              <div className="ml-auto flex items-center gap-1">
-                                {(((tool as any).badge) || ((tool as any).isNew)) && (
-                                  <ToolBadge>{(tool as any).badge || (t['ui.new'] || "New")}</ToolBadge>
-                                )}
-                                {(tool as any).isPremium && <PremiumBadge />}
-                              </div>
-                            </Link>
-                          ))}
-                        </div>
-                      </HoverCardContent>
-                    </HoverCard>
-                  );
-                })}
-              </div>
-
-              {/* --- HOME LINK --- */}
-              <div className="border-t border-border p-2 bg-muted/20 rounded-b-xl">
-                <Link href="/" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
-                  <Home className="h-5 w-5 text-blue-600" />
-                  {t['home'] || 'Home'}
-                </Link>
-              </div>
-
-            </HoverCardContent>
-          </HoverCard>
+            )}
+          </div>
         </div>
-
-        {/* GIỮA: LOGO */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
             <Link href="/" className="flex items-center transition-opacity hover:opacity-80 pointer-events-auto">
             <img src="/logo-new.svg" className="h-auto max-h-20 sm:max-h-[72px] w-[180px] sm:w-[260px] object-contain" alt="Site Logo" />

@@ -79,7 +79,7 @@ export function MainNavClient() {
                           {category.nameKey ? (t[category.nameKey] || category.name) : category.name}
                         </NavigationMenuTrigger>
                         <NavigationMenuContent>
-                            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
+                            <ul className="grid w-full sm:w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
                                 {category.tools.map((tool) => (
                                     <ListItem
                                         key={(tool as any).nameKey || tool.name}

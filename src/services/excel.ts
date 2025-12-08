@@ -1,8 +1,5 @@
-export async function postFormData(url: string, formData: FormData) {
-  const res = await fetch(url, { method: 'POST', body: formData });
-  return res.json();
-}
+import { postFormData } from '@/lib/shared';
 
 export const excelService = {
-  convert: (formData: FormData) => postFormData('/api/excel/convert', formData),
+  convert: <T = unknown>(formData: FormData): Promise<T> => postFormData<T>('/api/excel/convert', formData),
 };
