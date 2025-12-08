@@ -4,16 +4,19 @@ import { Wand2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent } from "@/components/ui/card";
+import { useLanguage } from "@/components/language-context";
 
 export default function EditPdfPage() {
+  const { t } = useLanguage();
+
   return (
     <ToolLayout
-      title="Edit PDF"
-      description="Rotate pages in your PDF document."
+      title={t['tools.pdf.edit.title'] || 'Edit PDF'}
+      description={t['tools.pdf.edit.description'] || 'Rotate pages in your PDF document.'}
       actionEndpoint="/api/pdf/edit"
       accept={{ "application/pdf": [".pdf"] }}
       multiple={false}
-      submitButtonText="Apply Changes"
+      submitButtonText={t['tools.pdf.edit.submit'] || 'Apply Changes'}
       submitButtonIcon={Wand2}
     >
       <Card>

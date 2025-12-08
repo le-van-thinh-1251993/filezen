@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useLanguage } from "@/components/language-context";
 import {
   Card,
   CardContent,
@@ -16,6 +17,7 @@ import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 
 export default function ToolsPage() {
   const [query, setQuery] = useState("");
+  const { t } = useLanguage();
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -23,25 +25,28 @@ export default function ToolsPage() {
 
     return toolCategories
       .map((cat) => {
-        const isCategoryMatch = cat.name.toLowerCase().includes(q);
-        const tools = (cat.tools || []).filter((t) => {
-          const nameMatch = (t.name || "").toLowerCase().includes(q);
-          const descMatch = (t.description || "").toLowerCase().includes(q);
+        const isCategoryMatch = (cat.nameKey ? (t[cat.nameKey] || cat.name) : cat.name).toLowerCase().includes(q);
+        const tools = (cat.tools || []).filter((tool) => {
+          const localizedName = (tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name;
+          const localizedDesc = (tool as any).descriptionKey ? (t[(tool as any).descriptionKey] || tool.description || "") : (tool.description || "");
+
+          const nameMatch = (localizedName || "").toLowerCase().includes(q);
+          const descMatch = (localizedDesc || "").toLowerCase().includes(q);
           return isCategoryMatch || nameMatch || descMatch;
         });
         return { ...cat, tools };
       })
       .filter((cat) => (cat.tools || []).length > 0);
-  }, [query]);
+  }, [query, t]);
 
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="mb-16 text-center">
         <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mb-6">
-          All Tools
+          {t['all_tools_title'] || 'All Tools'}
         </h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10">
-          Search and browse our complete collection of PDF, Image, and Text utilities.
+          {t['all_tools_description'] || 'Search and browse our complete collection of PDF, Image, and Text utilities.'}
         </p>
 
         <div className="max-w-lg mx-auto relative">
@@ -49,7 +54,7 @@ export default function ToolsPage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search tools (e.g. 'Merge', 'Resize')..."
+              placeholder={t['ui.search_placeholder'] || "Search tools (e.g. 'Merge', 'Resize')..."}
               className="w-full h-14 text-lg shadow-lg rounded-full pl-12 pr-12 bg-background border-input focus-visible:ring-blue-500 transition-all"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -65,7 +70,7 @@ export default function ToolsPage() {
           </div>
           {query && (
             <p className="text-sm text-muted-foreground mt-3 animate-in fade-in">
-              Found results in {filtered.length} categories
+              {t['ui.found_results_in'] ? t['ui.found_results_in'].replace('{count}', String(filtered.length)) : `Found results in ${filtered.length} categories`}
             </p>
           )}
         </div>
@@ -82,7 +87,7 @@ export default function ToolsPage() {
                   <Code className="w-8 h-8 text-blue-600" />
                 )}
                 <h2 className="text-3xl font-bold tracking-tight text-foreground">
-                  {category.name}
+                  {category.nameKey ? (t[category.nameKey] || category.name) : category.name}
                 </h2>
               </div>
 
@@ -107,18 +112,19 @@ export default function ToolsPage() {
                         </div>
 
                         <CardTitle className="text-xl font-bold text-foreground group-hover:text-blue-600 transition-colors">
-                          {tool.name}
+                          {(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}
                         </CardTitle>
                       </CardHeader>
 
                       <CardContent className="px-6 pb-8">
                         <CardDescription className="text-sm text-muted-foreground line-clamp-3 leading-relaxed mb-4">
-                          {(tool as any).description ||
-                            "Process your files efficiently with our specialized tool."}
+                          {(tool as any).descriptionKey
+                            ? (t[(tool as any).descriptionKey] || (tool as any).description || t['ui.default_tool_description'] || "Process your files efficiently with our specialized tool.")
+                            : (tool as any).description || t['ui.default_tool_description'] || "Process your files efficiently with our specialized tool."}
                         </CardDescription>
 
                         <div className="flex items-center text-sm font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
-                          Use Tool <ArrowRight className="ml-2 w-4 h-4" />
+                          {t['ui.use_tool'] || 'Use Tool'} <ArrowRight className="ml-2 w-4 h-4" />
                         </div>
                       </CardContent>
                     </Card>
@@ -132,15 +138,15 @@ export default function ToolsPage() {
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-muted mb-6">
               <Search className="w-10 h-10 text-muted-foreground" />
             </div>
-            <h3 className="text-2xl font-bold text-foreground mb-2">No tools found</h3>
+            <h3 className="text-2xl font-bold text-foreground mb-2">{t['noToolsFoundTitle'] || 'No tools found'}</h3>
             <p className="text-muted-foreground max-w-md mx-auto">
-              We couldn&apos;t find any tools matching &quot;{query}&quot;.
+              {t['noToolsFoundDescription'] || `We couldn't find any tools matching "${query}".`}
             </p>
             <button 
               onClick={() => setQuery("")}
               className="mt-6 text-blue-600 hover:underline font-medium"
             >
-              Clear Search
+              {t['clearSearch'] || 'Clear Search'}
             </button>
           </div>
         )}

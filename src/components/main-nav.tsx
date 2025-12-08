@@ -12,9 +12,11 @@ import {
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 import { toolCategories } from "@/lib/tools-data"; 
+import { useLanguage } from "@/components/language-context";
 import { ListItem } from "./main-nav-client"; // Import ListItem đã được tái cấu trúc
 
 export function MainNav() {
+  const { t } = useLanguage();
   return (
     <NavigationMenu className="hidden lg:flex">
       <NavigationMenuList>
@@ -23,7 +25,7 @@ export function MainNav() {
         <NavigationMenuItem>
           <Link href="/tools" legacyBehavior passHref>
             <NavigationMenuLink className={cn(navigationMenuTriggerStyle(), "bg-transparent text-muted-foreground hover:text-blue-600 font-bold uppercase tracking-wide")}>
-              All Tools
+              {t['viewAll'] || 'All Tools'}
             </NavigationMenuLink>
           </Link>
         </NavigationMenuItem>
@@ -33,7 +35,7 @@ export function MainNav() {
           <NavigationMenuItem key={category.id}>
             {/* Tên nhóm (Ví dụ: PDF Tools) */}
             <NavigationMenuTrigger className="bg-transparent text-muted-foreground hover:text-blue-600 font-bold uppercase tracking-wide">
-              {category.name}
+              {category.nameKey ? (t[category.nameKey] || category.name) : category.name}
             </NavigationMenuTrigger>
 
             {/* Nội dung sổ xuống (Dropdown) */}
@@ -42,15 +44,15 @@ export function MainNav() {
                 {/* Lặp qua các công cụ lẻ trong nhóm */}
                 {category.tools.map((tool) => (
                   <ListItem
-                    key={tool.name}
-                    title={tool.name}
+                    key={(tool as any).nameKey || tool.name}
+                    title={(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}
                     href={tool.href}
                     icon={tool.icon || category.icon} // Dùng icon của tool hoặc icon nhóm
                     isNew={tool.isNew} // Pass isNew directly
                     isPremium={tool.isPremium} // Pass isPremium directly
                   >
                     {/* Mô tả ngắn (nếu có) */}
-                    {tool.description || "Online tool to process your files."}
+                    {(tool as any).descriptionKey ? (t[(tool as any).descriptionKey] || tool.description || (t['ui.default_tool_description'] || "Online tool to process your files.")) : (tool.description || (t['ui.default_tool_description'] || "Online tool to process your files."))}
                   </ListItem>
                 ))}
               </ul>

@@ -15,9 +15,11 @@ import {
 import { toolCategories } from "@/lib/tools-data";
 import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 import { PdfIcon } from "./custom-icons";
+import { useLanguage } from "@/components/language-context";
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { t } = useLanguage();
 
   return (
     <header className="sticky top-0 z-[100] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm transition-colors duration-300">
@@ -45,7 +47,7 @@ export function Header() {
             >
               <div className="p-6 pb-2 border-b border-border bg-background rounded-t-xl">
                 <div className="flex items-center gap-3 text-2xl font-black text-blue-600 select-none">
-                  <Code className="h-8 w-8" /> MultiTool
+                  <img src="/logo.svg" className="h-12 w-12" alt="Awesome Logo" /> Awesome!
                 </div>
               </div>
 
@@ -67,7 +69,7 @@ export function Header() {
                             {IconToUse && (
                               <IconToUse className="h-5 w-5 text-muted-foreground group-hover:text-blue-600" />
                             )}
-                            {category.name}
+                              {category.nameKey ? (t[category.nameKey] || category.name) : category.name}
                           </div>
                           <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-blue-600" />
                         </Link>
@@ -82,10 +84,10 @@ export function Header() {
                       >
                         <div className="grid gap-1">
                           <div className="px-3 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1 border-b border-border/50 select-none">
-                            {category.name}
+                            {category.nameKey ? (t[category.nameKey] || category.name) : category.name}
                           </div>
                           
-                          {category.tools.map((tool) => (
+                            {category.tools.map((tool) => (
                             <Link
                               key={tool.name}
                               href={tool.href} 
@@ -98,11 +100,11 @@ export function Header() {
                                 ) : (
                                   <Code className="h-4 w-4 text-primary" />
                                 )}
-                                <span className="group-hover:text-primary">{tool.name}</span>
+                                <span className="group-hover:text-primary">{(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}</span>
                               </div>
                               <div className="flex items-center gap-1">
                                 {(((tool as any).badge) || ((tool as any).isNew)) && (
-                                  <ToolBadge>{(tool as any).badge || "New"}</ToolBadge>
+                                  <ToolBadge>{(tool as any).badge || (t['ui.new'] || "New")}</ToolBadge>
                                 )}
                                 {(tool as any).isPremium && <PremiumBadge />}
                               </div>
@@ -119,7 +121,7 @@ export function Header() {
               <div className="border-t border-border p-2 bg-muted/20 rounded-b-xl">
                 <Link href="/" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
                   <Home className="h-5 w-5 text-blue-600" />
-                  Về trang chủ
+                  {t['home'] || 'Home'}
                 </Link>
               </div>
 
@@ -130,9 +132,9 @@ export function Header() {
         {/* GIỮA: LOGO */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
           <Link href="/" className="flex items-center space-x-2 transition-opacity hover:opacity-80 pointer-events-auto">
-            <Code className="h-9 w-9 text-blue-600" /> 
+            <img src="/logo.svg" className="h-9 w-9" alt="Awesome Logo" />
             <span className="text-2xl font-black tracking-tighter text-foreground hidden sm:inline-block">
-              MultiTool
+              Awesome!
             </span>
           </Link>
         </div>
@@ -144,10 +146,10 @@ export function Header() {
           
           <div className="hidden sm:flex items-center gap-3">
             <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
-              Login
+              {t['login'] || 'Login'}
             </Button>
             <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
-              Sign up
+              {t['signup'] || 'Sign up'}
             </Button>
           </div>
           

@@ -12,9 +12,13 @@ export type ToolCategoryName = "PDF" | "Image" | "Text" | "Templates";
 
 export type ToolItem = {
   name: string;
+  /** Optional i18n key for the tool's display name (e.g. "tools.pdf.split.title") */
+  nameKey?: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   isPremium?: boolean;
+  /** Optional i18n key for the tool's description (e.g. "tools.pdf.split.description") */
+  descriptionKey?: string;
   description?: string;
   badge?: string;
   isNew?: boolean;
@@ -22,6 +26,8 @@ export type ToolItem = {
 
 export type ToolCategory = {
   id: string;
+  /** Optional i18n key for the category name (e.g. "category.pdf") */
+  nameKey?: string;
   name: string;
   icon: React.ComponentType<{ className?: string }>;
   color?: string;

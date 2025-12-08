@@ -13,9 +13,11 @@ import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { toolCategories } from "@/lib/tools-data";
+import { useLanguage } from "@/components/language-context";
 
 export default function Home() {
   const [query, setQuery] = useState("");
+  const { t } = useLanguage();
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -24,25 +26,30 @@ export default function Home() {
     return toolCategories
       .map((cat) => {
         const isCategoryMatch = cat.name.toLowerCase().includes(q);
-        const tools = (cat.tools || []).filter((t) => {
-          const nameMatch = (t.name || "").toLowerCase().includes(q);
-          const descMatch = (t.description || "").toLowerCase().includes(q);
+        const tools = (cat.tools || []).filter((tool) => {
+          const localizedName = (tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name;
+          const localizedDesc = (tool as any).descriptionKey
+            ? (t[(tool as any).descriptionKey] || tool.description || "")
+            : (tool.description || "");
+
+          const nameMatch = (localizedName || "").toLowerCase().includes(q);
+          const descMatch = (localizedDesc || "").toLowerCase().includes(q);
           return isCategoryMatch || nameMatch || descMatch;
         });
 
         return { ...cat, tools };
       })
       .filter((cat) => (cat.tools || []).length > 0);
-  }, [query]);
+  }, [query, t]);
 
   return (
     <div className="container mx-auto px-4 py-12">
       <header className="text-center mb-16">
         <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-foreground mb-6">
-          Every tool you need to work with files
+          {t['home.hero_title'] || 'Every tool you need to work with files'}
         </h1>
         <p className="mt-4 text-xl text-muted-foreground max-w-2xl mx-auto font-medium">
-          Compress, convert, and edit your PDFs and Images with our comprehensive suite of online tools.
+          {t['home.hero_subtitle'] || 'Compress, convert, and edit your PDFs and Images with our comprehensive suite of online tools.'}
         </p>
         
         <div className="mt-10 max-w-lg mx-auto relative">
@@ -50,7 +57,7 @@ export default function Home() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search for a tool (e.g., 'Compress PDF', 'Resize')"
+              placeholder={t['ui.search_placeholder'] || "Search for a tool (e.g., 'Compress PDF', 'Resize')"}
               className="w-full h-14 text-lg shadow-lg rounded-full pl-12 pr-12 focus-visible:ring-blue-500 transition-all"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -66,7 +73,7 @@ export default function Home() {
           </div>
           {query && filtered.length > 0 && (
             <p className="text-sm text-slate-500 mt-3 animate-in fade-in">
-              Found results in {filtered.length} categories
+              {t['ui.found_results_in'] ? t['ui.found_results_in'].replace('{count}', String(filtered.length)) : `Found results in ${filtered.length} categories`}
             </p>
           )}
         </div>
@@ -82,7 +89,7 @@ export default function Home() {
                 ) : (
                   <Code className="w-8 h-8 mr-3 text-blue-600" />
                 )}
-                {category.name}
+                {category.nameKey ? (t[category.nameKey] || category.name) : category.name}
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -105,15 +112,17 @@ export default function Home() {
                           </div>
                         </div>
                         <CardTitle className="text-2xl font-bold text-foreground group-hover:text-blue-600 transition-colors">
-                          {tool.name}
+                          {(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="px-6 pb-8">
                         <CardDescription className="text-base text-muted-foreground line-clamp-3 leading-relaxed">
-                          {(tool as any).description || "Process your files efficiently with our specialized tool."}
+                          {(tool as any).descriptionKey
+                            ? (t[(tool as any).descriptionKey] || (tool as any).description || "Process your files efficiently with our specialized tool.")
+                            : (tool as any).description || "Process your files efficiently with our specialized tool."}
                         </CardDescription>
                         <div className="mt-6 flex items-center text-sm font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
-                          Use Tool <ArrowRight className="ml-2 w-5 h-5" />
+                          {t['ui.use_tool'] || 'Use Tool'} <ArrowRight className="ml-2 w-5 h-5" />
                         </div>
                       </CardContent>
                     </Card>
@@ -127,15 +136,15 @@ export default function Home() {
             <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-slate-100 mb-6">
               <Search className="w-10 h-10 text-slate-400" />
             </div>
-            <h3 className="text-2xl font-bold text-slate-900 mb-2">No tools found</h3>
+            <h3 className="text-2xl font-bold text-slate-900 mb-2">{t['noToolsFoundTitle'] || 'No tools found'}</h3>
             <p className="text-slate-500 max-w-md mx-auto">
-              We couldn&apos;t find any tools matching &quot;{query}&quot;. Try searching for keywords like &quot;PDF&quot;, &quot;Image&quot;, or &quot;Convert&quot;.
+              {t['noToolsFoundDescription'] || `We couldn't find any tools matching "${query}". Try searching for keywords like "PDF", "Image", or "Convert".`}
             </p>
             <button 
               onClick={() => setQuery("")}
               className="mt-6 px-6 py-2 bg-blue-600 text-white rounded-full font-medium hover:bg-blue-700 transition-colors"
             >
-              Clear Search
+              {t['clearSearch'] || 'Clear Search'}
             </button>
           </div>
         )}

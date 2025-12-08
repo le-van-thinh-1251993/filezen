@@ -4,7 +4,9 @@ import "./globals.css";
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { ThemeProvider } from '@/components/theme-provider';
-import { LanguageProvider } from '@/components/language-context'; 
+import { LanguageProvider } from '@/components/language-context';
+import type { Language } from '@/components/language-context'; 
+import { cookies } from 'next/headers';
 
 const inter = Inter({ 
   subsets: ["latin"],
@@ -17,11 +19,15 @@ export const metadata: Metadata = {
   description: "Your All-in-One File Toolkit",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Read language cookie on the server so we can pass initialLanguage
+  // to the client LanguageProvider and avoid flash/hydration mismatch.
+  const cookieStore = await cookies();
+  const initialLanguage = (cookieStore.get?.('language')?.value as string) || 'en';
   return (
     <html lang="en" className={`${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
@@ -30,10 +36,10 @@ export default function RootLayout({
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
-          storageKey="multitool-theme"
+          storageKey="awesome-theme"
         >
           {/* 2. Bọc toàn bộ nội dung (Header, Main, Footer) vào trong LanguageProvider */}
-          <LanguageProvider>
+          <LanguageProvider initialLanguage={initialLanguage as Language}>
             <Header />
             <main className="min-h-screen">{children}</main>
             <Footer />

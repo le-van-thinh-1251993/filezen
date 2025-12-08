@@ -5,18 +5,20 @@ import { Scissors } from "lucide-react";
 import { useSplit } from "@/features/pdf/useSplit";
 import PdfPreview from "@/features/pdf/components/PdfPreview";
 import PdfSplitControls from "@/features/pdf/components/PdfSplitControls";
+import { useLanguage } from "@/components/language-context";
 
 export default function SplitPdfPage() {
   const { endpoint } = useSplit();
+  const { t } = useLanguage();
 
   return (
     <ToolLayout
-      title="Split PDF"
-      description="Extract specific pages from your PDF file instantly."
+      title={t['tools.pdf.split.title'] || 'Split PDF'}
+      description={t['tools.pdf.split.description'] || 'Extract specific pages from your PDF file instantly.'}
       actionEndpoint={endpoint}
       accept={{ "application/pdf": [".pdf"] }}
       multiple={false}
-      submitButtonText="Split PDF"
+      submitButtonText={t['tools.pdf.split.submit'] || 'Split PDF'}
       submitButtonIcon={Scissors}
     >
       <PdfPreview />

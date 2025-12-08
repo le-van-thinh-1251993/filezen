@@ -69,7 +69,7 @@ const translations: TranslationsType = {
     'footer.macAppStore': 'Mac App Store',
     'footer.microsoftStore': 'Microsoft Store',
     'footer.language': 'Language',
-    'footer.copyright': '© MultiTool {year} • All-in-One Toolkit',
+    'footer.copyright': '© Awesome! {year} • All-in-One Toolkit',
     'footer.madeWithLove': 'Made with ❤️ for creators worldwide',
     
     // Header
@@ -93,7 +93,7 @@ const translations: TranslationsType = {
     'tools.convertPdf': 'Convert PDF',
     
     // Pages
-    'page.home.title': 'Multi-Tool Online',
+    'page.home.title': 'Awesome! Online',
     'page.home.description': 'Your All-in-One File Toolkit',
     // Tool Pages
     'tools.mergePdf.title': 'Merge PDF',
@@ -187,7 +187,7 @@ const translations: TranslationsType = {
     'footer.macAppStore': 'Mac App Store',
     'footer.microsoftStore': 'Microsoft Store',
     'footer.language': 'Ngôn ngữ',
-    'footer.copyright': '© MultiTool {year} • Bộ công cụ đa năng',
+    'footer.copyright': '© Awesome! {year} • Bộ công cụ đa năng',
     'footer.madeWithLove': 'Được tạo bằng ❤️ cho các nhà sáng tạo toàn cầu',
     
     // Header
@@ -211,7 +211,7 @@ const translations: TranslationsType = {
     'tools.convertPdf': 'Chuyển đổi PDF',
     
     // Pages
-    'page.home.title': 'Multi-Tool Online',
+    'page.home.title': 'Awesome! Online',
     'page.home.description': 'Bộ công cụ đa năng của bạn',
     // Tool Pages
     'tools.mergePdf.title': 'Gộp PDF',

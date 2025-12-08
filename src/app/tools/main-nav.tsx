@@ -13,8 +13,8 @@ export function MainNav() {
   return (
     <div className="mr-4 hidden md:flex">
       <Link href="/" className="mr-6 flex items-center space-x-2">
-        {/* <Icons.logo className="h-6 w-6" /> */}
-        <span className="hidden font-bold sm:inline-block">MultiTool</span>
+        <img src="/logo.svg" className="h-6 w-6" alt="Awesome Logo" />
+        <span className="hidden font-bold sm:inline-block text-2xl">Awesome!</span>
       </Link>
       <nav className="flex flex-col space-y-2 w-full">
         {toolCategories.map((category) => (

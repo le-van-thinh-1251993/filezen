@@ -2,7 +2,26 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-type Language = 'en' | 'vi';
+export type Language =
+  | 'en'
+  | 'vi'
+  | 'es'
+  | 'fr'
+  | 'de'
+  | 'it'
+  | 'pt'
+  | 'ja'
+  | 'zh'
+  | 'ru'
+  | 'ko'
+  | 'ar'
+  | 'id'
+  | 'ms'
+  | 'pl'
+  | 'sv'
+  | 'th'
+  | 'tr'
+  | 'uk';
 
 interface LanguageContextType {
   language: Language;
@@ -10,69 +29,87 @@ interface LanguageContextType {
   t: { [key: string]: string };
 }
 
-const translations = {
-    en: {
-      product: "PRODUCT", home: "Home", features: "Features", pricing: "Pricing", tools: "Tools", faq: "FAQ",
-      resources: "RESOURCES", desktopApp: "Desktop App", mobileApp: "Mobile App", api: "API", extensions: "Extensions", tutorials: "Tutorials",
-      solutions: "SOLUTIONS", business: "Business", education: "Education", developers: "Developers", nonProfit: "Non-Profit",
-      legal: "LEGAL", security: "Security", privacy: "Privacy", terms: "Terms", cookies: "Cookies",
-      company: "COMPANY", aboutUs: "About Us", contact: "Contact", blog: "Blog", press: "Press", careers: "Careers",
-      getItOn: "GET IT ON", downloadOn: "Download on the", downloadFor: "Download for", googlePlay: "Google Play", appStore: "App Store", microsoftStore: "Microsoft Store", windowsDesktop: "Windows Desktop", mobile: "Mobile",
-      language: "Language",
-      copyright: `© MultiTool ${new Date().getFullYear()} • All-in-One Toolkit`,
-      madeWithLove: "Made with ❤️ for creators worldwide",
-      viewAll: "View All →",
-      downloadSection: "Downloads",
-      dragDrop: "Drag & drop files here, or click to select",
-      uploadSingle: "Upload a single file",
-      uploadMultiple: "Upload multiple files",
-      processing: "Processing...",
-      successTitle: "Success!",
-      successDescription: "Your file is ready for download.",
-      downloadFile: "Download File",
-      processAnother: "Process Another"
-    },
-    vi: {
-      product: "SẢN PHẨM", home: "Trang chủ", features: "Tính năng", pricing: "Giá cả", tools: "Công cụ", faq: "FAQ",
-      resources: "TÀI NGUYÊN", desktopApp: "Ứng dụng Desktop", mobileApp: "Ứng dụng di động", api: "API", extensions: "Tiện ích mở rộng", tutorials: "Hướng dẫn",
-      solutions: "GIẢI PHÁP", business: "Doanh nghiệp", education: "Giáo dục", developers: "Nhà phát triển", nonProfit: "Phi lợi nhuận",
-      legal: "PHÁP LÝ", security: "Bảo mật", privacy: "Quyền riêng tư", terms: "Điều khoản", cookies: "Cookies",
-      company: "CÔNG TY", aboutUs: "Về chúng tôi", contact: "Liên hệ", blog: "Blog", press: "Báo chí", careers: "Tuyển dụng",
-      getItOn: "TẢI VỀ", downloadOn: "Tải trên", downloadFor: "Tải cho", googlePlay: "Google Play", appStore: "App Store", microsoftStore: "Microsoft Store", windowsDesktop: "Windows Desktop", mobile: "Điện thoại",
-      language: "Ngôn ngữ",
-      copyright: `© MultiTool ${new Date().getFullYear()} • Bộ công cụ đa năng`,
-      madeWithLove: "Được tạo bằng ❤️ cho các nhà sáng tạo toàn cầu",
-      viewAll: "Xem tất cả →",
-      downloadSection: "Tải xuống",
-      dragDrop: "Kéo & thả tệp vào đây, hoặc nhấn để chọn",
-      uploadSingle: "Tải lên một tệp duy nhất",
-      uploadMultiple: "Tải lên nhiều tệp",
-      processing: "Đang xử lý...",
-      successTitle: "Thành công!",
-      successDescription: "Tệp của bạn đã sẵn sàng để tải xuống.",
-      downloadFile: "Tải tệp",
-      processAnother: "Xử lý tệp khác"
-    }
+// Import locale JSONs (fallback logic will merge with English)
+import en from '@/locales/en.json';
+import vi from '@/locales/vi.json';
+import es from '@/locales/es.json';
+import fr from '@/locales/fr.json';
+import de from '@/locales/de.json';
+import it from '@/locales/it.json';
+import pt from '@/locales/pt.json';
+import ja from '@/locales/ja.json';
+import zh from '@/locales/zh.json';
+import ru from '@/locales/ru.json';
+import ko from '@/locales/ko.json';
+import ar from '@/locales/ar.json';
+import id from '@/locales/id.json';
+import ms from '@/locales/ms.json';
+import pl from '@/locales/pl.json';
+import sv from '@/locales/sv.json';
+import th from '@/locales/th.json';
+import tr from '@/locales/tr.json';
+import uk from '@/locales/uk.json';
+
+const translations: Record<string, Record<string, string>> = {
+  en,
+  vi,
+  es,
+  fr,
+  de,
+  it,
+  pt,
+  ja,
+  zh,
+  ru,
+  ko,
+  ar,
+  id,
+  ms,
+  pl,
+  sv,
+  th,
+  tr,
+  uk,
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
+export function LanguageProvider({ children, initialLanguage }: { children: ReactNode; initialLanguage?: Language }) {
   const [language, setLanguage] = useState<Language>(() => {
-    if (typeof window !== 'undefined') {
-      const savedLanguage = localStorage.getItem('language');
-      if (savedLanguage && ['en', 'vi'].includes(savedLanguage)) {
-        return savedLanguage as Language;
-      }
-    }
-    return 'en';
+    // Use initialLanguage passed from server (if available) to avoid flash.
+    // If not provided, default to 'en'.
+    return (initialLanguage as Language) || 'en';
   });
 
+  // On mount: read saved language from localStorage once (client-only)
   useEffect(() => {
-    localStorage.setItem('language', language);
+    try {
+      const saved = localStorage.getItem('language');
+      if (saved && Object.keys(translations).includes(saved)) {
+        setLanguage(saved as Language);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Persist any further language changes to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('language', language);
+    } catch {
+      // ignore
+    }
+    // TODO: If you have an authenticated user, send this preference to the server here.
   }, [language]);
 
-  const t = translations[language];
+  // Merge selected translations with English as fallback
+  const merged = { ...(translations['en'] || {}), ...(translations[language] || {}) } as { [key: string]: string };
+  // Replace year placeholders if present
+  if (merged.copyright && merged.copyright.includes('${year}')) {
+    merged.copyright = merged.copyright.replace('${year}', String(new Date().getFullYear()));
+  }
+  const t = merged;
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>
