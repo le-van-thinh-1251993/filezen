@@ -6,7 +6,6 @@ import { UploadCloud, File as FileIcon, X, PlusCircle, GripVertical } from "luci
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-// 1. Import hook ngôn ngữ
 import { useLanguage } from "@/components/language-context"; 
 
 import {
