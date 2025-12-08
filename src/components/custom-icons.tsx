@@ -60,9 +60,7 @@ export const TextIcon = ({ className }: { className?: string }) => (
   </CategoryIconBase>
 );
 export const GeneratorIcon = ({ className }: { className?: string }) => (
-  <CategoryIconBase className={className} bgColor="#6366f1">
-    <path d="M15.042 21.672L13.684 16.944M13.684 16.944L12.326 12.216M13.684 16.944L18.412 18.302M12.326 12.216L7.598 13.574M12.326 12.216L17.054 7.488M7.598 13.574L2.87 14.932M7.598 13.574L6.24 8.846M17.054 7.488L21.782 6.13M17.054 7.488L18.412 2.76M2.87 14.932L4.228 19.66M6.24 8.846L4.882 4.118" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </CategoryIconBase>
+  <img src="/icons/Generator_Tools.svg" className={className} alt="Generator" />
 );
 
 /* ======================================================
@@ -83,20 +81,12 @@ export const MergeIcon = ({ className }: { className?: string }) => (
 
 // Split: File bị cắt ngang
 export const SplitIcon = ({ className }: { className?: string }) => (
-  <ToolIconBase className={className}>
-    <path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
-    <path d="M2 12h20" strokeDasharray="4 2" />
-  </ToolIconBase>
+  <img src="/icons/PDF_split.svg" className={className} alt="Split PDF" />
 );
 
 // Compress: 4 mũi tên thu nhỏ vào tâm
 export const CompressIcon = ({ className }: { className?: string }) => (
-  <ToolIconBase className={className}>
-    <path d="M4 14h6v6" />
-    <path d="M20 10h-6V4" />
-    <path d="M14 10l7-7" />
-    <path d="M3 21l7-7" />
-  </ToolIconBase>
+  <img src="/icons/PDF_compress+image.svg" className={className} alt="Compress PDF" />
 );
 
 // Edit (Pencil + line)
@@ -122,12 +112,7 @@ export const ResizeIcon = ({ className }: { className?: string }) => (
 
 // Convert: 2 file hoán đổi
 export const ConvertIcon = ({ className }: { className?: string }) => (
-  <ToolIconBase className={className}>
-    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
-    <polyline points="14 2 14 8 20 8" />
-    <path d="M9 13l3-3 3 3" />
-    <path d="M12 10v8" />
-  </ToolIconBase>
+  <img src="/icons/IMAGE_convert.svg" className={className} alt="Convert" />
 );
 
 // CsvIcon: File có chữ CSV
@@ -185,8 +170,5 @@ export const JsonIcon = ({ className }: { className?: string }) => (
 
 // File with a "P" inside (for PDF Tools menu)
 export const FilePIcon = ({ className }: { className?: string }) => (
-  <CategoryIconBase className={className} bgColor="#ef4444">
-    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M10 12H12.5C13.8807 12 15 13.1193 15 14.5C15 15.8807 13.8807 17 12.5 17H10V12Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </CategoryIconBase>
+  <img src="/icons/PDF_Tools.svg" className={className} alt="PDF Tools" />
 );

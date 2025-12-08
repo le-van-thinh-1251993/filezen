@@ -1,7 +1,7 @@
 "use client";
 
 import { ToolLayout } from "@/components/tool-layout";
-import { Combine } from "lucide-react";
+import { MergeIcon } from "@/components/custom-icons";
 import { useMerge } from "@/features/pdf/useMerge";
 import PdfPreview from "@/features/pdf/components/PdfPreview";
 import PdfMergeControls from "@/features/pdf/components/PdfMergeControls";
@@ -16,7 +16,7 @@ export default function MergePdfPage() {
       accept={{ "application/pdf": [".pdf"] }}
       multiple={true} // Allow multiple files
       submitButtonText="Merge PDFs"
-      submitButtonIcon={Combine}
+      submitButtonIcon={MergeIcon}
       actionEndpoint={endpoint}
     >
       {/* Preview (will render when a file is available) */}

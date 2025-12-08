@@ -40,7 +40,7 @@ export const toolCategories: ToolCategory[] = [
     name: "Word Tools",
     icon: WordIcon,
     tools: [
-      { name: "Word to Text", href: "/tools/words/word-to-text", icon: ConvertIcon, isPremium: false, description: "Extract text from DOCX files." },
+      { name: "Word to Text", href: "/tools/words/convert-word", icon: ConvertIcon, isPremium: false, description: "Extract text from DOCX files." },
       { name: "Convert from Word", href: "/tools/words/convert-word", icon: ArrowRightLeft, isPremium: false, description: "Convert Word documents to other formats." },
     ],
   },
@@ -49,7 +49,7 @@ export const toolCategories: ToolCategory[] = [
     name: "Excel Tools",
     icon: ExcelIcon,
     tools: [
-      { name: "Excel to CSV", href:"/tools/excel/excel-to-csv", icon: CsvIcon, isPremium: false, description: "Convert Excel files to CSV format." },
+      { name: "Excel to CSV", href: "/tools/excel/convert-excel", icon: CsvIcon, isPremium: false, description: "Convert Excel files to CSV format." },
       { name: "Convert from Excel", href: "/tools/excel/convert-excel", icon: ArrowRightLeft, isPremium: false, description: "Convert Excel files to other formats." },
     ],
   },
