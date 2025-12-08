@@ -42,13 +42,11 @@ export function Header() {
             <HoverCardContent 
               side="bottom" 
               align="start" 
-              className="w-[320px] p-0 border-border shadow-xl rounded-xl overflow-visible z-[50]"
+              className="inline-block p-0 max-w-[90vw] border-border shadow-xl rounded-xl overflow-visible z-[50]"
               sideOffset={0}
             >
-              <div className="p-6 pb-2 border-b border-border bg-background rounded-t-xl">
-                <div className="flex items-center gap-3 text-2xl font-black text-blue-600 select-none">
-                  <img src="/logo.svg" className="h-12 w-12" alt="Awesome Logo" /> Awesome!
-                </div>
+                <div className="p-5 pb-2 border-b border-border bg-background rounded-t-xl flex justify-center">
+                <img src="/logo-new.svg" className="h-auto max-h-10 w-[110px] sm:w-[150px] object-contain" alt="Site Logo" />
               </div>
 
               {/* Danh sách nhóm */}
@@ -63,15 +61,14 @@ export function Header() {
                       <HoverCardTrigger asChild>
                         <Link 
                           href="#"
-                          className="flex items-center justify-between px-4 py-3.5 text-base font-bold text-foreground hover:bg-accent hover:text-blue-600 rounded-xl cursor-pointer transition-all group w-full relative"
+                          className="inline-flex items-center justify-start px-2 py-2 text-sm font-bold text-foreground hover:bg-accent rounded-lg cursor-pointer transition-all group relative"
                         >
                           <div className="flex items-center gap-3">
                             {IconToUse && (
-                              <IconToUse className="h-5 w-5 text-muted-foreground group-hover:text-blue-600" />
+                              <IconToUse className="h-6 w-6 text-muted-foreground group-hover:text-blue-600" />
                             )}
-                              {category.nameKey ? (t[category.nameKey] || category.name) : category.name}
+                            <span className="ml-2 text-sm text-foreground">{category.nameKey ? (t[category.nameKey] || category.name) : category.name}</span>
                           </div>
-                          <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-blue-600" />
                         </Link>
                       </HoverCardTrigger>
 
@@ -79,12 +76,15 @@ export function Header() {
                       <HoverCardContent 
                         side="right" 
                         align="start" 
-                        className="w-[280px] p-2 ml-1 shadow-2xl border-border bg-popover rounded-xl z-[60]"
+                        className="inline-block p-2 ml-1 max-w-[80vw] shadow-2xl border-border bg-popover rounded-xl z-[60]"
                         sideOffset={14}
                       >
                         <div className="grid gap-1">
-                          <div className="px-3 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1 border-b border-border/50 select-none">
-                            {category.nameKey ? (t[category.nameKey] || category.name) : category.name}
+                          <div className="px-2 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider mb-1 border-b border-border/50 select-none">
+                            {IconToUse && (
+                                <IconToUse className="h-5 w-5 inline-block mr-2 text-muted-foreground" />
+                              )}
+                            <span className="sr-only">{category.nameKey ? (t[category.nameKey] || category.name) : category.name}</span>
                           </div>
                           
                             {category.tools.map((tool) => (
@@ -92,17 +92,17 @@ export function Header() {
                               key={tool.name}
                               href={tool.href} 
                               onClick={() => setIsMenuOpen(false)}
-                              className="group flex items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors"
+                              className="group inline-flex items-center justify-start gap-3 px-3 py-2 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors"
                             >
                               <div className="flex items-center gap-3">
                                 {tool.icon ? (
-                                  <tool.icon className="h-4 w-4 text-primary" />
+                                  <tool.icon className="h-6 w-6 text-primary" />
                                 ) : (
-                                  <Code className="h-4 w-4 text-primary" />
+                                  <Code className="h-6 w-6 text-primary" />
                                 )}
-                                <span className="group-hover:text-primary">{(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}</span>
+                                <span className="ml-2 text-sm text-foreground">{(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}</span>
                               </div>
-                              <div className="flex items-center gap-1">
+                              <div className="ml-auto flex items-center gap-1">
                                 {(((tool as any).badge) || ((tool as any).isNew)) && (
                                   <ToolBadge>{(tool as any).badge || (t['ui.new'] || "New")}</ToolBadge>
                                 )}
@@ -131,11 +131,8 @@ export function Header() {
 
         {/* GIỮA: LOGO */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-          <Link href="/" className="flex items-center space-x-2 transition-opacity hover:opacity-80 pointer-events-auto">
-            <img src="/logo.svg" className="h-9 w-9" alt="Awesome Logo" />
-            <span className="text-2xl font-black tracking-tighter text-foreground hidden sm:inline-block">
-              Awesome!
-            </span>
+            <Link href="/" className="flex items-center transition-opacity hover:opacity-80 pointer-events-auto">
+            <img src="/logo-new.svg" className="h-auto max-h-20 sm:max-h-[72px] w-[180px] sm:w-[260px] object-contain" alt="Site Logo" />
           </Link>
         </div>
 
