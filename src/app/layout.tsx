@@ -27,9 +27,13 @@ export default async function RootLayout({
   // Read language cookie on the server so we can pass initialLanguage
   // to the client LanguageProvider and avoid flash/hydration mismatch.
   const cookieStore = await cookies();
-  const initialLanguage = (cookieStore.get?.('language')?.value as string) || 'en';
+  const cookieLanguage = cookieStore.get?.('language')?.value as string | undefined;
+  const allowedLanguages = new Set<Language>(['en','vi','es','fr','de','it','pt','ja','zh','ru','ko','ar','id','ms','pl','sv','th','tr','uk']);
+  const initialLanguage: Language = allowedLanguages.has(cookieLanguage as Language)
+    ? (cookieLanguage as Language)
+    : 'en';
   return (
-    <html lang="en" className={`${inter.variable}`} suppressHydrationWarning>
+    <html lang={initialLanguage} className={`${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
         <ThemeProvider
           attribute="class"

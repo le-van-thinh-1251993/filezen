@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 
 export type Language =
   | 'en'
@@ -100,16 +100,23 @@ export function LanguageProvider({ children, initialLanguage }: { children: Reac
     } catch {
       // ignore
     }
+    try {
+      // Mirror selection to cookie so server can hydrate with the same language (1 year)
+      document.cookie = `language=${language}; path=/; max-age=${60 * 60 * 24 * 365}`;
+    } catch {
+      // ignore
+    }
     // TODO: If you have an authenticated user, send this preference to the server here.
   }, [language]);
 
   // Merge selected translations with English as fallback
-  const merged = { ...(translations['en'] || {}), ...(translations[language] || {}) } as { [key: string]: string };
-  // Replace year placeholders if present
-  if (merged.copyright && merged.copyright.includes('${year}')) {
-    merged.copyright = merged.copyright.replace('${year}', String(new Date().getFullYear()));
-  }
-  const t = merged;
+  const t = useMemo(() => {
+    const merged = { ...(translations['en'] || {}), ...(translations[language] || {}) } as { [key: string]: string };
+    if (merged.copyright && merged.copyright.includes('${year}')) {
+      merged.copyright = merged.copyright.replace('${year}', String(new Date().getFullYear()));
+    }
+    return merged;
+  }, [language]);
 
   return (
     <LanguageContext.Provider value={{ language, setLanguage, t }}>
