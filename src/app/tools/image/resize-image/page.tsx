@@ -29,10 +29,13 @@ export default function ResizeImagePage() {
               <Label htmlFor="width">Width (pixels)</Label>
               <Input
                 id="width"
+                name="width"
                 type="number"
                 placeholder="e.g., 800"
                 defaultValue={800}
+                min={1}
                 className="mt-1"
+                required
               />
             </div>
             
@@ -40,10 +43,13 @@ export default function ResizeImagePage() {
               <Label htmlFor="height">Height (pixels)</Label>
               <Input
                 id="height"
+                name="height"
                 type="number"
                 placeholder="e.g., 600"
                 defaultValue={600}
+                min={1}
                 className="mt-1"
+                required
               />
             </div>
           </div>

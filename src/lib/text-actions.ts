@@ -9,7 +9,8 @@ export async function beautifyJson(prevState: any, formData: FormData): Promise<
     const text = formData.get("text") as string;
     if (!text) return { success: false, error: "No text provided." };
     const pretty = JSON.stringify(JSON.parse(text), null, 2);
-    return { success: true, result: pretty };
+    const downloadUrl = `data:application/json;base64,${Buffer.from(pretty, "utf-8").toString("base64")}`;
+    return { success: true, result: pretty, downloadUrl, fileName: "beautified.json" };
   } catch {
     return { success: false, error: "Invalid JSON." };
   }
@@ -23,7 +24,13 @@ export async function handleBase64(prevState: any, formData: FormData): Promise<
     const result = action === "encode"
       ? Buffer.from(text).toString("base64")
       : Buffer.from(text, "base64").toString("utf-8");
-    return { success: true, result };
+
+    const isEncode = action === "encode";
+    const mime = isEncode ? "text/plain" : "text/plain";
+    const fileName = isEncode ? "encoded.txt" : "decoded.txt";
+    const downloadUrl = `data:${mime};base64,${Buffer.from(result, "utf-8").toString("base64")}`;
+
+    return { success: true, result, downloadUrl, fileName };
   } catch {
     return { success: false, error: "Failed to process base64." };
   }

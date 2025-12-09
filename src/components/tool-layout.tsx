@@ -70,13 +70,48 @@ export function ToolLayout({
 
     const filesToProcess = selectedFiles.size > 0 ? Array.from(selectedFiles).map((f) => f.file) : files.map((f) => f.file);
     const formData = new FormData(formRef.current!);
-    
-    formData.delete(multiple ? "files" : "file");
-    filesToProcess.forEach((file) => {
-      formData.append("files", file);
-    });
+
+    // Normalise file field names so single-file endpoints receive `file`
+    // while multi-file endpoints keep using `files`.
+    formData.delete("file");
+    formData.delete("files");
+
+    if (multiple) {
+      filesToProcess.forEach((file) => formData.append("files", file));
+    } else if (filesToProcess[0]) {
+      formData.append("file", filesToProcess[0]);
+      // Duplicate under `files` for endpoints that look for either key.
+      formData.append("files", filesToProcess[0]);
+    }
 
     const endpoint = actionEndpoint || "/api/action-proxy";
+
+    // If no files are involved, use fetch for simpler handling (cover-letter, text tools)
+    if (!multiple && filesToProcess.length === 0 && Object.keys(accept).length === 0) {
+      if (!actionEndpoint && action) {
+        formData.append("__actionName", action.name);
+      }
+
+      try {
+        const res = await fetch(endpoint, { method: "POST", body: formData });
+        const json = await res.json();
+        setIsUploading(false);
+        if (res.ok) {
+          const normalized = json as ActionState & { fallbackUrl?: string };
+          if (!normalized.downloadUrl && normalized.fallbackUrl) {
+            normalized.downloadUrl = normalized.fallbackUrl;
+          }
+          setState(normalized);
+        } else {
+          setState({ success: false, error: json?.error || "Request failed", downloadUrl: null });
+        }
+      } catch {
+        setIsUploading(false);
+        setState({ success: false, error: "Network error.", downloadUrl: null });
+      }
+      return;
+    }
+
     const xhr = new XMLHttpRequest();
     xhr.open("POST", endpoint, true);
     xhr.responseType = "blob";
