@@ -1,7 +1,6 @@
 "use client";
 
 import { JobBasedToolLayout } from "@/components/job-based-tool-layout";
-import { ArrowRightLeft } from "lucide-react";
 import { useLanguage } from "@/components/language-context";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

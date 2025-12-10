@@ -2,7 +2,6 @@
 
 import { useState, useCallback, useRef } from 'react';
 import { uploadFile, createJob, getJobStatus, getErrorMessage } from '@/lib/api-client';
-import type { JobStatusResponse } from '@/lib/api-client';
 
 type JobState = {
   // Upload phase

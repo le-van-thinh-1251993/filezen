@@ -155,7 +155,7 @@ async function processJob(jobId: string, fileId: string, tool: string, params: R
 }
 
 async function processToolJob(context: JobContext): Promise<Buffer> {
-  const { tool, buffer, params } = context;
+  const { tool, buffer } = context;
 
   // TODO: Implement actual tool processing
   // This is a skeleton - you need to integrate with your existing tool processors

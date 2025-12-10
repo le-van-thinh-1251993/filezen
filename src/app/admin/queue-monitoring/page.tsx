@@ -240,7 +240,7 @@ export default function QueueMonitoringPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {stats.toolStats.slice(0, 5).map((tool, idx) => {
+            {stats.toolStats.slice(0, 5).map((tool) => {
               const maxCount = stats.toolStats[0]?.count || 1;
               const percentage = (tool.count / maxCount) * 100;
               return (

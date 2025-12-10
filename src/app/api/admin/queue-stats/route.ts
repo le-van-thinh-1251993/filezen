@@ -6,7 +6,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { withLogging, createErrorResponse, getRequestContext } from '@/lib/middleware';
+import { withLogging, createErrorResponse } from '@/lib/middleware';
 import { requireRole } from '@/lib/role-guard';
 import { getQueueLength } from '@/lib/queue';
 import { prisma } from '@/lib/prisma';
@@ -39,7 +39,6 @@ export async function GET(req: NextRequest) {
         failedJobs,
         jobsLastHour,
         jobsLastDay,
-        avgProcessingTime,
       ] = await Promise.all([
         // Total jobs
         prisma.job.count(),

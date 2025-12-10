@@ -1,7 +1,6 @@
 "use client";
 
 import { JobBasedToolLayout } from "@/components/job-based-tool-layout";
-import { ArrowsUpFromLine } from "lucide-react";
 import { useLanguage } from "@/components/language-context";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";

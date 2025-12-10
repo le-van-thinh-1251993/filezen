@@ -6,7 +6,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 type JobStatus = 'idle' | 'queued' | 'processing' | 'success' | 'failed';
 

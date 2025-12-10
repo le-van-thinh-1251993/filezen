@@ -1,7 +1,6 @@
 "use client";
 
 import { JobBasedToolLayout } from "@/components/job-based-tool-layout";
-import { Combine } from "lucide-react";
 import { useLanguage } from "@/components/language-context";
 
 export default function MergePdfPageJob() {

@@ -7,7 +7,7 @@ import { enqueueJob } from "@/lib/queue";
 import { logAudit } from "@/lib/audit";
 import { withLogging, createErrorResponse } from "@/lib/middleware";
 import { createJobSchema } from "@/lib/validation";
-import { logJob, logRateLimit, createLogger } from "@/lib/logger";
+import { logJob, logRateLimit } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   return withLogging<any>(req, async (req, { requestId, logger }) => {
