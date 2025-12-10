@@ -6,6 +6,8 @@ import {
   RotateCcw,
   LucideIcon,
   Scaling,
+  FileText,
+  Copy,
 } from "lucide-react";
 
 export interface Tool {
@@ -94,6 +96,28 @@ export const toolCategories: ToolCategory[] = [
         description: "Easily resize your images to any dimension.",
         href: "/tools/image/resize-image",
         icon: Scaling,
+      },
+    ],
+  },
+  {
+    id: "word-tools",
+    name: "Word Tools",
+    description: "Tools for processing Microsoft Word documents.",
+    icon: FileText,
+    color: "hsl(var(--green-600))",
+    tools: [
+      {
+        name: "Document to Text",
+        description: "Extract text from Word, PDF, Excel, and Text files.",
+        href: "/tools/words/convert-word",
+        icon: FileText,
+      },
+      {
+        name: "Text Duplicate Finder",
+        description: "Find duplicate text lines in Word documents.",
+        href: "/tools/words/text-duplicate",
+        icon: Copy,
+        badge: "New",
       },
     ],
   },

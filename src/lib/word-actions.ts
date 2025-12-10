@@ -1,10 +1,12 @@
 "use server";
 
-import { type ActionResult } from "@/lib/types"; // Sửa đường dẫn import
+import { type ActionResult } from "@/lib/types";
 import { promises as fs } from "fs";
 import path from "path";
 import mammoth from "mammoth";
 import { v4 as uuidv4 } from "uuid";
+import * as XLSX from "xlsx";
+import PDFParser from "pdf2json";
 
 const TEMP_DIR = path.join(process.cwd(), "temp");
 
@@ -29,17 +31,73 @@ export async function convertFromWord(
   if (!(fileValue instanceof File)) {
     return {
       success: false,
-      error: "Please upload a Word file.",
+      error: "Please upload a document file.",
       downloadUrl: null,
       newFileName: null,
     };
   }
 
   const file = fileValue;
+  const fileType = file.type;
 
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
-    const result = await mammoth.extractRawText({ buffer: buffer });
+    let extractedText = "";
+
+    // Handle Word files
+    if (fileType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+      const result = await mammoth.extractRawText({ buffer });
+      extractedText = result.value;
+    }
+    // Handle PDF files
+    else if (fileType === "application/pdf") {
+      extractedText = await new Promise((resolve, reject) => {
+        const pdfParser = new PDFParser();
+        
+        pdfParser.on("pdfParser_dataError", (errData: any) => {
+          reject(new Error(errData.parserError));
+        });
+        
+        pdfParser.on("pdfParser_dataReady", () => {
+          try {
+            const textContent = pdfParser.getRawTextContent();
+            resolve(textContent || "No text found in PDF");
+          } catch (err) {
+            reject(err);
+          }
+        });
+        
+        pdfParser.parseBuffer(buffer);
+      });
+    }
+    // Handle Excel files
+    else if (
+      fileType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+      fileType === "application/vnd.ms-excel"
+    ) {
+      const workbook = XLSX.read(buffer, { type: "buffer" });
+      const sheets: string[] = [];
+      
+      workbook.SheetNames.forEach((sheetName) => {
+        const worksheet = workbook.Sheets[sheetName];
+        const sheetText = XLSX.utils.sheet_to_txt(worksheet);
+        sheets.push(`Sheet: ${sheetName}\n${sheetText}`);
+      });
+      
+      extractedText = sheets.join("\n\n" + "=".repeat(50) + "\n\n");
+    }
+    // Handle text files
+    else if (fileType === "text/plain") {
+      extractedText = buffer.toString("utf-8");
+    }
+    else {
+      return {
+        success: false,
+        error: "Unsupported file type. Please upload Word (.docx), PDF, Excel (.xlsx, .xls), or Text (.txt) files.",
+        downloadUrl: null,
+        newFileName: null,
+      };
+    }
 
     await ensureTempDir();
 
@@ -47,22 +105,22 @@ export async function convertFromWord(
     const newFileName = `${uuidv4()}-${originalFileName}.txt`;
     const outputPath = path.join(TEMP_DIR, newFileName);
 
-    await fs.writeFile(outputPath, result.value);
+    await fs.writeFile(outputPath, extractedText);
     return {
       success: true,
       downloadUrl: createDownloadUrl(outputPath),
       newFileName: newFileName,
-      text: result.value, // Add extracted text for preview
+      text: extractedText,
     };
   } catch (e) {
     const errorMessage =
       e instanceof Error
         ? e.message
         : "An unknown error occurred during conversion.";
-    console.error("Word conversion failed:", errorMessage);
+    console.error("Document conversion failed:", errorMessage);
     return {
       success: false,
-      error: "Word conversion failed.",
+      error: "Document conversion failed.",
       downloadUrl: null,
       newFileName: null,
     };

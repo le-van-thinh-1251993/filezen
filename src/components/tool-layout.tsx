@@ -26,6 +26,7 @@ interface ToolLayoutProps {
   submitButtonText?: string;
   passImageDimensions?: boolean;
   submitButtonIcon?: React.ElementType;
+  onSuccess?: (data: any) => void;
 }
 
 export function ToolLayout({
@@ -39,6 +40,7 @@ export function ToolLayout({
   submitButtonText = "Process File",
   passImageDimensions = false,
   submitButtonIcon,
+  onSuccess,
 }: ToolLayoutProps) {
   const [files, setFiles] = useState<FileWithId[]>([]);
   const [state, setState] = useState<ActionState>({ success: false, error: null, downloadUrl: null });
@@ -138,6 +140,9 @@ export function ToolLayout({
             normalized.downloadUrl = normalized.fallbackUrl;
           }
           setState(normalized);
+          if (onSuccess) {
+            onSuccess(json);
+          }
         } else {
           setState({ success: false, error: json?.error || "Request failed", downloadUrl: null });
         }
@@ -173,6 +178,9 @@ export function ToolLayout({
            try {
              const jsonResult = JSON.parse(reader.result as string);
              setState(jsonResult);
+             if (onSuccess) {
+               onSuccess(jsonResult);
+             }
            } catch {
              setState({ success: false, error: "Server error parsing.", downloadUrl: null });
            }

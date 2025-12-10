@@ -86,6 +86,8 @@
   "tools.word.extract.description": "Extract text from DOCX files.",
   "tools.word.convert.title": "Convert from Word",
   "tools.word.convert.description": "Convert Word documents to other formats.",
+  "tools.word.duplicate.title": "Text Duplicate Finder",
+  "tools.word.duplicate.description": "Find duplicate text lines in Word documents.",
   "tools.excel.csv.title": "Excel to CSV",
   "tools.excel.csv.description": "Convert Excel files to CSV format.",
   "tools.excel.convert.title": "Convert from Excel",

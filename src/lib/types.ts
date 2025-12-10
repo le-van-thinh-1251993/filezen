@@ -6,6 +6,7 @@ export type ActionResult = {
   error?: string | null;
   downloadUrl?: string | null;
   newFileName?: string | null;
+  text?: string; // For Word to Text preview
 };
 
 export type ToolCategoryName = "PDF" | "Image" | "Text" | "Templates";

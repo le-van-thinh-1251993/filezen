@@ -86,6 +86,8 @@
   "tools.word.extract.description": "Trích xuất văn bản từ tệp DOCX.",
   "tools.word.convert.title": "Chuyển đổi Word",
   "tools.word.convert.description": "Chuyển đổi tài liệu Word sang định dạng khác.",
+  "tools.word.duplicate.title": "Tìm Văn Bản Trùng Lặp",
+  "tools.word.duplicate.description": "Tìm các dòng văn bản trùng lặp trong tài liệu Word.",
   "tools.excel.csv.title": "Excel sang CSV",
   "tools.excel.csv.description": "Chuyển đổi tệp Excel sang định dạng CSV.",
   "tools.excel.convert.title": "Chuyển đổi Excel",

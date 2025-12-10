@@ -6,7 +6,8 @@ import { UploadCloud, File as FileIcon, X, PlusCircle, GripVertical } from "luci
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useLanguage } from "@/components/language-context"; 
+import { useLanguage } from "@/components/language-context";
+import mammoth from "mammoth"; 
 
 import {
   DndContext,
@@ -178,11 +179,64 @@ export function FileUploader({
           </SortableContext>
         </DndContext>
       )}
-      {files.length > 0 && multiple && (
+      {files.length > 0 && (
         <Button type="button" variant="outline" className="w-full" onClick={open}>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add More Files
+          <PlusCircle className="mr-2 h-4 w-4" />
+          {multiple ? "Add More Files" : "Change File"}
         </Button>
       )}
+    </div>
+  );
+}
+
+function WordPreview({ file }: { file: File }) {
+  const [text, setText] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const extractText = async () => {
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        setText(result.value);
+      } catch (err) {
+        console.error("Failed to extract Word text:", err);
+        setText("Failed to preview Word document");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    extractText();
+  }, [file]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="flex flex-col items-center gap-3">
+          <FileIcon className="h-12 w-12 text-blue-500 animate-pulse" />
+          <p className="text-sm text-muted-foreground">Loading preview...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full overflow-auto bg-white dark:bg-slate-900 p-6">
+      <div className="mb-4 flex items-center gap-2 pb-3 border-b">
+        <FileIcon className="h-5 w-5 text-blue-500" />
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-sm truncate">{file.name}</p>
+          <p className="text-xs text-muted-foreground">
+            {(file.size / 1024).toFixed(2)} KB
+          </p>
+        </div>
+      </div>
+      <div className="prose prose-sm dark:prose-invert max-w-none">
+        <pre className="whitespace-pre-wrap text-xs leading-relaxed font-sans">
+          {text || "No text content found"}
+        </pre>
+      </div>
     </div>
   );
 }
@@ -250,6 +304,19 @@ function SortableFileItem({ fileWithId, previewUrl, onRemove, onImageLoad, isSel
           <object data={previewUrl} type="application/pdf" width="100%" height="100%">
             <p className="p-4 text-sm text-muted-foreground">Your browser does not support PDF previews.</p>
           </object>
+        ) : file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ? (
+          <WordPreview file={file} />
+        ) : file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || file.type === "application/vnd.ms-excel" ? (
+          <div className="flex flex-col items-center justify-center h-full gap-4 p-6">
+            <FileIcon className="h-16 w-16 text-green-500" />
+            <div className="text-center space-y-2">
+              <p className="font-medium text-sm">{file.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {(file.size / 1024).toFixed(2)} KB
+              </p>
+              <p className="text-xs text-muted-foreground">Microsoft Excel Spreadsheet</p>
+            </div>
+          </div>
         ) : (
           <div className="flex items-center justify-center h-full text-muted-foreground">No preview available</div>
         )}

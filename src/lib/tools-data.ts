@@ -1,4 +1,4 @@
-import { ArrowRightLeft } from "lucide-react";
+import { ArrowRightLeft, Copy } from "lucide-react";
 import type { ToolCategory } from "./types";
 
 export * from "./types"; 
@@ -127,6 +127,16 @@ export const toolCategories: ToolCategory[] = [
         isPremium: false,
         description: "Convert Word documents to other formats.",
         descriptionKey: "tools.word.convert.description",
+      },
+      {
+        name: "Text Duplicate Finder",
+        nameKey: "tools.word.duplicate.title",
+        href: "/tools/words/text-duplicate",
+        icon: Copy,
+        isPremium: false,
+        description: "Find duplicate text lines in Word documents.",
+        descriptionKey: "tools.word.duplicate.description",
+        isNew: true,
       },
     ],
   },

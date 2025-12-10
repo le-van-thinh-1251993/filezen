@@ -16,11 +16,15 @@ export default function WordToTextPage() {
 
   return (
     <ToolLayout
-      title="Word to Text"
-      description="Extract text content from your Microsoft Word documents (.docx)."
+      title="Document to Text"
+      description="Extract text content from Word (.docx), PDF, Excel (.xlsx, .xls), and Text (.txt) files."
       actionEndpoint="/api/word/convert"
       accept={{
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+        "application/pdf": [".pdf"],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+        "application/vnd.ms-excel": [".xls"],
+        "text/plain": [".txt"]
       }}
       multiple={false}
       submitButtonText="Extract Text"
