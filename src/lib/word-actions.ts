@@ -52,6 +52,7 @@ export async function convertFromWord(
       success: true,
       downloadUrl: createDownloadUrl(outputPath),
       newFileName: newFileName,
+      text: result.value, // Add extracted text for preview
     };
   } catch (e) {
     const errorMessage =
