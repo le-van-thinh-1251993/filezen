@@ -48,6 +48,8 @@ export function ToolLayout({
   const [imageDimensions, setImageDimensions] = useState<{ width: number; height: number } | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<Set<FileWithId>>(new Set());
 
+  const usePresigned = process.env.NEXT_PUBLIC_USE_PRESIGNED === "true";
+
   useEffect(() => {
     if (state.success === false && state.error) {
       toast.error("Error", { description: state.error });
@@ -76,11 +78,45 @@ export function ToolLayout({
     formData.delete("file");
     formData.delete("files");
 
+    if (usePresigned && filesToProcess.length > 0) {
+      // Upload to S3 via presigned URL, but still attach original files for backward compatibility.
+      const uploadedIds: string[] = [];
+      for (let i = 0; i < filesToProcess.length; i++) {
+        const file = filesToProcess[i];
+        try {
+          const presignRes = await fetch("/api/uploads", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ mime: file.type, size: file.size }),
+          });
+          const presignJson = await presignRes.json();
+          if (!presignRes.ok || !presignJson?.data?.uploadUrl) {
+            throw new Error(presignJson?.error?.message || "Presign failed");
+          }
+
+          const { uploadUrl, fileId } = presignJson.data as { uploadUrl: string; fileId: string };
+          const putRes = await fetch(uploadUrl, {
+            method: "PUT",
+            body: file,
+            headers: file.type ? { "Content-Type": file.type } : undefined,
+          });
+          if (!putRes.ok) throw new Error("Upload to storage failed");
+          uploadedIds.push(fileId);
+          setUploadProgress(Math.round(((i + 1) / filesToProcess.length) * 100));
+        } catch (err: any) {
+          setIsUploading(false);
+          setState({ success: false, error: err?.message || "Upload failed", downloadUrl: null });
+          return;
+        }
+      }
+      formData.append("file_ids", JSON.stringify(uploadedIds));
+    }
+
+    // Always attach original files to keep compatibility with current processing endpoints.
     if (multiple) {
       filesToProcess.forEach((file) => formData.append("files", file));
     } else if (filesToProcess[0]) {
       formData.append("file", filesToProcess[0]);
-      // Duplicate under `files` for endpoints that look for either key.
       formData.append("files", filesToProcess[0]);
     }
 
