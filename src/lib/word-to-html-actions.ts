@@ -9,7 +9,7 @@ import mammoth from "mammoth";
 export async function wordToHtmlAction(
   prevState: any,
   formData: FormData
-): Promise<ActionState & { text?: string }> {
+): Promise<ActionState> {
   try {
     const file = formData.get("files") as File | null;
     
@@ -84,7 +84,7 @@ ${result.value}
 
     return {
       success: true,
-      text: fullHtml,
+      result: fullHtml,
     };
   } catch (error) {
     console.error("Word to HTML conversion error:", error);

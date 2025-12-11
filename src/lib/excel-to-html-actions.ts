@@ -37,10 +37,15 @@ export async function excelToHtmlAction(
     const worksheet = workbook.Sheets[sheetName];
 
     // Convert to HTML
-    const html = XLSX.utils.sheet_to_html(worksheet, { 
+    let html = XLSX.utils.sheet_to_html(worksheet, { 
       header: "",
       footer: "",
     });
+
+    // Ensure proper table structure
+    if (!html.includes('<table')) {
+      html = `<table>${html}</table>`;
+    }
 
     // Add styling if requested
     let styledHtml = html;
@@ -101,15 +106,9 @@ export async function excelToHtmlAction(
 </html>`;
     }
 
-    // Create data URI for download
-    const base64 = Buffer.from(styledHtml).toString("base64");
-    const dataUri = `data:text/html;base64,${base64}`;
-
     return {
       success: true,
-      downloadUrl: dataUri,
-      fileName: `${file.name.replace(/\.(xlsx?|xls)$/i, "")}_${sheetName}.html`,
-      result: styledHtml, // Also return HTML for preview
+      result: styledHtml,
     };
   } catch (error) {
     console.error("Excel to HTML conversion error:", error);

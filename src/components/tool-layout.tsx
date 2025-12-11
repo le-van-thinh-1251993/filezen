@@ -290,7 +290,7 @@ export function ToolLayout({
             )}
           </form>
 
-          {state.success && state.downloadUrl && (
+          {state.success && state.downloadUrl && !(state as any).result?.includes?.('<html') && (
             <div className="mt-8 p-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-center animate-in fade-in zoom-in duration-300">
               <h3 className="text-xl font-bold text-green-800 dark:text-green-400 mb-2">Success!</h3>
               <p className="text-green-700 dark:text-green-300 mb-6">Your document has been processed successfully.</p>

@@ -1,2 +1,2 @@
-1. Excel to HTML: Sửa  output đúng định dạng HTML
-2. text duplicate finder: Tìm chính xác từ trùng lặp
+1. Excel to HTML: ✅ Đã sửa - cập nhật hiển thị HTML với WordPreview component và thêm nút copy
+2. text duplicate finder: ✅ Đã sửa - cải thiện logic tìm trùng lặp để chính xác hơn, giữ nguyên special characters

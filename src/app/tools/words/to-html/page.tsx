@@ -3,14 +3,26 @@
 import { ToolLayout } from "@/components/tool-layout";
 import { useState } from "react";
 import WordPreview from "@/features/word/components/WordPreview";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Copy } from "lucide-react";
+import { toast } from "sonner";
 
 export default function WordToHtmlPage() {
   const [htmlContent, setHtmlContent] = useState<string>("");
 
   const handleSuccess = (result: any) => {
-    if (result.text) {
-      setHtmlContent(result.text);
+    if (result.result) {
+      setHtmlContent(result.result);
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(htmlContent);
+      toast.success("HTML copied to clipboard!");
+    } catch {
+      toast.error("Failed to copy HTML");
     }
   };
 
@@ -30,7 +42,16 @@ export default function WordToHtmlPage() {
       
       {htmlContent && (
         <Card>
-          <CardContent className="pt-6">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>HTML Output</CardTitle>
+              <Button onClick={handleCopy} variant="outline" size="sm">
+                <Copy className="w-4 h-4 mr-2" />
+                Copy HTML
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
             <WordPreview text={htmlContent} />
           </CardContent>
         </Card>

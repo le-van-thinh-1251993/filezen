@@ -112,10 +112,9 @@ export async function findDuplicates(
     lines.forEach((line, index) => {
       const lineNumber = index + 1;
       
-      // Normalize: remove leading numbers, special chars, lowercase for comparison
+      // Normalize: remove leading numbers, lowercase for comparison, but keep special chars for accuracy
       const normalizedKey = line
         .replace(/^\d+\.\s*/, '') // Remove leading numbers like "1. "
-        .replace(/[^\w\s]/g, '') // Remove special characters
         .toLowerCase()
         .trim();
       

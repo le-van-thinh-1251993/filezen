@@ -63,14 +63,10 @@ export async function POST(req: NextRequest) {
 </body>
 </html>`;
 
-    const fileName = file.name.replace(/\.(xlsx?|xls)$/i, ".html");
-
-    // Return HTML as file
-    return new NextResponse(fullHtml, {
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${fileName}"`,
-      },
+    // Return HTML content as JSON instead of file download
+    return NextResponse.json({
+      success: true,
+      result: fullHtml,
     });
 
   } catch (error) {
