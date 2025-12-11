@@ -4,19 +4,35 @@ import { ActionState } from "@/types/actions";
 import { z } from "zod";
 import { PDFDocument } from "pdf-lib";
 
-export async function beautifyJson(prevState: any, formData: FormData): Promise<ActionState> {
+export async function beautifyJson(prevState: any, formData: FormData): Promise<ActionState & { text?: string }> {
   try {
     const text = formData.get("text") as string;
     if (!text) return { success: false, error: "No text provided." };
-    const pretty = JSON.stringify(JSON.parse(text), null, 2);
-    const downloadUrl = `data:application/json;base64,${Buffer.from(pretty, "utf-8").toString("base64")}`;
-    return { success: true, result: pretty, downloadUrl, fileName: "beautified.json" };
-  } catch {
-    return { success: false, error: "Invalid JSON." };
+    
+    // Parse JSON to validate syntax
+    const parsed = JSON.parse(text);
+    const pretty = JSON.stringify(parsed, null, 2);
+    return { success: true, text: pretty };
+  } catch (error) {
+    // Extract detailed error message
+    const errorMsg = error instanceof Error ? error.message : "Invalid JSON.";
+    
+    // Common JSON errors with helpful hints
+    let hint = "";
+    if (errorMsg.includes("Unexpected token")) {
+      hint = "\n\nCommon issues:\n- Missing quotes around keys (use \"key\" not key)\n- Missing commas between items\n- Trailing commas before closing brackets";
+    } else if (errorMsg.includes("position")) {
+      const match = errorMsg.match(/position (\d+)/);
+      if (match) {
+        hint = `\n\nError near character position ${match[1]}`;
+      }
+    }
+    
+    return { success: false, error: `Invalid JSON: ${errorMsg}${hint}` };
   }
 }
 
-export async function handleBase64(prevState: any, formData: FormData): Promise<ActionState> {
+export async function handleBase64(prevState: any, formData: FormData): Promise<ActionState & { text?: string }> {
   try {
     const text = formData.get("text") as string;
     const action = formData.get("action") as "encode" | "decode";
@@ -25,12 +41,7 @@ export async function handleBase64(prevState: any, formData: FormData): Promise<
       ? Buffer.from(text).toString("base64")
       : Buffer.from(text, "base64").toString("utf-8");
 
-    const isEncode = action === "encode";
-    const mime = isEncode ? "text/plain" : "text/plain";
-    const fileName = isEncode ? "encoded.txt" : "decoded.txt";
-    const downloadUrl = `data:${mime};base64,${Buffer.from(result, "utf-8").toString("base64")}`;
-
-    return { success: true, result, downloadUrl, fileName };
+    return { success: true, text: result };
   } catch {
     return { success: false, error: "Failed to process base64." };
   }

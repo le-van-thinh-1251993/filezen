@@ -1,13 +1,27 @@
 "use client";
+import { useState } from "react";
 import { ToolLayout } from "@/components/tool-layout";
 import { ArrowRightLeft } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent } from "@/components/ui/card";
-import TextPreview from "@/features/text/components/TextPreview";
+import WordPreview from "@/features/word/components/WordPreview";
 
 export default function Base64Page() {
+  const [resultText, setResultText] = useState<string | undefined>(undefined);
+
+  const handleSuccess = (result: any) => {
+    console.log("handleSuccess called with:", result);
+    if (result.text) {
+      setResultText(result.text);
+    } else if (result.error) {
+      setResultText(`Error: ${result.error}\n\nPlease check your input format.`);
+    } else {
+      console.log("No text field in result!");
+    }
+  };
+
   return (
     <ToolLayout
       title="Base64 Encode/Decode"
@@ -17,6 +31,7 @@ export default function Base64Page() {
       multiple={false}
       submitButtonText="Process Text"
       submitButtonIcon={ArrowRightLeft}
+      onSuccess={handleSuccess}
     >
       {/* This file was already fixed in a previous step, but I'm including it for completeness as requested. */}
       {/* No changes needed here as it already uses the Card component. */}
@@ -46,10 +61,11 @@ export default function Base64Page() {
               className="min-h-[150px] font-mono text-sm"
               required
             />
-            <TextPreview content={undefined} />
           </div>
         </CardContent>
       </Card>
+
+      <WordPreview text={resultText} />
     </ToolLayout>
   );
 }

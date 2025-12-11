@@ -1,12 +1,26 @@
 "use client";
+import { useState } from "react";
 import { ToolLayout } from "@/components/tool-layout";
 import { Braces } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import TextPreview from "@/features/text/components/TextPreview";
+import WordPreview from "@/features/word/components/WordPreview";
 
 export default function JsonBeautifyPage() {
+  const [resultText, setResultText] = useState<string | undefined>(undefined);
+
+  const handleSuccess = (result: any) => {
+    console.log("handleSuccess called with:", result);
+    if (result.text) {
+      setResultText(result.text);
+    } else if (result.error) {
+      setResultText(`Error: ${result.error}\n\nPlease check your JSON syntax. Keys must be in double quotes.`);
+    } else {
+      console.log("No text field in result!");
+    }
+  };
+
   return (
     <ToolLayout
       title="JSON Beautify"
@@ -16,9 +30,8 @@ export default function JsonBeautifyPage() {
       multiple={false}
       submitButtonText="Beautify JSON"
       submitButtonIcon={Braces}
+      onSuccess={handleSuccess}
     >
-      {/* This file was already fixed in a previous step, but I'm including it for completeness as requested. */}
-      {/* No changes needed here as it already uses the Card component. */}
       <Card>
         <CardContent className="p-6">
           <div className="space-y-2">
@@ -29,10 +42,11 @@ export default function JsonBeautifyPage() {
               className="min-h-[200px] font-mono text-sm"
               required
             />
-            <TextPreview content={undefined} />
           </div>
         </CardContent>
       </Card>
+
+      <WordPreview text={resultText} />
     </ToolLayout>
   );
 }
