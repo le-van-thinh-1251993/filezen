@@ -15,18 +15,25 @@ export default function TextDuplicatePage() {
   const [duplicates, setDuplicates] = useState<DuplicateInfo[] | undefined>(undefined);
 
   const handleSuccess = (result: any) => {
+    console.log("Duplicate result:", result);
     if (result.duplicates) {
       setDuplicates(result.duplicates);
+    } else {
+      setDuplicates([]);
     }
   };
 
   return (
     <ToolLayout
       title="Text Duplicate Finder"
-      description="Find duplicate text lines in Word documents (.docx)."
+      description="Find duplicate text lines in documents (.txt, .docx, .xlsx, .pdf)."
       actionEndpoint="/api/word/duplicates"
       accept={{
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
+        "text/plain": [".txt"],
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+        "application/vnd.ms-excel": [".xls"],
+        "application/pdf": [".pdf"],
       }}
       multiple={false}
       submitButtonText="Find Duplicates"

@@ -43,44 +43,105 @@ export async function findDuplicates(
 
   const file = fileValue;
   const fileType = file.type;
-
-  if (fileType !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
-    return {
-      success: false,
-      error: "Only Word (.docx) files are supported.",
-      downloadUrl: null,
-      newFileName: null,
-    };
-  }
+  const fileName = file.name.toLowerCase();
 
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
-    const result = await mammoth.extractRawText({ buffer });
-    const fullText = result.value;
+    let fullText = "";
+
+    // Extract text based on file type
+    if (fileName.endsWith(".txt")) {
+      fullText = new TextDecoder().decode(buffer);
+    } else if (fileName.endsWith(".docx")) {
+      const result = await mammoth.extractRawText({ buffer });
+      fullText = result.value;
+    } else if (fileName.endsWith(".xlsx") || fileName.endsWith(".xls")) {
+      const XLSX = await import("xlsx");
+      const workbook = XLSX.read(buffer, { type: "buffer" });
+      const sheets = workbook.SheetNames.map(name => {
+        const sheet = workbook.Sheets[name];
+        const data = XLSX.utils.sheet_to_json(sheet, { header: 1 }) as any[][];
+        return data.map(row => row.join(" ")).join("\n");
+      });
+      fullText = sheets.join("\n\n");
+    } else if (fileName.endsWith(".pdf")) {
+      try {
+        const pdf2json = (await import("pdf2json")).default;
+        const pdfParser = new pdf2json();
+        
+        fullText = await new Promise((resolve, reject) => {
+          pdfParser.on("pdfParser_dataReady", (pdfData: any) => {
+            const text = pdfData.Pages?.map((page: any) => 
+              page.Texts?.map((t: any) => 
+                decodeURIComponent(t.R?.[0]?.T || "")
+              ).join(" ") || ""
+            ).join("\n") || "";
+            resolve(text);
+          });
+          
+          pdfParser.on("pdfParser_dataError", (err: any) => {
+            console.error("PDF parse error:", err);
+            reject(err);
+          });
+          
+          try {
+            pdfParser.parseBuffer(buffer);
+          } catch (parseErr) {
+            console.error("PDF parseBuffer error:", parseErr);
+            reject(parseErr);
+          }
+        });
+      } catch (pdfError) {
+        console.error("PDF processing error:", pdfError);
+        fullText = "[PDF text extraction failed - file may be scanned image or encrypted]";
+      }
+    } else {
+      return {
+        success: false,
+        error: "Unsupported file type. Please upload .txt, .docx, .xlsx, or .pdf file.",
+        downloadUrl: null,
+        newFileName: null,
+      };
+    }
 
     // Split into lines and process
     const lines = fullText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
     
-    // Find duplicates - group by exact text match
-    const lineMap = new Map<string, number[]>();
+    // Find duplicates - normalize text before comparing
+    const lineMap = new Map<string, Array<{ text: string; lineNumber: number }>>();
     
     lines.forEach((line, index) => {
       const lineNumber = index + 1;
-      if (lineMap.has(line)) {
-        lineMap.get(line)!.push(lineNumber);
+      
+      // Normalize: remove leading numbers, special chars, lowercase for comparison
+      const normalizedKey = line
+        .replace(/^\d+\.\s*/, '') // Remove leading numbers like "1. "
+        .replace(/[^\w\s]/g, '') // Remove special characters
+        .toLowerCase()
+        .trim();
+      
+      // Skip empty normalized lines
+      if (!normalizedKey) return;
+      
+      if (lineMap.has(normalizedKey)) {
+        lineMap.get(normalizedKey)!.push({ text: line, lineNumber });
       } else {
-        lineMap.set(line, [lineNumber]);
+        lineMap.set(normalizedKey, [{ text: line, lineNumber }]);
       }
     });
 
     // Filter only duplicates (appears more than once)
     const duplicates: DuplicateInfo[] = [];
-    lineMap.forEach((lineNumbers, text) => {
-      if (lineNumbers.length > 1) {
+    lineMap.forEach((entries) => {
+      if (entries.length > 1) {
+        // Use the first entry's text as the display text
+        const displayText = entries[0].text;
+        const lineNumbers = entries.map(e => e.lineNumber);
+        
         duplicates.push({
-          text,
+          text: displayText,
           lines: lineNumbers,
-          count: lineNumbers.length,
+          count: entries.length,
         });
       }
     });

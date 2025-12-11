@@ -63,6 +63,13 @@ export function ToolLayout({
 
   const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    console.log("Form submitted - files:", files.length, "accept:", Object.keys(accept).length);
+    
+    if (isUploading) {
+      console.log("Already uploading, ignoring submission");
+      return;
+    }
+    
     if (files.length === 0 && Object.keys(accept).length > 0) {
       toast.error("Please upload at least one file.");
       return;
@@ -73,6 +80,7 @@ export function ToolLayout({
     setState({ success: false, error: null, downloadUrl: null });
 
     const filesToProcess = selectedFiles.size > 0 ? Array.from(selectedFiles).map((f) => f.file) : files.map((f) => f.file);
+    console.log("Files to process:", filesToProcess.length, "Files:", filesToProcess.map(f => f.name));
     const formData = new FormData(formRef.current!);
 
     // Normalise file field names so single-file endpoints receive `file`
@@ -104,6 +112,7 @@ export function ToolLayout({
           });
           if (!putRes.ok) throw new Error("Upload to storage failed");
           uploadedIds.push(fileId);
+          formData.append(`file_name_${i}`, file.name);
           setUploadProgress(Math.round(((i + 1) / filesToProcess.length) * 100));
         } catch (err: any) {
           setIsUploading(false);
@@ -123,6 +132,7 @@ export function ToolLayout({
     }
 
     const endpoint = actionEndpoint || "/api/action-proxy";
+    console.log("Endpoint:", endpoint, "Multiple:", multiple);
 
     // If no files are involved, use fetch for simpler handling (cover-letter, text tools)
     if (!multiple && filesToProcess.length === 0 && Object.keys(accept).length === 0) {
@@ -156,6 +166,7 @@ export function ToolLayout({
     const xhr = new XMLHttpRequest();
     xhr.open("POST", endpoint, true);
     xhr.responseType = "blob";
+    console.log("XHR opened, endpoint:", endpoint);
 
     if (!actionEndpoint && action) {
       formData.append("__actionName", action.name);
@@ -168,6 +179,7 @@ export function ToolLayout({
     };
 
     xhr.onload = () => {
+      console.log("XHR onload, status:", xhr.status, "response type:", xhr.response?.type);
       setIsUploading(false);
       
       const blob = xhr.response;
@@ -177,11 +189,28 @@ export function ToolLayout({
         reader.onload = () => {
            try {
              const jsonResult = JSON.parse(reader.result as string);
-             setState(jsonResult);
-             if (onSuccess) {
-               onSuccess(jsonResult);
+             console.log("JSON result from server:", jsonResult);
+             
+             // Check if result has data URI (from new tools)
+             if (jsonResult.success && jsonResult.downloadUrl) {
+               setState(jsonResult);
+               if (onSuccess) {
+                 onSuccess(jsonResult);
+               }
+             } else if (jsonResult.success && jsonResult.files) {
+               // Handle multiple files (split operations)
+               setState(jsonResult);
+               if (onSuccess) {
+                 onSuccess(jsonResult);
+               }
+             } else {
+               setState(jsonResult);
+               if (onSuccess) {
+                 onSuccess(jsonResult);
+               }
              }
-           } catch {
+           } catch (err) {
+             console.error("Failed to parse JSON:", err);
              setState({ success: false, error: "Server error parsing.", downloadUrl: null });
            }
         };
@@ -205,11 +234,13 @@ export function ToolLayout({
       }
     };
 
-    xhr.onerror = () => {
+    xhr.onerror = (e) => {
+      console.error("XHR onerror:", e);
       setIsUploading(false);
       setState({ success: false, error: "Network error.", downloadUrl: null });
     };
 
+    console.log("Sending XHR with formData");
     xhr.send(formData);
   };
 

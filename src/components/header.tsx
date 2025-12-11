@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Code, Menu, Settings, Home, ChevronDown, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 import { PdfIcon } from "./custom-icons";
 import { useLanguage } from "@/components/language-context";
 
-function MobileCategory({ category, IconToUse, t, setIsMenuOpen }: any) {
+function MobileCategory({ category, IconToUse, t, setIsMobileMenuOpen }: any) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -41,7 +41,7 @@ function MobileCategory({ category, IconToUse, t, setIsMenuOpen }: any) {
               key={tool.name}
               href={tool.href}
               onClick={() => {
-                setIsMenuOpen(false);
+                setIsMobileMenuOpen(false);
                 setOpen(false);
               }}
               className="flex flex-col gap-0 px-0 py-0.5 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors w-full"
@@ -69,8 +69,34 @@ function MobileCategory({ category, IconToUse, t, setIsMenuOpen }: any) {
 }
 
 export function Header() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isDesktopMenuOpen, setIsDesktopMenuOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [forceMobileMenu, setForceMobileMenu] = useState(false);
   const { t } = useLanguage();
+
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isMobileMenuOpen]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mediaQuery = window.matchMedia("(pointer: coarse)");
+    const update = () => setForceMobileMenu(mediaQuery.matches);
+    update();
+    mediaQuery.addEventListener("change", update);
+    return () => mediaQuery.removeEventListener("change", update);
+  }, []);
+
+  const desktopMenuVisibility = forceMobileMenu ? "hidden" : "hidden lg:block";
+  const mobileMenuVisibility = forceMobileMenu ? "block" : "block lg:hidden";
+  const mobileMenuHiddenOnDesktop = forceMobileMenu ? "" : "lg:hidden";
 
   return (
     <header className="sticky top-0 z-[100] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm transition-colors duration-300">
@@ -79,13 +105,13 @@ export function Header() {
         {/* --- 1. TRÁI: MENU 3 GẠCH (HOVER MENU) --- */}
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-4">
-            {/* Desktop HoverCard (visible on sm+) */}
-            <div className="hidden lg:block">
-              <HoverCard open={isMenuOpen} onOpenChange={setIsMenuOpen} openDelay={0} closeDelay={200}>
+            {/* Desktop HoverCard (visible on lg+ when not forced to mobile) */}
+            <div className={desktopMenuVisibility}>
+              <HoverCard open={isDesktopMenuOpen} onOpenChange={setIsDesktopMenuOpen} openDelay={0} closeDelay={200}>
                 <HoverCardTrigger asChild>
                   <button
                     className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none"
-                    onClick={() => setIsMenuOpen(!isMenuOpen)}
+                    onClick={() => setIsDesktopMenuOpen(!isDesktopMenuOpen)}
                   >
                     <Menu className="h-8 w-8" strokeWidth={2.5} />
                     <span className="sr-only">Open menu</span>
@@ -108,9 +134,9 @@ export function Header() {
                       return (
                         <HoverCard key={category.id} openDelay={0} closeDelay={100}>
                           <HoverCardTrigger asChild>
-                            <Link
-                              href="#"
-                              className="inline-flex items-center justify-start px-2 py-2 text-sm font-bold text-foreground hover:bg-accent rounded-lg cursor-pointer transition-all group relative"
+                            <button
+                              type="button"
+                              className="w-full text-left inline-flex items-center justify-start px-2 py-2 text-sm font-bold text-foreground hover:bg-accent rounded-lg cursor-pointer transition-all group relative"
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 {IconToUse && (
@@ -118,7 +144,7 @@ export function Header() {
                                 )}
                                 <span className="ml-2 text-sm text-foreground">{category.nameKey ? (t[category.nameKey] || category.name) : category.name}</span>
                               </div>
-                            </Link>
+                            </button>
                           </HoverCardTrigger>
 
                           <HoverCardContent
@@ -138,7 +164,7 @@ export function Header() {
                                 <Link
                                   key={tool.name}
                                   href={tool.href}
-                                  onClick={() => setIsMenuOpen(false)}
+                                  onClick={() => setIsDesktopMenuOpen(false)}
                                   className="group flex items-center justify-between gap-3 px-1 py-0.5 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors w-full"
                                 >
                                   <div className="flex items-center gap-3">
@@ -165,7 +191,7 @@ export function Header() {
                   </div>
 
                   <div className="border-t border-border p-2 bg-muted/20 rounded-b-xl">
-                    <Link href="/" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
+                    <Link href="/" onClick={() => setIsDesktopMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
                       <Home className="h-5 w-5 text-blue-600" />
                       {t['home'] || 'Home'}
                     </Link>
@@ -175,24 +201,30 @@ export function Header() {
             </div>
 
             {/* Mobile: button + conditional menu */}
-            <div className="block lg:hidden">
+            <div className={mobileMenuVisibility}>
               <button
                 className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none"
-                onClick={() => setIsMenuOpen((s) => !s)}
+                    onClick={() => setIsMobileMenuOpen((s) => !s)}
               >
                 <Menu className="h-8 w-8" strokeWidth={2.5} />
                 <span className="sr-only">Open menu</span>
               </button>
             </div>
 
-            {isMenuOpen && (
-              <div className="lg:hidden fixed inset-0 z-[80] bg-transparent">
-                <div className="fixed left-1/2 top-0 bottom-0 w-[80vw] max-w-[300px] sm:left-0 sm:w-[360px] bg-background border border-border sm:rounded-r-lg shadow-lg overflow-hidden m-0 flex flex-col transform -translate-x-1/2 sm:translate-x-0">
+            {isMobileMenuOpen && (
+              <div
+                className={`${mobileMenuHiddenOnDesktop} fixed inset-0 z-[200] bg-black/40 backdrop-blur-sm`}
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                <div
+                  className="absolute left-0 top-0 bottom-0 w-[86vw] max-w-[420px] bg-background border border-border sm:rounded-r-lg shadow-lg overflow-hidden m-0 flex flex-col"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <div className="flex items-center justify-between p-4 border-b border-border">
                     <div className="flex items-center gap-3">
                       <img src="/logo-new.svg" className="h-8 w-auto object-contain" alt="Site Logo" />
                     </div>
-                    <button onClick={() => setIsMenuOpen(false)} className="p-2 rounded-md hover:bg-accent">
+                    <button onClick={() => setIsMobileMenuOpen(false)} className="p-2 rounded-md hover:bg-accent">
                       <X className="h-5 w-5" />
                       <span className="sr-only">Close menu</span>
                     </button>
@@ -201,12 +233,12 @@ export function Header() {
                   <div className="overflow-auto p-4 flex-1">
                     {toolCategories.map((category) => (
                       <div key={category.id} className="mb-4">
-                        <MobileCategory category={category} IconToUse={category.name === 'PDF Tools' ? PdfIcon : category.icon} t={t} setIsMenuOpen={setIsMenuOpen} />
+                        <MobileCategory category={category} IconToUse={category.name === 'PDF Tools' ? PdfIcon : category.icon} t={t} setIsMobileMenuOpen={setIsMobileMenuOpen} />
                       </div>
                     ))}
 
                     <div className="border-t border-border mt-2 pt-2">
-                      <Link href="/" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
+                      <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
                         <Home className="h-5 w-5 text-blue-600" />
                         {t['home'] || 'Home'}
                       </Link>

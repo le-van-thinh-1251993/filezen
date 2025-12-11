@@ -8,6 +8,8 @@ import {
   Scaling,
   FileText,
   Copy,
+  FileDown,
+  Images,
 } from "lucide-react";
 
 export interface Tool {
@@ -37,11 +39,22 @@ export const toolCategories: ToolCategory[] = [
     color: "hsl(var(--red-600))", // Example: Red for PDF
     tools: [
       {
+        name: "PDF to Word",
+        description: "Convert PDF files to editable Word documents (.docx).",
+        href: "/tools/pdf/to-word",
+        icon: FileDown,
+      },
+      {
+        name: "PDF to Image",
+        description: "Convert PDF pages to PNG or JPG images.",
+        href: "/tools/pdf/to-image",
+        icon: Images,
+      },
+      {
         name: "Compress PDF",
         description: "Reduce the file size of your PDF files.",
         href: "/tools/pdf/compress",
         icon: FileArchive,
-        isPremium: true,
       },
       {
         name: "Merge PDF",
@@ -54,7 +67,6 @@ export const toolCategories: ToolCategory[] = [
         description: "Extract pages from a PDF file.",
         href: "/tools/pdf/split",
         icon: Scissors,
-        badge: "New",
       },
       {
         name: "Rotate PDF",
@@ -82,14 +94,12 @@ export const toolCategories: ToolCategory[] = [
         description: "Convert various image formats to PNG.",
         href: "/tools/image/to-png",
         icon: FileImage,
-        isPremium: true,
       },
       {
         name: "Convert to WebP",
         description: "Convert images to the modern WebP format.",
         href: "/tools/image/to-webp",
         icon: FileImage,
-        badge: "New",
       },
       {
         name: "Resize Image",
@@ -117,7 +127,6 @@ export const toolCategories: ToolCategory[] = [
         description: "Find duplicate text lines in Word documents.",
         href: "/tools/words/text-duplicate",
         icon: Copy,
-        badge: "New",
       },
     ],
   },

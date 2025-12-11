@@ -45,7 +45,7 @@ export default async function RootLayout({
           {/* 2. Bọc toàn bộ nội dung (Header, Main, Footer) vào trong LanguageProvider */}
           <LanguageProvider initialLanguage={initialLanguage as Language}>
             <Header />
-            <main className="min-h-screen">{children}</main>
+            <main className="w-full min-h-screen">{children}</main>
             <Footer />
           </LanguageProvider>
           

@@ -136,6 +136,8 @@ export function validateMimeType(mime: string): boolean {
     'application/json',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+    'application/vnd.ms-excel', // .xls
+    'text/csv', // .csv
   ];
 
   return allowed.some((pattern) => {
