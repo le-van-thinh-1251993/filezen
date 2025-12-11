@@ -42,7 +42,6 @@ export async function findDuplicates(
   }
 
   const file = fileValue;
-  const fileType = file.type;
   const fileName = file.name.toLowerCase();
 
   try {

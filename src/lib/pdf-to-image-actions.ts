@@ -6,10 +6,7 @@ import path from "path";
 import { promises as fs } from "fs";
 import { v4 as uuidv4 } from "uuid";
 import JSZip from "jszip";
-import { exec } from "child_process";
-import { promisify } from "util";
-
-const execAsync = promisify(exec);
+// ...existing code...
 
 const TEMP_DIR = path.join(process.cwd(), "temp");
 

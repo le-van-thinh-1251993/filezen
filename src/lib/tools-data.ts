@@ -1,7 +1,7 @@
-import { ArrowRightLeft, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
 import type { ToolCategory } from "./types";
 
-export * from "./types"; 
+export * from "./types";
 
 // Import đủ bộ icon
 import { 

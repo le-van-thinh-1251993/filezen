@@ -97,7 +97,6 @@ export async function excelToPdfAction(
 
     // Limit rows to prevent huge PDFs (max 500 rows)
     const maxRows = Math.min(data.length, 500);
-    let rowsProcessed = 0;
     
     // Draw data rows
     for (let i = 0; i < maxRows; i++) {
@@ -134,7 +133,6 @@ export async function excelToPdfAction(
       }
       
       yPosition -= lineHeight;
-      rowsProcessed++;
     }
     
     // Add note if truncated

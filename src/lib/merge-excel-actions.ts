@@ -125,7 +125,7 @@ async function mergeExcelFromDatabase(fileIds: string[]): Promise<ActionState> {
       fileName: `merged_${Date.now()}.xlsx`,
       message: `Successfully merged ${fileIds.length} Excel files`,
     };
-  } catch (error) {
+  } catch {
     return {
       success: false,
       error: "Database merge failed. Use direct file upload instead.",

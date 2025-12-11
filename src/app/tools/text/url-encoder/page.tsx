@@ -32,7 +32,7 @@ export default function UrlEncoderPage() {
       setCopiedType(type);
       toast.success("Copied to clipboard!");
       setTimeout(() => setCopiedType(null), 2000);
-    } catch (error) {
+    } catch {
       toast.error("Failed to copy");
     }
   };
@@ -50,7 +50,7 @@ export default function UrlEncoderPage() {
           <ul className="text-sm text-blue-800 space-y-1">
             <li>• <strong>Encode (Mã hóa):</strong> Chuyển ký tự đặc biệt thành %XX để dùng trong URL</li>
             <li>• <strong>Decode (Giải mã):</strong> Chuyển %XX về ký tự gốc để đọc được</li>
-            <li>• <strong>Ví dụ:</strong> "Xin chào" → "Xin%20ch%C3%A0o" (encode) và ngược lại (decode)</li>
+            <li>• <strong>Ví dụ:</strong> &quot;Xin chào&quot; → &quot;Xin%20ch%C3%A0o&quot; (encode) và ngược lại (decode)</li>
           </ul>
         </div>
 

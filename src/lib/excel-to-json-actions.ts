@@ -25,7 +25,6 @@ export async function excelToJsonAction(
 
     let fileBuffer: ArrayBuffer;
     let fileName = "excel.xlsx";
-    let mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     if (fileIds.length > 0) {
       const { getFileFromStorage } = await import("@/lib/storage");
@@ -38,7 +37,6 @@ export async function excelToJsonAction(
       fileBuffer = uint8.buffer;
       const providedName = formData.get("file_name_0") as string | null;
       fileName = providedName || fileName;
-      mimeType = providedName?.toLowerCase().endsWith(".csv") ? "text/csv" : (fileRecord.mimeType || mimeType);
     } else {
       // Fallback to direct file upload
       const file = (formData.get("file") || formData.get("files")) as File | null;
@@ -52,7 +50,6 @@ export async function excelToJsonAction(
         };
       }
       fileName = file.name;
-      mimeType = file.type;
       fileBuffer = await file.arrayBuffer();
     }
 
