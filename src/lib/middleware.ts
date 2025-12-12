@@ -78,7 +78,7 @@ export function addSecurityHeaders<T>(res: NextResponse<T>): NextResponse<T> {
   // Content Security Policy (restrictive, adjust as needed)
   res.headers.set(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none';"
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; frame-ancestors 'none';"
   );
 
   // Permissions Policy (formerly Feature-Policy)

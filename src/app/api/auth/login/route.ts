@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
       const { email, password } = parsed.data;
       const ip = getClientIp(req);
       const limiterKey = `${ip || "unknown"}:${email}`;
-      const limit = consumeLoginAttempt(limiterKey);
+      const limit = await consumeLoginAttempt(limiterKey);
       
       if (!limit.allowed) {
         logger.warn('Login rate limit hit', { email, ip });

@@ -24,7 +24,11 @@ function MobileCategory({ category, IconToUse, t, setIsMobileMenuOpen }: any) {
     <div>
       <button
         type="button"
-        onClick={() => setOpen((s) => !s)}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen((s) => !s);
+        }}
         className="w-full flex items-center justify-between px-1 py-0 text-sm font-bold text-foreground hover:bg-accent rounded-lg transition-all"
       >
         <div className="flex items-center gap-3">
@@ -87,11 +91,20 @@ export function Header() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const mediaQuery = window.matchMedia("(pointer: coarse)");
-    const update = () => setForceMobileMenu(mediaQuery.matches);
+    const widthQuery = window.matchMedia("(max-width: 1023px)");
+    const touchQuery = window.matchMedia("(pointer: coarse)");
+    const update = () => {
+      const isMobileWidth = widthQuery.matches;
+      const isTouch = touchQuery.matches || navigator.maxTouchPoints > 0;
+      setForceMobileMenu(isMobileWidth || isTouch);
+    };
     update();
-    mediaQuery.addEventListener("change", update);
-    return () => mediaQuery.removeEventListener("change", update);
+    widthQuery.addEventListener("change", update);
+    touchQuery.addEventListener("change", update);
+    return () => {
+      widthQuery.removeEventListener("change", update);
+      touchQuery.removeEventListener("change", update);
+    };
   }, []);
 
   const desktopMenuVisibility = forceMobileMenu ? "hidden" : "hidden lg:block";
@@ -204,7 +217,11 @@ export function Header() {
             <div className={mobileMenuVisibility}>
               <button
                 className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none"
-                    onClick={() => setIsMobileMenuOpen((s) => !s)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsMobileMenuOpen((s) => !s);
+                }}
               >
                 <Menu className="h-8 w-8" strokeWidth={2.5} />
                 <span className="sr-only">Open menu</span>

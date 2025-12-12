@@ -12,6 +12,8 @@ import { getFileFromStorage, createPresignedUpload } from "../src/lib/storage";
 import { logAudit } from "../src/lib/audit";
 import { logJob, createLogger } from "../src/lib/logger";
 import { v4 as uuidv4 } from "uuid";
+import { PDFDocument, degrees } from "pdf-lib";
+import sharp from "sharp";
 
 const logger = createLogger({ service: 'worker' });
 
@@ -157,42 +159,118 @@ async function processJob(jobId: string, fileId: string, tool: string, params: R
 async function processToolJob(context: JobContext): Promise<Buffer> {
   const { tool, buffer } = context;
 
-  // TODO: Implement actual tool processing
-  // This is a skeleton - you need to integrate with your existing tool processors
-
   console.log(`[Worker] Processing tool: ${tool}`);
 
-  // Placeholder - return the same buffer for now
-  // In production, call your actual tool processors:
-  // - PDF: merge, split, compress, edit
-  // - Image: compress, resize, convert, edit
-  // - Excel/Word: convert
-  // - Text: base64, json-beautify
-
   switch (tool) {
-    case "pdf-merge":
-      // TODO: Implement PDF merge
-      return buffer;
-
-    case "pdf-split":
-      // TODO: Implement PDF split
-      return buffer;
-
     case "pdf-compress":
-      // TODO: Implement PDF compress
-      return buffer;
+      return compressPdf(buffer);
+    case "pdf-split":
+      return splitPdf(buffer, context.params);
+    case "pdf-edit":
+      return rotatePdf(buffer, context.params);
 
     case "image-compress":
-      // TODO: Implement image compress
-      return buffer;
-
+      return compressImage(buffer, context.params);
     case "image-resize":
-      // TODO: Implement image resize with params
-      return buffer;
+      return resizeImage(buffer, context.params);
+    case "image-convert":
+      return convertImage(buffer, context.params);
+    case "image-edit":
+      return editImage(buffer, context.params);
 
     default:
-      throw new Error(`Unknown tool: ${tool}`);
+      throw new Error(`Unknown or unsupported tool: ${tool}`);
   }
+}
+
+function parsePageRange(range: string, totalPages: number): number[] {
+  const indices = new Set<number>();
+  range
+    .split(",")
+    .map((part) => part.trim())
+    .forEach((part) => {
+      if (!part) return;
+      const [startStr, endStr] = part.split("-").map((p) => p.trim());
+      const start = Number(startStr);
+      const end = endStr ? Number(endStr) : start;
+      if (Number.isInteger(start) && Number.isInteger(end)) {
+        const from = Math.max(1, start);
+        const to = Math.min(totalPages, end);
+        for (let i = from; i <= to; i++) indices.add(i - 1);
+      }
+    });
+  return Array.from(indices).sort((a, b) => a - b);
+}
+
+async function compressPdf(input: Buffer): Promise<Buffer> {
+  const pdf = await PDFDocument.load(input);
+  const out = await pdf.save({ useObjectStreams: true });
+  return Buffer.from(out);
+}
+
+async function splitPdf(input: Buffer, params: Record<string, any>): Promise<Buffer> {
+  const range = typeof params?.pageRange === "string" ? params.pageRange : "";
+  const pdfDoc = await PDFDocument.load(input);
+  const indices = parsePageRange(range, pdfDoc.getPageCount());
+  if (!indices.length) {
+    throw new Error("Invalid or empty page range");
+  }
+  const newDoc = await PDFDocument.create();
+  const copied = await newDoc.copyPages(pdfDoc, indices);
+  copied.forEach((p) => newDoc.addPage(p));
+  return Buffer.from(await newDoc.save());
+}
+
+async function rotatePdf(input: Buffer, params: Record<string, any>): Promise<Buffer> {
+  const rotation = Number(params?.rotation || 0);
+  const pdfDoc = await PDFDocument.load(input);
+  pdfDoc.getPages().forEach((page) => {
+    page.setRotation(degrees(page.getRotation().angle + rotation));
+  });
+  return Buffer.from(await pdfDoc.save());
+}
+
+async function compressImage(input: Buffer, params: Record<string, any>): Promise<Buffer> {
+  const quality = Math.max(1, Math.min(100, Number(params?.quality || 80)));
+  return sharp(input).jpeg({ quality, mozjpeg: true }).toBuffer();
+}
+
+async function resizeImage(input: Buffer, params: Record<string, any>): Promise<Buffer> {
+  const width = Number(params?.width);
+  const height = Number(params?.height);
+  const maintainRatio = params?.maintainRatio !== false;
+  if (!Number.isFinite(width) || !Number.isFinite(height)) {
+    throw new Error("Invalid width/height");
+  }
+  return sharp(input)
+    .resize({
+      width,
+      height,
+      fit: maintainRatio ? "inside" : "fill",
+    })
+    .toBuffer();
+}
+
+async function convertImage(input: Buffer, params: Record<string, any>): Promise<Buffer> {
+  const format = (params?.format as string) || "png";
+  const pipeline = sharp(input);
+  if (format === "jpg" || format === "jpeg") return pipeline.jpeg().toBuffer();
+  if (format === "png") return pipeline.png().toBuffer();
+  if (format === "webp") return pipeline.webp().toBuffer();
+  throw new Error("Unsupported image format");
+}
+
+async function editImage(input: Buffer, params: Record<string, any>): Promise<Buffer> {
+  const rotate = Number(params?.rotate || 0);
+  const flip = Boolean(params?.flip);
+  const grayscale = Boolean(params?.grayscale);
+
+  let pipeline = sharp(input);
+  if (rotate) pipeline = pipeline.rotate(rotate);
+  if (flip) pipeline = pipeline.flop();
+  if (grayscale) pipeline = pipeline.grayscale();
+
+  return pipeline.toBuffer();
 }
 
 async function workerLoop() {

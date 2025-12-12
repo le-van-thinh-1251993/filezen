@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
 
     // Rate limit: 60 jobs per minute per user/IP
     const limiterKey = `job:${userId || getClientIp(req) || "unknown"}`;
-    const limit = consumeJobAttempt(limiterKey);
+    const limit = await consumeJobAttempt(limiterKey);
     if (!limit.allowed) {
       logRateLimit({ identifier: limiterKey, limit: '60/min', userId: userId || undefined, ip: getClientIp(req) });
       return NextResponse.json(
@@ -43,6 +43,16 @@ export async function POST(req: NextRequest) {
     if (!file) {
       logger.warn('File not found for job creation', { fileId, tool });
       return createErrorResponse("JOB_001", "File not found", 404, requestId);
+    }
+
+    // Enforce ownership: chỉ chủ sở hữu (hoặc file anon) mới được tạo job
+    if (file.userId && file.userId !== userId) {
+      logger.warn('Job creation forbidden for foreign file', { fileId, tool, userId, ownerId: file.userId });
+      return createErrorResponse("JOB_004", "Forbidden", 403, requestId);
+    }
+    if (!userId && file.userId) {
+      logger.warn('Anonymous job creation forbidden for owned file', { fileId, tool });
+      return createErrorResponse("JOB_004", "Forbidden", 403, requestId);
     }
 
     // Create job record

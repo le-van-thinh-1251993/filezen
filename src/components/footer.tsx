@@ -12,30 +12,24 @@ export function Footer() {
   const downloadBadges = [
     {
       id: 1,
-      badgeUrl: "https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg",
+      badgeUrl: "/badges/google-play.svg",
       alt: "Get it on Google Play",
       downloadUrl: "https://play.google.com/store/apps/details?id=com.multitool.app",
       external: true,
-      height: '52px',
-      width: '92px'
     },
     {
       id: 2,
-      badgeUrl: "https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg",
+      badgeUrl: "/badges/app-store.svg",
       alt: "Download on the App Store",
       downloadUrl: "https://apps.apple.com/app/multitool/id1234567890",
       external: true,
-      height: '52px',
-      width: '92px'
     },
     {
       id: 3,
-      badgeUrl: "https://upload.wikimedia.org/wikipedia/commons/f/f7/Get_it_from_Microsoft_Badge.svg",
+      badgeUrl: "/badges/microsoft.svg",
       alt: "Get it from Microsoft Store",
       downloadUrl: "https://www.microsoft.com/en-us/p/multitool/9nblggh4nns1",
       external: true,
-      height: '48px',
-      width: '92px'
     },
   ];
 
@@ -107,17 +101,60 @@ export function Footer() {
           {/* App Downloads - HIỂN THỊ BADGE TO, VỪA KHÍT */}
           <div className="lg:col-span-1">
             <h3 className="text-lg font-semibold text-white mb-4">Downloads</h3>
-            <div className="space-y-3">
+            <div className="flex flex-col items-start gap-3">
               {downloadBadges.map((badge) => (
-                <img 
+                <div
                   key={badge.id}
-                  src={badge.badgeUrl}
-                  alt={badge.alt}
-                  className="w-full cursor-pointer hover:opacity-90 transition-opacity duration-200"
-                  style={{ height: badge.height, width: badge.width, objectFit: 'contain' }}
-                  onClick={() => window.open(badge.downloadUrl, '_blank', 'noopener,noreferrer')}
-                  loading="lazy"
-                />
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => {
+                    // #region agent log
+                    fetch('http://127.0.0.1:7242/ingest/527d2029-5707-4484-80a5-4097acac0526',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'run1',hypothesisId:'H3',location:'footer.tsx:badgeClick',message:'Download badge click',data:{badgeId:badge.id,url:badge.downloadUrl},timestamp:Date.now()})}).catch(()=>{});
+                    // #endregion
+                    window.open(badge.downloadUrl, '_blank', 'noopener,noreferrer');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      // #region agent log
+                      fetch('http://127.0.0.1:7242/ingest/527d2029-5707-4484-80a5-4097acac0526',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'run1',hypothesisId:'H3',location:'footer.tsx:badgeKeydown',message:'Download badge keydown',data:{badgeId:badge.id,url:badge.downloadUrl,key:e.key},timestamp:Date.now()})}).catch(()=>{});
+                      // #endregion
+                      window.open(badge.downloadUrl, '_blank', 'noopener,noreferrer');
+                    }
+                  }}
+                  style={{
+                    width: '190px',
+                    height: '56px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: '#0f172a', // match footer bg to hide outline
+                    padding: 0,
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    border: 'none',
+                    boxShadow: 'none',
+                  }}
+                >
+                  <img
+                    src={badge.badgeUrl}
+                    alt={badge.alt}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'contain',
+                      objectPosition: 'center',
+                      padding: 0,
+                      border: 'none',
+                      outline: 'none',
+                      display: 'block',
+                      background: '#0f172a', // same as container
+                      boxShadow: 'none',
+                    }}
+                    loading="lazy"
+                    draggable={false}
+                  />
+                </div>
               ))}
             </div>
           </div>
@@ -156,6 +193,9 @@ export function Footer() {
                         disabled={!isEnabled}
                         onClick={() => {
                           if (!isEnabled) return;
+                          // #region agent log
+                          fetch('http://127.0.0.1:7242/ingest/527d2029-5707-4484-80a5-4097acac0526',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'run1',hypothesisId:'H2',location:'footer.tsx:languageSelect',message:'Language option clicked',data:{code:lng.code},timestamp:Date.now()})}).catch(()=>{});
+                          // #endregion
                           // set context
                           setLanguage(lng.code as any);
                           try {
@@ -187,7 +227,14 @@ export function Footer() {
               </div>
             </div>
             {/* Button chính */}
-            <button className="flex items-center justify-between w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 hover:text-white transition-colors">
+            <button
+              className="flex items-center justify-between w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 hover:text-white transition-colors"
+              onClick={() => {
+                // #region agent log
+                fetch('http://127.0.0.1:7242/ingest/527d2029-5707-4484-80a5-4097acac0526',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'run1',hypothesisId:'H1',location:'footer.tsx:languageToggle',message:'Language toggle clicked',data:{currentLanguage:language},timestamp:Date.now()})}).catch(()=>{});
+                // #endregion
+              }}
+            >
               <div className="flex items-center gap-2">
                 <Globe className="w-4 h-4" />
                 <span>{languages.find(l => l.code === language)?.native ?? 'English'}</span>

@@ -1,4 +1,5 @@
 import { LRUCache } from "lru-cache";
+import { getRedisClient } from "./queue";
 
 const LOGIN_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const LOGIN_LIMIT = 5;
@@ -9,71 +10,67 @@ const UPLOAD_LIMIT = 20; // 20 files per minute
 const JOB_WINDOW_MS = 1 * 60 * 1000; // 1 minute
 const JOB_LIMIT = 60; // 60 jobs per minute
 
-// Simple in-memory limiter for login attempts (best-effort; replace with Redis in production)
-const loginLimiter = new LRUCache<string, { count: number; resetAt: number }>({
-  max: 5000,
-});
+// Fallback in-memory limiters (dùng khi Redis lỗi)
+const loginLimiter = new LRUCache<string, { count: number; resetAt: number }>({ max: 5000 });
+const uploadLimiter = new LRUCache<string, { count: number; resetAt: number }>({ max: 10000 });
+const jobLimiter = new LRUCache<string, { count: number; resetAt: number }>({ max: 10000 });
 
-// Upload rate limiter: 20 files per minute per user/IP
-const uploadLimiter = new LRUCache<string, { count: number; resetAt: number }>({
-  max: 10000,
-});
+type LimitResult = { allowed: boolean; remaining: number; resetMs: number };
 
-// Job creation rate limiter: 60 jobs per minute per user/IP
-const jobLimiter = new LRUCache<string, { count: number; resetAt: number }>({
-  max: 10000,
-});
-
-export function consumeLoginAttempt(key: string) {
-  const now = Date.now();
-  const existing = loginLimiter.get(key);
-
-  if (!existing || existing.resetAt < now) {
-    loginLimiter.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
-    return { allowed: true, remaining: LOGIN_LIMIT - 1, resetMs: LOGIN_WINDOW_MS };
+async function consumeWithRedis(key: string, limit: number, windowMs: number): Promise<LimitResult> {
+  const client = await getRedisClient();
+  const count = await client.incr(key);
+  if (count === 1) {
+    await client.pExpire(key, windowMs);
   }
-
-  if (existing.count >= LOGIN_LIMIT) {
-    return { allowed: false, remaining: 0, resetMs: existing.resetAt - now };
+  const ttl = await client.pTtl(key);
+  const resetMs = ttl > 0 ? ttl : windowMs;
+  if (count > limit) {
+    return { allowed: false, remaining: 0, resetMs };
   }
-
-  const updated = { count: existing.count + 1, resetAt: existing.resetAt };
-  loginLimiter.set(key, updated);
-  return { allowed: true, remaining: LOGIN_LIMIT - updated.count, resetMs: updated.resetAt - now };
+  return { allowed: true, remaining: Math.max(0, limit - count), resetMs };
 }
 
-export function consumeUploadAttempt(key: string) {
+function consumeWithMemory(
+  cache: LRUCache<string, { count: number; resetAt: number }>,
+  key: string,
+  limit: number,
+  windowMs: number
+): LimitResult {
   const now = Date.now();
-  const existing = uploadLimiter.get(key);
+  const existing = cache.get(key);
 
   if (!existing || existing.resetAt < now) {
-    uploadLimiter.set(key, { count: 1, resetAt: now + UPLOAD_WINDOW_MS });
-    return { allowed: true, remaining: UPLOAD_LIMIT - 1, resetMs: UPLOAD_WINDOW_MS };
+    cache.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, remaining: limit - 1, resetMs: windowMs };
   }
 
-  if (existing.count >= UPLOAD_LIMIT) {
+  if (existing.count >= limit) {
     return { allowed: false, remaining: 0, resetMs: existing.resetAt - now };
   }
 
   const updated = { count: existing.count + 1, resetAt: existing.resetAt };
-  uploadLimiter.set(key, updated);
-  return { allowed: true, remaining: UPLOAD_LIMIT - updated.count, resetMs: updated.resetAt - now };
+  cache.set(key, updated);
+  return { allowed: true, remaining: limit - updated.count, resetMs: updated.resetAt - now };
 }
 
-export function consumeJobAttempt(key: string) {
-  const now = Date.now();
-  const existing = jobLimiter.get(key);
-
-  if (!existing || existing.resetAt < now) {
-    jobLimiter.set(key, { count: 1, resetAt: now + JOB_WINDOW_MS });
-    return { allowed: true, remaining: JOB_LIMIT - 1, resetMs: JOB_WINDOW_MS };
+async function consume(key: string, limit: number, windowMs: number, cache: typeof loginLimiter): Promise<LimitResult> {
+  try {
+    return await consumeWithRedis(key, limit, windowMs);
+  } catch (err) {
+    console.error("Redis rate limit error, falling back to memory", err);
+    return consumeWithMemory(cache, key, limit, windowMs);
   }
+}
 
-  if (existing.count >= JOB_LIMIT) {
-    return { allowed: false, remaining: 0, resetMs: existing.resetAt - now };
-  }
+export async function consumeLoginAttempt(key: string) {
+  return consume(key, LOGIN_LIMIT, LOGIN_WINDOW_MS, loginLimiter);
+}
 
-  const updated = { count: existing.count + 1, resetAt: existing.resetAt };
-  jobLimiter.set(key, updated);
-  return { allowed: true, remaining: JOB_LIMIT - updated.count, resetMs: updated.resetAt - now };
+export async function consumeUploadAttempt(key: string) {
+  return consume(key, UPLOAD_LIMIT, UPLOAD_WINDOW_MS, uploadLimiter);
+}
+
+export async function consumeJobAttempt(key: string) {
+  return consume(key, JOB_LIMIT, JOB_WINDOW_MS, jobLimiter);
 }

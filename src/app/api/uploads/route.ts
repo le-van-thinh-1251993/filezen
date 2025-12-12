@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
       // Rate limit: 20 uploads per minute per user/IP
       const limiterKey = `upload:${userId || getClientIp(req) || "unknown"}`;
-      const limit = consumeUploadAttempt(limiterKey);
+      const limit = await consumeUploadAttempt(limiterKey);
       
       if (!limit.allowed) {
         logger.warn('Upload rate limit hit', { userId, ip: getClientIp(req) });

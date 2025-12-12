@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40" viewBox="0 0 160 40" role="img" aria-label="App Store">
+  <rect width="160" height="40" rx="8" ry="8" fill="#000"/>
+  <g transform="translate(14,6) scale(1)">
+    <path d="M8 4c-2 0-4 2-4 4s2 4 4 4 4-2 4-4-2-4-4-4z" fill="#fff"/>
+  </g>
+  <text x="56" y="26" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#fff">App Store</text>
+</svg>
