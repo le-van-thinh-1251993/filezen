@@ -278,12 +278,16 @@ export function Header() {
           <ModeToggle />
           
           <div className="hidden sm:flex items-center gap-3">
-            <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
-              {t['login'] || 'Login'}
-            </Button>
-            <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
-              {t['signup'] || 'Sign up'}
-            </Button>
+            <Link href="/login">
+              <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
+                {t['login'] || 'Login'}
+              </Button>
+            </Link>
+            <Link href="/signup">
+              <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+                {t['signup'] || 'Sign up'}
+              </Button>
+            </Link>
           </div>
           
           <Link href="/settings">

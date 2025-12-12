@@ -176,3 +176,262 @@
 
 /* Footer tweaks */
 .footer-grid-cols { grid-template-columns: repeat(1, minmax(0,1fr)); }
+
+/* Login Page Styles */
+.login-container {
+  display: flex;
+  max-width: 1100px;
+  width: 100%;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.login-section {
+  flex: 1;
+  padding: 50px 40px;
+}
+
+.login-benefits-section {
+  flex: 1;
+  background-color: #f8f9fc;
+  padding: 50px 40px;
+  border-left: 1px solid #eee;
+}
+
+.login-logo {
+  display: flex;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.login-logo-icon {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 20px;
+  margin-right: 12px;
+}
+
+.login-logo-text {
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.login-section h1 {
+  font-size: 28px;
+  margin-bottom: 10px;
+  color: #333;
+}
+
+.login-subtitle {
+  color: #666;
+  margin-bottom: 30px;
+  font-size: 15px;
+}
+
+.login-subtitle a {
+  color: #667eea;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.login-subtitle a:hover {
+  text-decoration: underline;
+}
+
+.login-social-login {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+.login-social-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid;
+  background-color: white;
+  font-weight: 500;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.login-social-btn:hover {
+  background-color: #f8f9fa;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.login-google-btn:hover {
+  border-color: #4285F4;
+  background-color: #f0f7ff;
+}
+
+.login-facebook-btn:hover {
+  border-color: #3B5998;
+  background-color: #f0f4fc;
+}
+
+.login-microsoft-btn:hover {
+  border-color: #00A4EF;
+  background-color: #f0f9ff;
+}
+
+.login-divider {
+  text-align: center;
+  margin: 25px 0;
+  position: relative;
+}
+
+.login-divider::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: #eee;
+}
+
+.login-divider span {
+  background-color: white;
+  padding: 0 15px;
+  color: #777;
+  font-size: 14px;
+  position: relative;
+}
+
+.login-form-group {
+  margin-bottom: 20px;
+}
+
+.login-form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  color: #555;
+  font-size: 14px;
+}
+
+.login-form-group input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 15px;
+  transition: border 0.2s;
+}
+
+.login-form-group input:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.login-btn {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-top: 10px;
+}
+
+.login-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+}
+
+.login-forgot-password {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  color: #666;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.login-forgot-password:hover {
+  color: #667eea;
+  text-decoration: underline;
+}
+
+.login-benefits-title {
+  font-size: 22px;
+  margin-bottom: 25px;
+  color: #333;
+}
+
+.login-benefits-list {
+  list-style: none;
+}
+
+.login-benefits-list li {
+  padding: 10px 0;
+  color: #555;
+  display: flex;
+  align-items: flex-start;
+  font-size: 15px;
+}
+
+.login-benefits-list li i {
+  color: #4CAF50;
+  margin-right: 12px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.login-footer-note {
+  margin-top: 30px;
+  font-size: 14px;
+  color: #777;
+  line-height: 1.5;
+}
+
+/* Responsive Design */
+@media (max-width: 900px) {
+  .login-container {
+    flex-direction: column;
+  }
+
+  .login-benefits-section {
+    border-left: none;
+    border-top: 1px solid #eee;
+  }
+}
+
+@media (max-width: 500px) {
+  .login-section, .login-benefits-section {
+    padding: 30px 20px;
+  }
+
+  .login-section h1 {
+    font-size: 24px;
+  }
+
+  .login-logo-text {
+    font-size: 24px;
+  }
+}
