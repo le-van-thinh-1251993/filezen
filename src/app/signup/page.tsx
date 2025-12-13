@@ -3,6 +3,9 @@
 import React, { useState, FormEvent } from 'react';
 import SocialLoginButton from '@/components/SocialLoginButton';
 import BenefitItem from '@/components/BenefitItem';
+import { PremiumBadge } from '@/components/ui/badges';
+import Image from 'next/image';
+import Link from 'next/link';
 
 interface RegisterForm {
   email: string;
@@ -40,10 +43,8 @@ const SignupPage: React.FC = () => {
     'Edit and delete text on PDFs',
     'Strong compression',
     'Recognize text with OCR',
-    'Batch processing',
     'Share documents',
     'Cloud storage',
-    'Electronic signatures',
     'AI tools',
     'And more...'
   ];
@@ -100,12 +101,18 @@ const SignupPage: React.FC = () => {
     <div className="login-container">
       {/* Left Side - Register Form */}
       <div className="login-section">
-        <div className="login-logo">
-          <div className="login-logo-icon">D</div>
-          <div className="login-logo-text">DocFlow</div>
+        <div className="login-logo-container">
+          <Link href="/" className="login-logo-link">
+            <Image 
+              src="/logo-new.svg" 
+              alt="Awesome! Logo" 
+              width={140} 
+              height={140} 
+              className="login-logo-icon"
+            />
+          </Link>
+          <h1 className="login-title">Create your account</h1>
         </div>
-
-        <h1>Sign up for DocFlow</h1>
         <p className="login-subtitle">
           Already have an account?{' '}
           <a href="/login" target="_blank" rel="noopener noreferrer">
@@ -169,7 +176,10 @@ const SignupPage: React.FC = () => {
 
       {/* Right Side - Benefits */}
       <div className="login-benefits-section">
-        <h2 className="login-benefits-title">With DocFlow Pro, you get:</h2>
+        <div className="login-premium-badge-container">
+          <PremiumBadge />
+        </div>
+        <h2 className="login-benefits-title">With Awesome! Premium, you get:</h2>
 
         <ul className="login-benefits-list">
           {benefits.map((benefit, index) => (
@@ -178,7 +188,7 @@ const SignupPage: React.FC = () => {
         </ul>
 
         <p className="login-footer-note">
-          DocFlow Pro enhances your document workflow with premium features,
+          Awesome! Premium enhances your document workflow with premium features,
           allowing you to work more efficiently with all your files.
         </p>
       </div>

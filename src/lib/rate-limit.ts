@@ -24,7 +24,7 @@ async function consumeWithRedis(key: string, limit: number, windowMs: number): P
     await client.pExpire(key, windowMs);
   }
   const ttl = await client.pTtl(key);
-  const resetMs = ttl > 0 ? ttl : windowMs;
+  const resetMs = (typeof ttl === 'number' && ttl > 0) ? ttl : windowMs;
   if (count > limit) {
     return { allowed: false, remaining: 0, resetMs };
   }

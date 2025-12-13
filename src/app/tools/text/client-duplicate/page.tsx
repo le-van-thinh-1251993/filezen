@@ -1,4 +1,4 @@
-import { ClientDuplicateFinder } from "@/features/text";
+import ClientDuplicateFinder from "@/features/text/components/ClientDuplicateFinder";
 import { ToolLayout } from "@/components/tool-layout";
 
 export default function ClientDuplicatePage() {

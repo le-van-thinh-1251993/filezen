@@ -281,7 +281,7 @@ export default function ClientDuplicateFinder() {
                               Duplicate #{index + 1}
                             </Badge>
                             <p className="text-sm font-mono bg-muted p-3 rounded-md break-words">
-                              "{dup.text}"
+                              &quot;{dup.text}&quot;
                             </p>
                           </div>
                           <Badge className="bg-orange-100 text-orange-900 dark:bg-orange-900 dark:text-orange-100">

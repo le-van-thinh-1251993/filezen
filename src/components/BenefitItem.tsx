@@ -1,4 +1,5 @@
 import React from 'react';
+import { CheckCircle2 } from 'lucide-react';
 
 interface BenefitItemProps {
   benefit: string;
@@ -6,8 +7,9 @@ interface BenefitItemProps {
 
 const BenefitItem: React.FC<BenefitItemProps> = ({ benefit }) => {
   return (
-    <li>
-      <i className="fas fa-check-circle"></i> {benefit}
+    <li className="login-benefit-item">
+      <CheckCircle2 className="login-check-icon" size={20} />
+      <span>{benefit}</span>
     </li>
   );
 };
