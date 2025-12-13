@@ -1,0 +1,444 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { User, CreditCard, FileText, LogOut, Settings as SettingsIcon, Crown } from 'lucide-react';
+import { useLanguage } from '@/components/language-context';
+
+interface UserData {
+  id: string;
+  email: string;
+  role: string;
+  locale: string;
+  name?: string | null;
+  lastName?: string | null;
+  country?: string | null;
+  timezone?: string | null;
+  createdAt: string;
+  oauthAccounts: Array<{
+    id: string;
+    provider: string;
+    email: string | null;
+    name: string | null;
+    picture: string | null;
+  }>;
+}
+
+export default function SettingsPage() {
+  const [user, setUser] = useState<UserData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'profile' | 'payment'>('profile');
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    fetchUserData();
+  }, []);
+
+  const fetchUserData = async () => {
+    try {
+      const response = await fetch('/api/auth/me');
+      if (response.ok) {
+        const result = await response.json();
+        setUser(result.data.user);
+      } else {
+        // Not logged in, redirect to login
+        window.location.href = '/login';
+      }
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      // Redirect to home page after logout
+      window.location.href = '/';
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Still redirect even if API call fails
+      window.location.href = '/';
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-white dark:bg-background">
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex gap-8">
+          {/* Left Sidebar */}
+          <aside className="w-64 flex-shrink-0">
+            <div className="bg-white dark:bg-card border border-border rounded-lg p-6 mb-4">
+              <div className="flex flex-col items-center text-center mb-6">
+                <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-3">
+                  {user.oauthAccounts?.[0]?.picture ? (
+                    <img
+                      src={user.oauthAccounts[0].picture}
+                      alt={user.email}
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  ) : (
+                    <User className="h-10 w-10 text-muted-foreground" />
+                  )}
+                </div>
+                <p className="text-sm text-red-600 font-semibold">{t['auth.accountSettings'] === 'Cài đặt tài khoản' ? 'Đã đăng ký' : 'Registered'}</p>
+                <p className="text-base font-semibold text-foreground mt-1">
+                  {user.name || user.email.split('@')[0] || 'User'}
+                </p>
+              </div>
+            </div>
+
+            <nav className="space-y-1">
+              {/* Profile Section */}
+              <div>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-2">
+                  {t['settings.profile'] || 'Profile'}
+                </p>
+                <button
+                  onClick={() => setActiveTab('profile')}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+                    activeTab === 'profile'
+                      ? 'bg-muted text-foreground'
+                      : 'text-muted-foreground hover:bg-muted/50'
+                  }`}
+                >
+                  <User className="h-5 w-5" />
+                  <span className="text-sm font-medium">{t['auth.accountSettings'] || 'My Account'}</span>
+                </button>
+              </div>
+
+              {/* Payment Section */}
+              <div className="mt-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-2">
+                  {t['settings.payment'] || 'Payment'}
+                </p>
+                <button
+                  onClick={() => setActiveTab('payment')}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+                    activeTab === 'payment'
+                      ? 'bg-muted text-foreground'
+                      : 'text-muted-foreground hover:bg-muted/50'
+                  }`}
+                >
+                  <CreditCard className="h-5 w-5" />
+                  <span className="text-sm font-medium">{t['settings.payment'] || 'Invoices'}</span>
+                </button>
+              </div>
+            </nav>
+          </aside>
+
+          {/* Main Content */}
+          <main className="flex-1">
+            {activeTab === 'profile' && <ProfileTab user={user} />}
+            {activeTab === 'payment' && <PaymentTab />}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileTab({ user }: { user: UserData }) {
+  const { t } = useLanguage();
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [formData, setFormData] = useState({
+    name: user.name || user.email.split('@')[0] || '',
+    lastName: user.lastName || '',
+    country: user.country || 'Vietnam',
+    timezone: user.timezone || '',
+  });
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      const response = await fetch('/api/auth/update', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: formData.name,
+          lastName: formData.lastName,
+          country: formData.country,
+          timezone: formData.timezone,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        alert(t['settings.save'] === 'Lưu' ? 'Đã lưu thay đổi thành công!' : 'Changes saved successfully!');
+        setIsEditing(false);
+        // Optionally refresh user data
+        window.location.reload();
+      } else {
+        const errorMessage = result.error?.message || result.error || 'Failed to save changes';
+        alert(errorMessage);
+      }
+    } catch (error) {
+      console.error('Save error:', error);
+      alert(t['settings.save'] === 'Lưu' ? 'Có lỗi xảy ra khi lưu thay đổi' : 'An error occurred while saving');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCancel = () => {
+    // Reset form data to original values
+    setFormData({
+      name: user.name || user.email.split('@')[0] || '',
+      lastName: user.lastName || '',
+      country: user.country || 'Vietnam',
+      timezone: user.timezone || '',
+    });
+    setIsEditing(false);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-foreground">{t['auth.accountSettings'] || 'My Account'}</h1>
+        <button className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-semibold flex items-center gap-2">
+          <Crown className="h-5 w-5" />
+          {t['auth.upgradePremium'] || 'Upgrade to Premium Account'}
+        </button>
+      </div>
+
+      {/* Profile Card */}
+      <div className="bg-white dark:bg-card border border-border rounded-lg p-6">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-semibold text-foreground">{t['settings.profile'] || 'Profile'}</h2>
+          <button
+            onClick={() => setIsEditing(!isEditing)}
+            className="text-red-600 hover:text-red-700 font-medium text-sm"
+          >
+            {isEditing ? (t['settings.cancel'] || 'Cancel') : (t['settings.profile'] === 'Hồ sơ' ? 'Thay đổi' : 'Change')}
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">Tên</label>
+            {isEditing ? (
+              <input
+                type="text"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground"
+              />
+            ) : (
+              <p className="text-foreground">{formData.name || '-'}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">Họ</label>
+            {isEditing ? (
+              <input
+                type="text"
+                value={formData.lastName}
+                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground"
+              />
+            ) : (
+              <p className="text-foreground">{formData.lastName || '-'}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">Quốc gia</label>
+            {isEditing ? (
+              <select
+                value={formData.country}
+                onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground"
+              >
+                <option value="Vietnam">Vietnam</option>
+                <option value="USA">USA</option>
+                <option value="UK">UK</option>
+              </select>
+            ) : (
+              <p className="text-foreground flex items-center gap-2">
+                {formData.country}
+                {formData.country === 'Vietnam' && <span>🇻🇳</span>}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">Múi giờ</label>
+            {isEditing ? (
+              <input
+                type="text"
+                value={formData.timezone}
+                onChange={(e) => setFormData({ ...formData, timezone: e.target.value })}
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground"
+                placeholder="UTC+7"
+              />
+            ) : (
+              <p className="text-foreground">{formData.timezone || '-'}</p>
+            )}
+          </div>
+
+          {isEditing && (
+            <div className="flex gap-3 pt-4">
+              <button
+                onClick={handleSave}
+                disabled={isSaving}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white rounded-lg font-medium"
+              >
+                {isSaving ? (t['settings.save'] === 'Lưu' ? 'Đang lưu...' : 'Saving...') : (t['settings.save'] || 'Save')}
+              </button>
+              <button
+                onClick={handleCancel}
+                disabled={isSaving}
+                className="px-4 py-2 border border-border hover:bg-muted disabled:opacity-50 rounded-lg font-medium"
+              >
+                {t['settings.cancel'] || 'Cancel'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 pt-6 border-t border-border">
+          <div className="flex gap-4">
+            <Link
+              href="#"
+              className="text-red-600 hover:text-red-700 font-medium text-sm"
+            >
+              Thông tin chi tiết về doanh nghiệp
+            </Link>
+            <Link
+              href="#"
+              className="text-red-600 hover:text-red-700 font-medium text-sm"
+            >
+              Gói và Bộ chương trình
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Social Media Links Card */}
+      <div className="bg-white dark:bg-card border border-border rounded-lg p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4">Liên kết mạng xã hội</h2>
+        <p className="text-sm text-muted-foreground mb-4">
+          Kết nối tài khoản mạng xã hội để đăng nhập thông qua Facebook hoặc Google.
+        </p>
+
+        <div className="space-y-3">
+          {user.oauthAccounts.map((account) => (
+            <div
+              key={account.id}
+              className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg"
+            >
+              {account.provider === 'facebook' && (
+                <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold">
+                  f
+                </div>
+              )}
+              {account.provider === 'google' && (
+                <div className="w-8 h-8 bg-white border border-border rounded-full flex items-center justify-center">
+                  <span className="text-blue-600 font-bold">G</span>
+                </div>
+              )}
+              {account.provider === 'microsoft' && (
+                <div className="w-8 h-8 bg-white border border-border rounded-full flex items-center justify-center">
+                  <span className="text-blue-600 font-bold">M</span>
+                </div>
+              )}
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  {account.email || account.name || account.provider}
+                </p>
+                <p className="text-xs text-muted-foreground capitalize">{account.provider}</p>
+              </div>
+            </div>
+          ))}
+
+          {user.oauthAccounts.length === 0 && (
+            <p className="text-sm text-muted-foreground">Chưa có tài khoản mạng xã hội nào được liên kết.</p>
+          )}
+
+          <div className="flex gap-3 pt-2">
+            <Link
+              href="/api/auth/oauth/facebook"
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium"
+            >
+              <span className="w-5 h-5 bg-white rounded-full flex items-center justify-center text-blue-600 font-bold text-xs">
+                f
+              </span>
+              Facebook
+            </Link>
+            <Link
+              href="/api/auth/oauth/google"
+              className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 border border-border text-gray-900 dark:text-gray-100 rounded-lg text-sm font-medium"
+            >
+              <span className="w-5 h-5 bg-white dark:bg-gray-700 border border-border rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400 font-bold text-xs">
+                G
+              </span>
+              Google
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PaymentTab() {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-foreground">Lịch sử hóa đơn</h1>
+        <button className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-semibold flex items-center gap-2">
+          <Crown className="h-5 w-5" />
+          Nâng cấp lên Tài khoản Trả phí
+        </button>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-4">Tất cả các hóa đơn</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border">
+                <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Ngày Hóa đơn</th>
+                <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Trạng thái</th>
+                <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Chi tiết</th>
+                <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Số lượng</th>
+                <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Phương thức Thanh toán</th>
+                <th className="text-left py-3 px-4 text-sm font-semibold text-foreground">Tải xuống</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                  Chưa có hóa đơn nào
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+

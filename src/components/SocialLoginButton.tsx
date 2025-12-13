@@ -37,9 +37,10 @@ const MicrosoftLogo = () => (
 
 const SocialLoginButton: React.FC<SocialLoginButtonProps> = ({ provider }) => {
   const handleClick = () => {
-    // Trong ứng dụng thực tế, bạn sẽ điều hướng đến OAuth flow
-    console.log(`Redirecting to ${provider.name} OAuth`);
-    window.open(provider.url, '_blank');
+    // Redirect đến OAuth API route với returnUrl
+    const providerName = provider.name.toLowerCase();
+    const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+    window.location.href = `/api/auth/oauth/${providerName}?returnUrl=${returnUrl}`;
   };
 
   const getLogo = () => {
@@ -55,13 +56,31 @@ const SocialLoginButton: React.FC<SocialLoginButtonProps> = ({ provider }) => {
     }
   };
 
+  // Special styling for Google button - force white background and red text
+  const isGoogle = provider.name.toLowerCase() === 'google';
+  
+  // Use inline styles - they have higher specificity than CSS classes
+  const buttonStyle: React.CSSProperties = isGoogle ? {
+    backgroundColor: '#f5f5f5',
+    color: '#EA4335',
+    borderColor: '#EA4335',
+    borderWidth: '1.5px',
+    borderStyle: 'solid',
+  } : {};
+
+  const textStyle: React.CSSProperties = isGoogle ? {
+    color: '#EA4335',
+  } : {};
+
   return (
     <button
       className={`login-social-btn login-${provider.name.toLowerCase()}-btn`}
       onClick={handleClick}
+      style={buttonStyle}
+      data-google-btn={isGoogle ? 'true' : undefined}
     >
       <span className="login-social-logo">{getLogo()}</span>
-      <span>Continue with {provider.name}</span>
+      <span style={textStyle} className={isGoogle ? 'google-btn-text' : ''}>Continue with {provider.name}</span>
     </button>
   );
 };

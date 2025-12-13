@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, FormEvent } from 'react';
+import React, { useState, FormEvent, useEffect } from 'react';
 import SocialLoginButton from '@/components/SocialLoginButton';
 import BenefitItem from '@/components/BenefitItem';
 import { PremiumBadge } from '@/components/ui/badges';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/components/language-context';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -13,10 +15,22 @@ interface LoginForm {
 }
 
 const LoginPage: React.FC = () => {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState<LoginForm>({
     email: '',
     password: ''
   });
+
+  // Get returnUrl from query params (for redirect after login)
+  const [returnUrl, setReturnUrl] = useState<string>('/');
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const url = params.get('returnUrl') || params.get('callbackUrl') || '/';
+      setReturnUrl(url);
+    }
+  }, []);
 
   const socialLoginProviders = [
     {
@@ -62,14 +76,36 @@ const LoginPage: React.FC = () => {
 
       if (response.ok) {
         // Login successful
-        console.log('Login successful:', result);
-        alert('Login successful!');
-        // Redirect to dashboard or home
-        window.location.href = '/';
+        console.log('[Login] Login successful:', result);
+        
+        // Note: HttpOnly cookies cannot be read by JavaScript
+        // But they are automatically sent with fetch requests
+        // Test API call to verify cookie is set
+        setTimeout(async () => {
+          try {
+            const testRes = await fetch('/api/auth/me', { credentials: 'include' });
+            const testData = await testRes.json();
+            if (testData.success && testData.data?.user) {
+              console.log('[Login] ✅ Cookie verified - user authenticated:', testData.data.user.email);
+            } else {
+              console.warn('[Login] ⚠️ Cookie may not be set - API returned:', testData);
+            }
+          } catch (err) {
+            console.error('[Login] ❌ Test API error:', err);
+          }
+        }, 500);
+        
+        // Trigger custom event to update header
+        window.dispatchEvent(new Event('auth-state-changed'));
+        
+        // Redirect immediately - header will re-check on page load
+        window.location.href = returnUrl;
       } else {
         // Login failed
         console.error('Login failed:', result);
-        alert(result.error || 'Login failed');
+        // Handle error response structure: { error: { code, message } } or { error: string }
+        const errorMessage = result.error?.message || result.error || result.message || 'Login failed';
+        alert(errorMessage);
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -87,7 +123,12 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="login-container">
+    <div className="login-container relative">
+      {/* Language Switcher - Top Right */}
+      <div className="absolute top-6 right-6 z-50">
+        <LanguageSwitcher />
+      </div>
+
       {/* Left Side - Login Form */}
       <div className="login-section">
         <div className="login-logo-container">
@@ -100,12 +141,12 @@ const LoginPage: React.FC = () => {
               className="login-logo-icon"
             />
           </Link>
-          <h1 className="login-title">Login to your account</h1>
+          <h1 className="login-title">{t['auth.loginTitle'] || 'Login to your account'}</h1>
         </div>
         <p className="login-subtitle">
-          Don&apos;t have an account?{' '}
+          {t['auth.dontHaveAccount'] || "Don't have an account?"}{' '}
           <a href="/signup" target="_blank" rel="noopener noreferrer">
-            Create account
+            {t['auth.createAccount'] || 'Create account'}
           </a>
         </p>
         
@@ -119,16 +160,16 @@ const LoginPage: React.FC = () => {
         </div>
         
         <div className="login-divider">
-          <span>Or</span>
+          <span>{t['auth.or'] || 'Or'}</span>
         </div>
         
         <form id="loginForm" onSubmit={handleSubmit}>
           <div className="login-form-group">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t['auth.email'] || 'Email'}</label>
             <input 
               type="email" 
               id="email" 
-              placeholder="Enter your email address" 
+              placeholder={t['auth.enterEmail'] || 'Enter your email address'} 
               value={formData.email}
               onChange={handleInputChange}
               required 
@@ -136,18 +177,18 @@ const LoginPage: React.FC = () => {
           </div>
           
           <div className="login-form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t['auth.password'] || 'Password'}</label>
             <input 
               type="password" 
               id="password" 
-              placeholder="Enter your password" 
+              placeholder={t['auth.enterPassword'] || 'Enter your password'} 
               value={formData.password}
               onChange={handleInputChange}
               required 
             />
           </div>
           
-          <button type="submit" className="login-btn">Log in</button>
+          <button type="submit" className="login-btn">{t['auth.logIn'] || 'Log in'}</button>
         </form>
         
         <a 
@@ -156,7 +197,7 @@ const LoginPage: React.FC = () => {
           target="_blank" 
           rel="noopener noreferrer"
         >
-          Forgot your password?
+          {t['auth.forgotPassword'] || 'Forgot your password?'}
         </a>
       </div>
       

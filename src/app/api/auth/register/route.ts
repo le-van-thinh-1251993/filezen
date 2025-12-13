@@ -44,7 +44,16 @@ export async function POST(req: NextRequest) {
         requestId,
       });
 
-      attachSessionCookie(res, token, expiresAt);
+      // Set cookie directly
+      res.cookies.set("session_id", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV !== "development",
+        sameSite: "lax",
+        path: "/",
+        expires: expiresAt,
+        maxAge: Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000)),
+      });
+      
       return res;
     } catch (err: any) {
       logger.error('Register error', { error: err.message, stack: err.stack });

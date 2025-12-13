@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Code, Menu, Settings, Home, ChevronDown, X } from "lucide-react";
+import { Code, Menu, Settings, Home, ChevronDown, X, User, LogOut, Crown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -277,28 +277,219 @@ export function Header() {
           {/* NÚT DARK/LIGHT MODE - ĐÃ THÊM */}
           <ModeToggle />
           
-          <div className="hidden sm:flex items-center gap-3">
-            <Link href="/login">
-              <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
-                {t['login'] || 'Login'}
-              </Button>
-            </Link>
-            <Link href="/signup">
-              <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
-                {t['signup'] || 'Sign up'}
-              </Button>
-            </Link>
-          </div>
+          {/* Login/Signup buttons (when not logged in) or User avatar (when logged in) */}
+          <UserMenuDropdown />
           
+          {/* Settings Icon - Always visible */}
           <Link href="/settings">
             <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
-                <Settings className="h-6 w-6" />
-                <span className="sr-only">Settings</span>
+              <Settings className="h-6 w-6" />
+              <span className="sr-only">Settings</span>
             </Button>
           </Link>
         </div>
 
       </div>
     </header>
+  );
+}
+
+function UserMenuDropdown() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const { t } = useLanguage();
+
+  const checkAuth = async () => {
+    setLoading(true);
+    try {
+      // Note: HttpOnly cookies cannot be read by JavaScript (document.cookie)
+      // But they are automatically sent with fetch requests when credentials: 'include'
+      const res = await fetch('/api/auth/me', {
+        credentials: 'include', // Important: include cookies (HttpOnly cookies are sent automatically)
+        cache: 'no-store', // Don't cache auth state
+      });
+      const data = await res.json();
+      console.log('[Header] Auth check result:', { 
+        status: res.status,
+        success: data.success, 
+        hasUser: !!data.data?.user,
+        userEmail: data.data?.user?.email
+      });
+      
+      // API returns 200 with success:true when logged in, success:false when not
+      if (data.success && data.data?.user) {
+        setUser(data.data.user);
+        console.log('[Header] ✅ User set:', data.data.user.email);
+      } else {
+        setUser(null);
+        console.log('[Header] ❌ No user found');
+      }
+    } catch (error) {
+      console.error('[Header] ❌ Auth check error:', error);
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // Initial check
+    checkAuth();
+    
+    // Re-check on focus (in case user logged in another tab)
+    const handleFocus = () => {
+      console.log('[Header] Window focus - rechecking auth');
+      checkAuth();
+    };
+    
+    // Re-check when auth state changes (after login/logout)
+    const handleAuthChange = () => {
+      console.log('[Header] Auth state changed event received');
+      // Add delay to ensure cookie is set
+      setTimeout(() => {
+        checkAuth();
+      }, 500);
+    };
+    
+    // Also check on page load/visibility change (for redirect after login)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        console.log('[Header] Page visible - rechecking auth');
+        checkAuth();
+      }
+    };
+    
+    window.addEventListener('focus', handleFocus);
+    window.addEventListener('auth-state-changed', handleAuthChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    // Re-check after a short delay (for redirect after login)
+    const timeoutId = setTimeout(() => {
+      console.log('[Header] Initial delay check');
+      checkAuth();
+    }, 1000);
+    
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('auth-state-changed', handleAuthChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      clearTimeout(timeoutId);
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      // Redirect to home page after logout
+      window.location.href = '/';
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Still redirect even if API call fails
+      window.location.href = '/';
+    }
+  };
+
+  // Show loading placeholder while checking auth
+  if (loading) {
+    return (
+      <div className="h-11 w-11 rounded-full bg-muted animate-pulse"></div>
+    );
+  }
+
+  // Show login/signup buttons if not logged in
+  if (!user) {
+    return (
+      <div className="hidden sm:flex items-center gap-3">
+        <Link href="/login">
+          <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
+            {t['login'] || 'Login'}
+          </Button>
+        </Link>
+        <Link href="/signup">
+          <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+            {t['signup'] || 'Sign up'}
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+
+  // Show user avatar dropdown when logged in
+  return (
+    <div className="relative">
+      <HoverCard open={isOpen} onOpenChange={setIsOpen} openDelay={0} closeDelay={200}>
+        <HoverCardTrigger asChild>
+          <button
+            className="flex items-center justify-center h-11 w-11 rounded-full hover:bg-accent text-foreground transition-colors cursor-pointer outline-none overflow-hidden"
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            {user.oauthAccounts?.[0]?.picture ? (
+              <img 
+                src={user.oauthAccounts[0].picture} 
+                alt={user.email}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                {user.email.charAt(0).toUpperCase()}
+              </div>
+            )}
+            <span className="sr-only">User menu</span>
+          </button>
+        </HoverCardTrigger>
+
+        <HoverCardContent
+          side="bottom"
+          align="end"
+          className="w-64 p-0 border-border shadow-xl rounded-xl overflow-hidden z-[50]"
+          sideOffset={8}
+        >
+          <div className="p-4 border-b border-border">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                <User className="h-6 w-6 text-muted-foreground" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground truncate">
+                  {user.email.split('@')[0] || 'User'}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-2">
+            <Link
+              href="/settings"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors"
+            >
+              <Settings className="h-5 w-5 text-muted-foreground" />
+              <span>{t['auth.accountSettings'] || 'Account Settings'}</span>
+            </Link>
+
+            <Link
+              href="/settings"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-3 px-3 py-2 text-sm font-medium text-foreground hover:bg-accent rounded-lg transition-colors"
+            >
+              <Crown className="h-5 w-5 text-yellow-500" />
+              <span>{t['auth.upgradePremium'] || 'Upgrade to Premium Account'}</span>
+            </Link>
+          </div>
+
+          <div className="border-t border-border p-2">
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 hover:font-bold rounded-lg transition-all"
+            >
+              <LogOut className="h-5 w-5" />
+              <span>{t['auth.logout'] || 'Logout'}</span>
+            </button>
+          </div>
+        </HoverCardContent>
+      </HoverCard>
+    </div>
   );
 }

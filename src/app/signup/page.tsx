@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useState, FormEvent } from 'react';
+import React, { useState, FormEvent, useEffect } from 'react';
 import SocialLoginButton from '@/components/SocialLoginButton';
 import BenefitItem from '@/components/BenefitItem';
 import { PremiumBadge } from '@/components/ui/badges';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { useLanguage } from '@/components/language-context';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -14,11 +16,23 @@ interface RegisterForm {
 }
 
 const SignupPage: React.FC = () => {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState<RegisterForm>({
     email: '',
     password: '',
     confirmPassword: ''
   });
+
+  // Get returnUrl from query params (for redirect after signup)
+  const [returnUrl, setReturnUrl] = useState<string>('/');
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const url = params.get('returnUrl') || params.get('callbackUrl') || '/';
+      setReturnUrl(url);
+    }
+  }, []);
 
   const socialLoginProviders = [
     {
@@ -72,15 +86,37 @@ const SignupPage: React.FC = () => {
       const result = await response.json();
 
       if (response.ok) {
-        // Registration successful
-        console.log('Registration successful:', result);
-        alert('Registration successful! Please login.');
-        // Redirect to login
-        window.location.href = '/login';
+        // Registration successful - auto login (iLovePDF style)
+        console.log('[Signup] Registration successful:', result);
+        
+        // Note: HttpOnly cookies cannot be read by JavaScript
+        // But they are automatically sent with fetch requests
+        // Test API call to verify cookie is set
+        setTimeout(async () => {
+          try {
+            const testRes = await fetch('/api/auth/me', { credentials: 'include' });
+            const testData = await testRes.json();
+            if (testData.success && testData.data?.user) {
+              console.log('[Signup] ✅ Cookie verified - user authenticated:', testData.data.user.email);
+            } else {
+              console.warn('[Signup] ⚠️ Cookie may not be set - API returned:', testData);
+            }
+          } catch (err) {
+            console.error('[Signup] ❌ Test API error:', err);
+          }
+        }, 500);
+        
+        // Trigger custom event to update header
+        window.dispatchEvent(new Event('auth-state-changed'));
+        
+        // Redirect immediately - header will re-check on page load
+        window.location.href = returnUrl;
       } else {
         // Registration failed
         console.error('Registration failed:', result);
-        alert(result.error || 'Registration failed');
+        // Handle error response structure: { error: { code, message } } or { error: string }
+        const errorMessage = result.error?.message || result.error || result.message || 'Registration failed';
+        alert(errorMessage);
       }
     } catch (error) {
       console.error('Registration error:', error);
@@ -98,7 +134,12 @@ const SignupPage: React.FC = () => {
   };
 
   return (
-    <div className="login-container">
+    <div className="login-container relative">
+      {/* Language Switcher - Top Right */}
+      <div className="absolute top-6 right-6 z-50">
+        <LanguageSwitcher />
+      </div>
+
       {/* Left Side - Register Form */}
       <div className="login-section">
         <div className="login-logo-container">
@@ -111,12 +152,12 @@ const SignupPage: React.FC = () => {
               className="login-logo-icon"
             />
           </Link>
-          <h1 className="login-title">Create your account</h1>
+          <h1 className="login-title">{t['auth.signupTitle'] || 'Create your account'}</h1>
         </div>
         <p className="login-subtitle">
-          Already have an account?{' '}
+          {t['auth.haveAccount'] || 'Already have an account?'}{' '}
           <a href="/login" target="_blank" rel="noopener noreferrer">
-            Log in
+            {t['auth.loginHere'] || 'Login here'}
           </a>
         </p>
 
@@ -130,16 +171,16 @@ const SignupPage: React.FC = () => {
         </div>
 
         <div className="login-divider">
-          <span>Or</span>
+          <span>{t['auth.or'] || 'Or'}</span>
         </div>
 
         <form id="registerForm" onSubmit={handleSubmit}>
           <div className="login-form-group">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t['auth.email'] || 'Email'}</label>
             <input
               type="email"
               id="email"
-              placeholder="Enter your email address"
+              placeholder={t['auth.enterEmail'] || 'Enter your email address'}
               value={formData.email}
               onChange={handleInputChange}
               required
@@ -147,11 +188,11 @@ const SignupPage: React.FC = () => {
           </div>
 
           <div className="login-form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t['auth.password'] || 'Password'}</label>
             <input
               type="password"
               id="password"
-              placeholder="Create a password"
+              placeholder={t['auth.enterPassword'] || 'Enter your password'}
               value={formData.password}
               onChange={handleInputChange}
               required
@@ -159,18 +200,18 @@ const SignupPage: React.FC = () => {
           </div>
 
           <div className="login-form-group">
-            <label htmlFor="confirmPassword">Confirm Password</label>
+            <label htmlFor="confirmPassword">{t['auth.confirmPassword'] || 'Confirm Password'}</label>
             <input
               type="password"
               id="confirmPassword"
-              placeholder="Confirm your password"
+              placeholder={t['auth.enterConfirmPassword'] || 'Confirm your password'}
               value={formData.confirmPassword}
               onChange={handleInputChange}
               required
             />
           </div>
 
-          <button type="submit" className="login-btn">Sign up</button>
+          <button type="submit" className="login-btn">{t['auth.signUp'] || 'Sign up'}</button>
         </form>
       </div>
 

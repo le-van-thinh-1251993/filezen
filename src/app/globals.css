@@ -378,16 +378,93 @@ html:has(.login-container) {
   opacity: 0.9;
 }
 
-/* Google Button */
-.login-google-btn {
-  background: white;
-  border-color: #EA4335;
-  color: #EA4335;
+/* Google Button - Light gray background and red text in ALL modes including dark mode */
+.login-google-btn,
+[data-google-btn="true"] {
+  background: #f5f5f5 !important;
+  border-color: #EA4335 !important;
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  color: #EA4335 !important;
 }
 
-.login-google-btn:hover {
-  background: #fef2f2;
-  border-color: #dc2626;
+.login-google-btn *,
+[data-google-btn="true"] *,
+.login-google-btn span,
+[data-google-btn="true"] span,
+.login-google-btn .google-btn-text,
+[data-google-btn="true"] .google-btn-text {
+  color: #EA4335 !important;
+}
+
+/* Dark mode - override everything with light gray background */
+html.dark .login-google-btn,
+html[class*="dark"] .login-google-btn,
+html.dark [data-google-btn="true"],
+html[class*="dark"] [data-google-btn="true"],
+body.dark .login-google-btn,
+body.dark [data-google-btn="true"],
+:is(.dark *) .login-google-btn,
+:is(.dark *) [data-google-btn="true"],
+[data-theme="dark"] .login-google-btn,
+[data-theme="dark"] [data-google-btn="true"] {
+  background: #f5f5f5 !important;
+  border-color: #EA4335 !important;
+  color: #EA4335 !important;
+}
+
+html.dark .login-google-btn *,
+html[class*="dark"] .login-google-btn *,
+html.dark [data-google-btn="true"] *,
+html[class*="dark"] [data-google-btn="true"] *,
+body.dark .login-google-btn *,
+body.dark [data-google-btn="true"] *,
+:is(.dark *) .login-google-btn *,
+:is(.dark *) [data-google-btn="true"] *,
+[data-theme="dark"] .login-google-btn *,
+[data-theme="dark"] [data-google-btn="true"] * {
+  color: #EA4335 !important;
+}
+
+/* Hover state */
+.login-google-btn:hover,
+[data-google-btn="true"]:hover {
+  background: #fef2f2 !important;
+  border-color: #dc2626 !important;
+  color: #EA4335 !important;
+}
+
+.login-google-btn:hover *,
+[data-google-btn="true"]:hover * {
+  color: #EA4335 !important;
+}
+
+html.dark .login-google-btn:hover,
+html[class*="dark"] .login-google-btn:hover,
+html.dark [data-google-btn="true"]:hover,
+html[class*="dark"] [data-google-btn="true"]:hover,
+body.dark .login-google-btn:hover,
+body.dark [data-google-btn="true"]:hover,
+:is(.dark *) .login-google-btn:hover,
+:is(.dark *) [data-google-btn="true"]:hover,
+[data-theme="dark"] .login-google-btn:hover,
+[data-theme="dark"] [data-google-btn="true"]:hover {
+  background: #fef2f2 !important;
+  border-color: #dc2626 !important;
+  color: #EA4335 !important;
+}
+
+html.dark .login-google-btn:hover *,
+html[class*="dark"] .login-google-btn:hover *,
+html.dark [data-google-btn="true"]:hover *,
+html[class*="dark"] [data-google-btn="true"]:hover *,
+body.dark .login-google-btn:hover *,
+body.dark [data-google-btn="true"]:hover *,
+:is(.dark *) .login-google-btn:hover *,
+:is(.dark *) [data-google-btn="true"]:hover *,
+[data-theme="dark"] .login-google-btn:hover *,
+[data-theme="dark"] [data-google-btn="true"]:hover * {
+  color: #EA4335 !important;
 }
 
 /* Facebook Button */
@@ -454,12 +531,21 @@ html:has(.login-container) {
   border-radius: 8px;
   font-size: 14px;
   line-height: 1.2;
+  color: #333;
+  background-color: #fff;
 }
 
 .login-form-group input:focus {
   outline: none;
   border-color: #3a7bd5;
   box-shadow: 0 0 0 3px rgba(58, 123, 213, 0.1);
+  color: #333;
+  background-color: #fff;
+}
+
+.login-form-group input::placeholder {
+  color: #999;
+  opacity: 1;
 }
 
 .login-btn {

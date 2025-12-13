@@ -17,18 +17,23 @@ generator client {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  email        String    @unique @db.Citext
-  passwordHash String    @map("password_hash")
-  role         String    @default("user")
-  locale       String    @default("vi")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  id           String         @id @default(uuid()) @db.Uuid
+  email        String         @unique @db.Citext
+  passwordHash String?         @map("password_hash") // Nullable for OAuth users
+  role         String         @default("user")
+  locale       String         @default("vi")
+  name         String?         // First name
+  lastName     String?         @map("last_name") // Last name
+  country      String?         // Country
+  timezone     String?         // Timezone
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
 
   sessions     Session[]
   files        File[]
   jobs         Job[]
   auditLogs    AuditLog[]
+  oauthAccounts OAuthAccount[]
 
   @@map("users")
 }
@@ -91,4 +96,20 @@ model AuditLog {
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@map("audit_logs")
+}
+
+model OAuthAccount {
+  id                String   @id @default(uuid()) @db.Uuid
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId            String   @db.Uuid
+  provider          String   // 'google', 'facebook', 'microsoft'
+  providerAccountId String   @map("provider_account_id") // ID từ OAuth provider
+  email             String?  @db.Citext
+  name              String?
+  picture           String?
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@unique([provider, providerAccountId])
+  @@map("oauth_accounts")
 }
