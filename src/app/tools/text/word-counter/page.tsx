@@ -3,18 +3,17 @@
 import { ToolLayout } from "@/components/tool-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { useState } from "react";
+import { useLanguage } from "@/components/language-context";
 
 export default function WordCounterPage() {
   const [result, setResult] = useState<string>("");
+  const { t } = useLanguage();
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-3xl">
-      <div className="space-y-6">
+    <div className="container mx-auto px-4 py-6 max-w-3xl">
+      <div className="space-y-4">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">Word Counter</h1>
-          <p className="text-muted-foreground">
-            Count words, characters, sentences from text or files (.txt, .docx, .xlsx, .pdf)
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight">{t['tools.text.wordCounter.title'] || 'Word Counter'}</h1>
         </div>
 
         <Card>
@@ -22,6 +21,7 @@ export default function WordCounterPage() {
             <ToolLayout
               title=""
               description=""
+              detailedDescription={t['tools.text.wordCounter.detailedDescription'] || ''}
               accept={{
                 "text/plain": [".txt"],
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
@@ -30,7 +30,7 @@ export default function WordCounterPage() {
                 "application/pdf": [".pdf"],
               }}
               actionEndpoint="/api/text/word-counter"
-              submitButtonText="Count Words"
+              submitButtonText={t['tools.text.wordCounter.submit'] || 'Count Words'}
               multiple={false}
               onSuccess={(data) => {
                 console.log("Word counter result:", data);

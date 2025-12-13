@@ -7,6 +7,7 @@ import { Download } from "lucide-react"; // ⬅️ ĐÃ XÓA Loader2
 import { toast } from "sonner";
 import React, { useEffect, useState, useRef } from "react";
 import { Progress } from "@/components/ui/progress";
+import { useLanguage } from "@/components/language-context";
 
 type ActionState = {
   success: boolean;
@@ -18,6 +19,7 @@ type ActionState = {
 interface ToolLayoutProps {
   title: string;
   description: string;
+  detailedDescription?: string;
   action?: (state: any, formData: FormData) => Promise<ActionState>;
   actionEndpoint?: string;
   accept: Record<string, string[]>;
@@ -32,6 +34,7 @@ interface ToolLayoutProps {
 export function ToolLayout({
   title,
   description,
+  detailedDescription,
   action,
   actionEndpoint,
   accept,
@@ -42,6 +45,7 @@ export function ToolLayout({
   submitButtonIcon,
   onSuccess,
 }: ToolLayoutProps) {
+  const { t } = useLanguage();
   const [files, setFiles] = useState<FileWithId[]>([]);
   const [state, setState] = useState<ActionState>({ success: false, error: null, downloadUrl: null });
   const [isUploading, setIsUploading] = useState(false);
@@ -244,16 +248,26 @@ export function ToolLayout({
     xhr.send(formData);
   };
 
+  const displayDescription = detailedDescription || description;
+
   return (
-    <div className="container mx-auto px-4 py-12 max-w-3xl">
-      <div className="text-center mb-10 space-y-2">
-        <h1 className="text-4xl font-black tracking-tight text-foreground">{title}</h1>
-        <p className="text-lg text-muted-foreground">{description}</p>
+    <div className="container mx-auto px-4 py-6 max-w-3xl">
+      <div className="text-center mb-6 space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">{title}</h1>
       </div>
 
       <Card className="border shadow-lg overflow-hidden">
-        <CardContent className="p-8">
-          <form ref={formRef} onSubmit={handleFormSubmit} className="space-y-8">
+        <CardContent className="p-6">
+          {/* Tool Description Section */}
+          {displayDescription && (
+            <div className="mb-6 p-4 bg-muted/30 rounded-lg border border-border">
+              <p className="text-sm leading-relaxed text-foreground whitespace-pre-line">
+                {displayDescription}
+              </p>
+            </div>
+          )}
+
+          <form ref={formRef} onSubmit={handleFormSubmit} className="space-y-6">
             {Object.keys(accept).length > 0 && (
               <div className="bg-muted/30 p-2 rounded-xl border border-dashed border-border hover:bg-muted/50 transition-colors">
                 <FileUploader 
@@ -282,8 +296,8 @@ export function ToolLayout({
               </div>
             ) : (
               (files.length > 0 || Object.keys(accept).length === 0) && (
-                  <Button type="submit" disabled={isUploading} className="w-full h-12 text-lg font-medium bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-md active:scale-[0.98]">
-                    {submitButtonIcon && React.createElement(submitButtonIcon, { className: "mr-2 h-5 w-5" })}
+                  <Button type="submit" disabled={isUploading} className="w-full h-10 text-base font-medium bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-md active:scale-[0.98]">
+                    {submitButtonIcon && React.createElement(submitButtonIcon, { className: "mr-2 h-4 w-4" })}
                     {submitButtonText}
                   </Button>
               )
@@ -291,12 +305,12 @@ export function ToolLayout({
           </form>
 
           {state.success && state.downloadUrl && !(state as any).result?.includes?.('<html') && (
-            <div className="mt-8 p-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-center animate-in fade-in zoom-in duration-300">
-              <h3 className="text-xl font-bold text-green-800 dark:text-green-400 mb-2">Success!</h3>
-              <p className="text-green-700 dark:text-green-300 mb-6">Your document has been processed successfully.</p>
-              <Button size="lg" className="h-14 px-8 text-lg shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
+            <div className="mt-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-center animate-in fade-in zoom-in duration-300">
+              <h3 className="text-lg font-bold text-green-800 dark:text-green-400 mb-2">Success!</h3>
+              <p className="text-sm text-green-700 dark:text-green-300 mb-4">Your document has been processed successfully.</p>
+              <Button size="default" className="h-10 px-6 text-base shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
                 <a href={state.downloadUrl} download={state.newFileName || "download"}>
-                  <Download className="mr-2 h-6 w-6" /> Download Now
+                  <Download className="mr-2 h-4 w-4" /> Download Now
                 </a>
               </Button>
             </div>

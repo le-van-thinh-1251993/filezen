@@ -13,6 +13,7 @@ export default function EditPdfPage() {
     <ToolLayout
       title={t['tools.pdf.edit.title'] || 'Edit PDF'}
       description={t['tools.pdf.edit.description'] || 'Rotate pages in your PDF document.'}
+      detailedDescription={t['tools.pdf.edit.detailedDescription'] || ''}
       actionEndpoint="/api/pdf/edit"
       accept={{ "application/pdf": [".pdf"] }}
       multiple={false}

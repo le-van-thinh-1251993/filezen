@@ -134,10 +134,10 @@ export function FileUploader({
         <div
           {...getRootProps()}
           onClick={open}
-          className="group relative grid h-48 w-full cursor-pointer place-items-center rounded-lg border-2 border-dashed border-muted-foreground/25 px-5 py-2.5 text-center transition hover:bg-muted/25"
+          className="group relative grid h-32 w-full cursor-pointer place-items-center rounded-lg border-2 border-dashed border-muted-foreground/25 px-5 py-2.5 text-center transition hover:bg-muted/25"
         >
-          <div className="flex flex-col items-center justify-center gap-4 sm:px-5">
-            <UploadCloud className="h-8 w-8 text-muted-foreground" />
+          <div className="flex flex-col items-center justify-center gap-2 sm:px-5">
+            <UploadCloud className="h-6 w-6 text-muted-foreground" />
             {isDragActive ? (
               // 3. Thay text cứng bằng biến t
               <p className="font-medium text-muted-foreground">{t.dragDrop}</p>
@@ -287,7 +287,7 @@ function SortableFileItem({ fileWithId, previewUrl, onRemove, onImageLoad, isSel
           <X className="h-4 w-4" />
         </Button>
       </div>
-      <div className="relative w-full h-64 rounded-md overflow-hidden border bg-background">
+      <div className="relative w-full h-48 rounded-md overflow-hidden border bg-background">
         {previewUrl && file.type.startsWith("image/") ? (
           <Image
             src={previewUrl}

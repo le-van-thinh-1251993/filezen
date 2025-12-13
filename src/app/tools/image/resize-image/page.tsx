@@ -1,16 +1,19 @@
-﻿'use client';
+'use client';
 
 import { ToolLayout } from "@/components/tool-layout";
 import { Maximize2 } from "lucide-react";  // ✅ Icon đúng cho resize
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { useLanguage } from "@/components/language-context";
 
 export default function ResizeImagePage() {
+  const { t } = useLanguage();
   return (
     <ToolLayout
-      title="Resize Image"
-      description="Resize your images to any dimension while maintaining quality."
+      title={t['tools.image.resize.title'] || 'Resize Image'}
+      description={t['tools.image.resize.description'] || 'Resize your images to any dimension while maintaining quality.'}
+      detailedDescription={t['tools.image.resize.detailedDescription'] || ''}
       actionEndpoint="/api/image/resize"
       accept={{
         "image/jpeg": [".jpg", ".jpeg"],
@@ -19,19 +22,19 @@ export default function ResizeImagePage() {
         "image/gif": [".gif"],
       }}
       multiple={false}
-      submitButtonText="Resize Now"
+      submitButtonText={t['tools.image.resize.submit'] || 'Resize Now'}
       submitButtonIcon={Maximize2}  // ✅ Dùng Maximize2
     >
       <div className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-4">
             <div>
-              <Label htmlFor="width">Width (pixels)</Label>
+              <Label htmlFor="width">{t['ui.label.width'] || 'Width (pixels)'}</Label>
               <Input
                 id="width"
                 name="width"
                 type="number"
-                placeholder="e.g., 800"
+                placeholder={t['ui.placeholder.widthExample'] || 'e.g., 800'}
                 defaultValue={800}
                 min={1}
                 className="mt-1"
@@ -40,12 +43,12 @@ export default function ResizeImagePage() {
             </div>
             
             <div>
-              <Label htmlFor="height">Height (pixels)</Label>
+              <Label htmlFor="height">{t['ui.label.height'] || 'Height (pixels)'}</Label>
               <Input
                 id="height"
                 name="height"
                 type="number"
-                placeholder="e.g., 600"
+                placeholder={t['ui.placeholder.heightExample'] || 'e.g., 600'}
                 defaultValue={600}
                 min={1}
                 className="mt-1"

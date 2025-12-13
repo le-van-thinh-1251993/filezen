@@ -6,18 +6,21 @@ import { Slider } from "@/components/ui/slider";
 import { Card, CardContent } from "@/components/ui/card";
 import { useState } from "react";
 import ImagePreview from "@/features/image/components/ImagePreview";
+import { useLanguage } from "@/components/language-context";
 
 export default function CompressImagePage() {
+  const { t } = useLanguage();
   const [quality, setQuality] = useState(80);
 
   return (
     <ToolLayout
-      title="Compress Image"
-      description="Reduce image file size while maintaining good quality."
+      title={t['tools.image.compress.title'] || 'Compress Image'}
+      description={t['tools.image.compress.description'] || 'Reduce image file size while maintaining good quality.'}
+      detailedDescription={t['tools.image.compress.detailedDescription'] || ''}
       actionEndpoint="/api/image/compress"
       accept={{ "image/*": [".png", ".jpg", ".jpeg"] }}
       multiple={false}
-      submitButtonText="Compress Image"
+      submitButtonText={t['tools.image.compress.submit'] || 'Compress Image'}
       submitButtonIcon={Minimize2}
     >
       <Card>

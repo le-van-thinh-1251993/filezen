@@ -15,8 +15,10 @@ import {
 } from "@/components/ui/select";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { useLanguage } from "@/components/language-context";
 
 export default function LoremIpsumGeneratorPage() {
+  const { t } = useLanguage();
   const [type, setType] = useState("paragraphs");
   const [count, setCount] = useState(3);
   const [text, setText] = useState("");
@@ -40,25 +42,23 @@ export default function LoremIpsumGeneratorPage() {
   };
 
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="container mx-auto py-6 px-4">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">Lorem Ipsum Generator</h1>
-        <p className="text-muted-foreground mb-6">
-          Generate placeholder text for your designs and mockups
-        </p>
+        <h1 className="text-3xl font-bold mb-2">{t['tools.generator.loremIpsum.title'] || 'Lorem Ipsum Generator'}</h1>
 
         <ToolLayout
           title=""
           description=""
+          detailedDescription={t['tools.generator.loremIpsum.detailedDescription'] || ''}
           accept={{}}
           actionEndpoint="/api/generator/lorem-ipsum"
-          submitButtonText="Generate Text"
+          submitButtonText={t['tools.generator.loremIpsum.submit'] || 'Generate Text'}
           onSuccess={handleSuccess}
         >
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="type">Type</Label>
+                <Label htmlFor="type">{t['ui.label.type'] || 'Type'}</Label>
                 <Select value={type} onValueChange={setType} name="type">
                   <SelectTrigger>
                     <SelectValue />
@@ -72,7 +72,7 @@ export default function LoremIpsumGeneratorPage() {
               </div>
 
               <div>
-                <Label htmlFor="count">Count</Label>
+                <Label htmlFor="count">{t['ui.label.count'] || 'Count'}</Label>
                 <Input
                   id="count"
                   name="count"

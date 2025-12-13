@@ -9,8 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { useLanguage } from "@/components/language-context";
 
 export default function PasswordGeneratorPage() {
+  const { t } = useLanguage();
   const [length, setLength] = useState(16);
   const [useUppercase, setUseUppercase] = useState(true);
   const [useLowercase, setUseLowercase] = useState(true);
@@ -38,19 +40,17 @@ export default function PasswordGeneratorPage() {
   };
 
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="container mx-auto py-6 px-4">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">Password Generator</h1>
-        <p className="text-muted-foreground mb-6">
-          Generate strong, secure passwords with customizable options
-        </p>
+        <h1 className="text-3xl font-bold mb-2">{t['tools.generator.password.title'] || 'Password Generator'}</h1>
 
         <ToolLayout
           title=""
           description=""
+          detailedDescription={t['tools.generator.password.detailedDescription'] || ''}
           accept={{}}
           actionEndpoint="/api/generator/password"
-          submitButtonText="Generate Password"
+          submitButtonText={t['tools.generator.password.submit'] || 'Generate Password'}
           onSuccess={handleSuccess}
         >
           <div className="space-y-6">

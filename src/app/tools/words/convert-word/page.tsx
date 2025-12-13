@@ -1,11 +1,13 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { ToolLayout } from "@/components/tool-layout";
 import { FileText } from "lucide-react";
-import WordPreview from "@/features/word/components/WordPreview"; 
+import WordPreview from "@/features/word/components/WordPreview";
+import { useLanguage } from "@/components/language-context"; 
 
 export default function WordToTextPage() {
+  const { t } = useLanguage();
   const [extractedText, setExtractedText] = useState<string | undefined>(undefined);
 
   const handleSuccess = (result: any) => {
@@ -16,8 +18,9 @@ export default function WordToTextPage() {
 
   return (
     <ToolLayout
-      title="Document to Text"
-      description="Extract text content from Word (.docx), PDF, Excel (.xlsx, .xls), and Text (.txt) files."
+      title={t['tools.word.extract.title'] || 'Document to Text'}
+      description={t['tools.word.extract.description'] || 'Extract text content from Word (.docx), PDF, Excel (.xlsx, .xls), and Text (.txt) files.'}
+      detailedDescription={t['tools.word.extract.detailedDescription'] || ''}
       actionEndpoint="/api/word/convert"
       accept={{
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
@@ -27,7 +30,7 @@ export default function WordToTextPage() {
         "text/plain": [".txt"]
       }}
       multiple={false}
-      submitButtonText="Extract Text"
+      submitButtonText={t['tools.word.convert.submit'] || 'Extract Text'}
       submitButtonIcon={FileText}
       onSuccess={handleSuccess}
     >

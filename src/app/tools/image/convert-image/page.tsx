@@ -5,16 +5,19 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Card, CardContent } from "@/components/ui/card";
 import ImagePreview from "@/features/image/components/ImagePreview";
+import { useLanguage } from "@/components/language-context";
 
 export default function ConvertImagePage() {
+  const { t } = useLanguage();
   return (
     <ToolLayout
-      title="Convert Image"
-      description="Convert your images to JPG, PNG, or WEBP format."
+      title={t['tools.image.convert.title'] || 'Convert Image'}
+      description={t['tools.image.convert.description'] || 'Convert your images to JPG, PNG, or WEBP format.'}
+      detailedDescription={t['tools.image.convert.detailedDescription'] || ''}
       actionEndpoint="/api/image/convert"
       accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
       multiple={false}
-      submitButtonText="Convert Image"
+      submitButtonText={t['tools.image.convert.submit'] || 'Convert Image'}
       submitButtonIcon={Repeat}
     >
       <Card>

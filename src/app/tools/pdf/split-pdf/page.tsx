@@ -15,6 +15,7 @@ export default function SplitPdfPage() {
     <ToolLayout
       title={t['tools.pdf.split.title'] || 'Split PDF'}
       description={t['tools.pdf.split.description'] || 'Extract specific pages from your PDF file instantly.'}
+      detailedDescription={t['tools.pdf.split.detailedDescription'] || ''}
       actionEndpoint={endpoint}
       accept={{ "application/pdf": [".pdf"] }}
       multiple={false}

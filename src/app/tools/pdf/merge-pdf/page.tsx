@@ -15,6 +15,7 @@ export default function MergePdfPage() {
     <ToolLayout
       title={t['tools.pdf.merge.title'] || 'Merge PDF'}
       description={t['tools.pdf.merge.description'] || 'Combine multiple PDF files into a single, organized document.'}
+      detailedDescription={t['tools.pdf.merge.detailedDescription'] || ''}
       accept={{ "application/pdf": [".pdf"] }}
       multiple={true} // Allow multiple files
       submitButtonText={t['tools.pdf.merge.submit'] || 'Merge PDFs'}

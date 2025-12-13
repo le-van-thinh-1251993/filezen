@@ -8,10 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Copy, Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useLanguage } from "@/components/language-context";
 
 export default function CaseConverterPage() {
   const [results, setResults] = useState<{ [key: string]: string } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const { t } = useLanguage();
 
   const caseLabels: { [key: string]: string } = {
     uppercase: "UPPERCASE",
@@ -35,13 +37,10 @@ export default function CaseConverterPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-4xl">
-      <div className="space-y-6">
+    <div className="container mx-auto px-4 py-6 max-w-4xl">
+      <div className="space-y-4">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">Case Converter</h1>
-          <p className="text-muted-foreground">
-            Convert your text to different letter cases instantly
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight">{t['tools.text.caseConverter.title'] || 'Case Converter'}</h1>
         </div>
 
         <Card>
@@ -49,9 +48,10 @@ export default function CaseConverterPage() {
             <ToolLayout
               title=""
               description=""
+              detailedDescription={t['tools.text.caseConverter.detailedDescription'] || ''}
               accept={{}}
               actionEndpoint="/api/text/case-converter"
-              submitButtonText="Convert"
+              submitButtonText={t['tools.text.caseConverter.submit'] || 'Convert'}
               onSuccess={(data) => {
                 if (data.results) {
                   setResults(data.results);
@@ -59,12 +59,12 @@ export default function CaseConverterPage() {
               }}
             >
               <div className="space-y-2">
-                <Label htmlFor="text">Enter your text</Label>
+                <Label htmlFor="text">{t['ui.label.enterText'] || 'Enter your text'}</Label>
                 <Textarea
                   id="text"
                   name="text"
-                  placeholder="Type or paste your text here..."
-                  className="min-h-[150px] font-mono text-sm"
+                  placeholder={t['ui.placeholder.typeOrPaste'] || 'Type or paste your text here...'}
+                  className="min-h-[120px] font-mono text-sm"
                 />
               </div>
             </ToolLayout>

@@ -8,8 +8,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
+import { useLanguage } from "@/components/language-context";
 
 export default function UrlEncoderPage() {
+  const { t } = useLanguage();
   const [text, setText] = useState("");
   const [results, setResults] = useState<{
     encoded: string;
@@ -38,40 +40,29 @@ export default function UrlEncoderPage() {
   };
 
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="container mx-auto py-6 px-4">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">URL Encoder/Decoder</h1>
-        <p className="text-muted-foreground mb-6">
-          Encode special characters in URLs for safe transmission, or decode encoded URLs back to readable text
-        </p>
-
-        <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-          <h3 className="font-semibold text-blue-900 mb-2">💡 Chức năng:</h3>
-          <ul className="text-sm text-blue-800 space-y-1">
-            <li>• <strong>Encode (Mã hóa):</strong> Chuyển ký tự đặc biệt thành %XX để dùng trong URL</li>
-            <li>• <strong>Decode (Giải mã):</strong> Chuyển %XX về ký tự gốc để đọc được</li>
-            <li>• <strong>Ví dụ:</strong> &quot;Xin chào&quot; → &quot;Xin%20ch%C3%A0o&quot; (encode) và ngược lại (decode)</li>
-          </ul>
-        </div>
+        <h1 className="text-3xl font-bold mb-2">{t['tools.text.urlEncoder.title'] || 'URL Encoder/Decoder'}</h1>
 
         <ToolLayout
           title=""
           description=""
+          detailedDescription={t['tools.text.urlEncoder.detailedDescription'] || ''}
           accept={{}}
           actionEndpoint="/api/text/url-encoder"
-          submitButtonText="Convert"
+          submitButtonText={t['tools.text.urlEncoder.submit'] || 'Convert'}
           onSuccess={handleSuccess}
         >
           <div className="space-y-4">
             <div>
-              <Label htmlFor="text">Enter URL or Text</Label>
+              <Label htmlFor="text">{t['ui.label.enterUrlOrText'] || 'Enter URL or Text'}</Label>
               <Textarea
                 id="text"
                 name="text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Enter URL or text to encode/decode..."
-                rows={6}
+                placeholder={t['ui.placeholder.enterUrlOrText'] || 'Enter URL or text to encode/decode...'}
+                rows={4}
                 required
               />
             </div>

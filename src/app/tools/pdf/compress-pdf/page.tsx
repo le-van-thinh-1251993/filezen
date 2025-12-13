@@ -15,6 +15,7 @@ export default function CompressPdfPage() {
     <ToolLayout
       title={t['tools.pdf.compress.title'] || 'Compress PDF'}
       description={t['tools.pdf.compress.description'] || 'Reduce the file size of your PDF while optimizing for maximal quality.'}
+      detailedDescription={t['tools.pdf.compress.detailedDescription'] || ''}
       accept={{ "application/pdf": [".pdf"] }}
       multiple={false}
       submitButtonText={t['tools.pdf.compress.submit'] || 'Compress PDF'}

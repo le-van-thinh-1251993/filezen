@@ -5,16 +5,19 @@
  import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
  import { Card, CardContent } from "@/components/ui/card";
  import ImagePreview from "@/features/image/components/ImagePreview";
+ import { useLanguage } from "@/components/language-context";
  
  export default function EditImagePage() {
+   const { t } = useLanguage();
    return (
      <ToolLayout
-       title="Edit Image"
-       description="Rotate, flip, and apply filters to your images."
+       title={t['tools.image.edit.title'] || 'Edit Image'}
+       description={t['tools.image.edit.description'] || 'Rotate, flip, and apply filters to your images.'}
+       detailedDescription={t['tools.image.edit.detailedDescription'] || ''}
       actionEndpoint="/api/image/edit"
        accept={{ "image/*": [".png", ".jpg", ".jpeg"] }}
        multiple={false}
-       submitButtonText="Apply Changes"
+       submitButtonText={t['tools.image.edit.submit'] || 'Apply Changes'}
        submitButtonIcon={Wand2}
      >
       <Card>

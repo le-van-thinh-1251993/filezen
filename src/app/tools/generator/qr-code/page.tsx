@@ -16,8 +16,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
+import { useLanguage } from "@/components/language-context";
 
 export default function QrCodeGeneratorPage() {
+  const { t } = useLanguage();
   const [text, setText] = useState("");
   const [size, setSize] = useState("300");
   const [errorCorrection, setErrorCorrection] = useState("M");
@@ -44,38 +46,36 @@ export default function QrCodeGeneratorPage() {
   };
 
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="container mx-auto py-6 px-4">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">QR Code Generator</h1>
-        <p className="text-muted-foreground mb-6">
-          Generate QR codes from text, URLs, or any data
-        </p>
+        <h1 className="text-3xl font-bold mb-2">{t['tools.generator.qrCode.title'] || 'QR Code Generator'}</h1>
 
         <ToolLayout
           title=""
           description=""
+          detailedDescription={t['tools.generator.qrCode.detailedDescription'] || ''}
           accept={{}}
           actionEndpoint="/api/generator/qr-code"
-          submitButtonText="Generate QR Code"
+          submitButtonText={t['tools.generator.qrCode.submit'] || 'Generate QR Code'}
           onSuccess={handleSuccess}
         >
           <div className="space-y-4">
             <div>
-              <Label htmlFor="text">Text or URL</Label>
+              <Label htmlFor="text">{t['ui.label.textOrUrl'] || 'Text or URL'}</Label>
               <Textarea
                 id="text"
                 name="text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Enter URL, text, or data to encode in QR code..."
-                rows={4}
+                placeholder={t['ui.placeholder.qrCodeInput'] || 'Enter URL, text, or data to encode in QR code...'}
+                rows={3}
                 required
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="size">Size (px)</Label>
+                <Label htmlFor="size">{t['ui.label.size'] || 'Size (px)'}</Label>
                 <Input
                   id="size"
                   name="size"
@@ -89,7 +89,7 @@ export default function QrCodeGeneratorPage() {
               </div>
 
               <div>
-                <Label htmlFor="errorCorrection">Error Correction</Label>
+                <Label htmlFor="errorCorrection">{t['ui.label.errorCorrection'] || 'Error Correction'}</Label>
                 <Select
                   value={errorCorrection}
                   onValueChange={setErrorCorrection}

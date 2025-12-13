@@ -1,19 +1,19 @@
 "use client";
 
 import { ToolLayout } from "@/components/tool-layout";
+import { useLanguage } from "@/components/language-context";
 
 export default function ExcelToJsonPage() {
+  const { t } = useLanguage();
   return (
-    <div className="container mx-auto py-8 px-4">
+    <div className="container mx-auto py-6 px-4">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">Excel to JSON</h1>
-        <p className="text-muted-foreground mb-6">
-          Convert Excel spreadsheets to JSON array format
-        </p>
+        <h1 className="text-3xl font-bold mb-2">{t['tools.excel.toJson.title'] || 'Excel to JSON'}</h1>
 
         <ToolLayout
-          title="Upload Excel File"
-          description="Select an Excel file (.xlsx, .xls, .csv) to convert to JSON"
+          title=""
+          description=""
+          detailedDescription={t['tools.excel.toJson.detailedDescription'] || ''}
           accept={{
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
             "application/vnd.ms-excel": [".xls"],
@@ -21,7 +21,7 @@ export default function ExcelToJsonPage() {
           }}
           actionEndpoint="/api/excel/to-json"
           multiple={false}
-          submitButtonText="Convert to JSON"
+          submitButtonText={t['tools.excel.toJson.submit'] || 'Convert to JSON'}
         />
       </div>
     </div>
