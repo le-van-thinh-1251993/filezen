@@ -3,7 +3,6 @@ import { prisma } from "@/lib/prisma";
 import { extractSessionToken, validateSession } from "@/lib/auth";
 import { withLogging, createErrorResponse } from "@/lib/middleware";
 import { z } from "zod";
-import { logAuth } from "@/lib/logger";
 import { getClientIp } from "@/lib/auth";
 
 const updateProfileSchema = z.object({

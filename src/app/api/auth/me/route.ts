@@ -56,7 +56,13 @@ export async function GET(req: NextRequest) {
       }
 
       // Get OAuth accounts
-      let oauthAccounts = [];
+      let oauthAccounts: Array<{
+        id: string;
+        provider: string;
+        email: string | null;
+        name: string | null;
+        picture: string | null;
+      }> = [];
       try {
         oauthAccounts = await prisma.oAuthAccount.findMany({
           where: { userId: session.user.id },

@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { prisma } from "./prisma";
-import { createAndStoreSession, attachSessionCookie } from "./auth";
-import { NextRequest, NextResponse } from "next/server";
+import { createAndStoreSession } from "./auth";
+import { NextRequest } from "next/server";
 
 export type OAuthProvider = "google" | "facebook" | "microsoft";
 

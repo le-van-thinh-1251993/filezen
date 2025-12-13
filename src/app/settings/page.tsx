@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { User, CreditCard, FileText, LogOut, Settings as SettingsIcon, Crown } from 'lucide-react';
+import { User, CreditCard, Crown, Shield } from 'lucide-react';
 import { useLanguage } from '@/components/language-context';
 
 interface UserData {
@@ -51,17 +51,6 @@ export default function SettingsPage() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-      // Redirect to home page after logout
-      window.location.href = '/';
-    } catch (error) {
-      console.error('Logout error:', error);
-      // Still redirect even if API call fails
-      window.location.href = '/';
-    }
-  };
 
   if (loading) {
     return (
@@ -140,6 +129,22 @@ export default function SettingsPage() {
                   <span className="text-sm font-medium">{t['settings.payment'] || 'Invoices'}</span>
                 </button>
               </div>
+
+              {/* Admin Dashboard Section - Only for super_admin */}
+              {user.role === 'super_admin' && (
+                <div className="mt-4">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-2">
+                    {t['settings.admin'] || 'Admin'}
+                  </p>
+                  <Link
+                    href="/admin/login?returnUrl=/admin"
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-muted-foreground hover:bg-muted/50"
+                  >
+                    <Shield className="h-5 w-5" />
+                    <span className="text-sm font-medium">{t['settings.adminDashboard'] || 'Admin Dashboard'}</span>
+                  </Link>
+                </div>
+              )}
             </nav>
           </aside>
 

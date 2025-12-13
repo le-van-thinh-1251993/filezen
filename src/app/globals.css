@@ -195,6 +195,19 @@ body:has(.login-container) footer {
   left: -9999px !important;
 }
 
+/* Hide header and footer on admin pages (but not on login page) */
+body:has([data-admin-layout]:not([data-admin-login])) header,
+body:has([data-admin-layout]:not([data-admin-login])) footer {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
 body:has(.login-container) main {
   padding: 0 !important;
   margin: 0 !important;

@@ -7,7 +7,6 @@ import { Download } from "lucide-react"; // ⬅️ ĐÃ XÓA Loader2
 import { toast } from "sonner";
 import React, { useEffect, useState, useRef } from "react";
 import { Progress } from "@/components/ui/progress";
-import { useLanguage } from "@/components/language-context";
 
 type ActionState = {
   success: boolean;
@@ -45,7 +44,6 @@ export function ToolLayout({
   submitButtonIcon,
   onSuccess,
 }: ToolLayoutProps) {
-  const { t } = useLanguage();
   const [files, setFiles] = useState<FileWithId[]>([]);
   const [state, setState] = useState<ActionState>({ success: false, error: null, downloadUrl: null });
   const [isUploading, setIsUploading] = useState(false);

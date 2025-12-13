@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildOAuthUrl, generateOAuthState, getOAuthConfig, type OAuthProvider } from "@/lib/oauth";
 import { createErrorResponse } from "@/lib/middleware";
+import { generateRequestId } from "@/lib/logger";
 
 export async function GET(
   req: NextRequest,
@@ -12,11 +13,12 @@ export async function GET(
 
     // Validate provider
     if (!["google", "facebook", "microsoft"].includes(provider)) {
+      const requestId = generateRequestId();
       return createErrorResponse(
         "OAUTH_001",
         "Invalid OAuth provider",
         400,
-        undefined
+        requestId
       );
     }
 
@@ -29,11 +31,12 @@ export async function GET(
         ? "FACEBOOK_CLIENT_ID and FACEBOOK_CLIENT_SECRET"
         : "MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET";
       
+      const requestId = generateRequestId();
       return createErrorResponse(
         "OAUTH_002",
         `${provider.charAt(0).toUpperCase() + provider.slice(1)} OAuth is not configured. Please set ${envVarName} in your .env file.`,
         500,
-        undefined
+        requestId
       );
     }
 
@@ -62,11 +65,12 @@ export async function GET(
     return response;
   } catch (error: any) {
     console.error("OAuth initiation error:", error);
+    const requestId = generateRequestId();
     return createErrorResponse(
       "OAUTH_500",
       `Internal server error: ${error.message || "Unknown error"}`,
       500,
-      undefined
+      requestId
     );
   }
 }

@@ -6,7 +6,6 @@ import {
 import { attachSessionCookie } from "@/lib/auth";
 import { createErrorResponse } from "@/lib/middleware";
 import { withLogging } from "@/lib/middleware";
-import { logAuth } from "@/lib/logger";
 import { getClientIp } from "@/lib/auth";
 
 export async function GET(
@@ -78,7 +77,7 @@ export async function GET(
         email: user.email,
         provider,
       });
-      logAuth("oauth_login_success", {
+      logger.info("OAuth login successful", {
         userId: user.id,
         email: user.email,
         ip,
@@ -98,10 +97,12 @@ export async function GET(
 
       return response;
     } catch (error: any) {
+      const resolvedParams = params instanceof Promise ? await params : params;
+      const providerName = resolvedParams?.provider || "unknown";
       logger.error("OAuth callback error", {
         error: error.message,
         stack: error.stack,
-        provider,
+        provider: providerName,
       });
       return NextResponse.redirect(
         new URL(`/login?error=oauth_failed`, req.url)

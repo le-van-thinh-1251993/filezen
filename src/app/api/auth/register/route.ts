@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { attachSessionCookie, createAndStoreSession, hashPassword, getClientIp } from "@/lib/auth";
+import { createAndStoreSession, hashPassword, getClientIp } from "@/lib/auth";
 import { withLogging, createErrorResponse } from "@/lib/middleware";
 import { registerSchema } from "@/lib/validation";
 import { logAuth } from "@/lib/logger";
