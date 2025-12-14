@@ -5,7 +5,7 @@ import { ToolLayout } from "@/components/tool-layout";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
@@ -55,17 +55,23 @@ export default function PasswordGeneratorPage() {
         >
           <div className="space-y-6">
             <div>
-              <Label htmlFor="length">Password Length: {length}</Label>
-              <Input
+              <div className="flex justify-between items-center mb-2">
+                <Label htmlFor="length">Password Length: {length}</Label>
+                <span className="px-3 py-1 text-sm font-bold text-primary bg-primary/10 rounded-full">
+                  {length}
+                </span>
+              </div>
+              <Slider
                 id="length"
                 name="length"
-                type="range"
-                min="4"
-                max="128"
-                value={length}
-                onChange={(e) => setLength(parseInt(e.target.value))}
+                min={4}
+                max={128}
+                step={1}
+                value={[length]}
+                onValueChange={(value) => setLength(value[0])}
                 className="mt-2"
               />
+              <input type="hidden" name="length" value={length} />
             </div>
 
             <div className="space-y-3">

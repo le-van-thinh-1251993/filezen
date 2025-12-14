@@ -8,6 +8,19 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  webpack: (config, { isServer }) => {
+    if (isServer) {
+      // Ignore pdfjs-dist worker files in server-side builds
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        'pdfjs-dist/build/pdf.worker.min.mjs': false,
+        'pdfjs-dist/build/pdf.worker.min.js': false,
+        'pdfjs-dist/build/pdf.worker.mjs': false,
+        'pdfjs-dist/build/pdf.worker.js': false,
+      };
+    }
+    return config;
+  },
 };
 
 export default nextConfig;

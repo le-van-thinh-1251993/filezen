@@ -1,12 +1,10 @@
 "use server";
 
 import { ActionState } from "@/types/actions";
-import { PDFDocument } from "pdf-lib";
 import path from "path";
 import { promises as fs } from "fs";
 import { v4 as uuidv4 } from "uuid";
 import JSZip from "jszip";
-// ...existing code...
 
 const TEMP_DIR = path.join(process.cwd(), "temp");
 
@@ -19,95 +17,304 @@ async function ensureTempDir() {
 }
 
 /**
- * Convert PDF page to image using Poppler (pdftoppm)
+ * Convert PDF to images using @pardnchiu/pdf2image (pure JavaScript, no external binaries)
+ * Note: Currently not used, kept for potential future use
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+async function convertPdfToImages(
+  pdfBuffer: Buffer,
+  format: string,
+  quality: number
+): Promise<Buffer[]> {
+  try {
+    // Save PDF to temp file (required by @pardnchiu/pdf2image)
+    const tempPdfPath = path.join(TEMP_DIR, `temp_${uuidv4()}.pdf`);
+    await fs.writeFile(tempPdfPath, pdfBuffer);
+    
+    try {
+      // Import @pardnchiu/pdf2image
+      // @ts-expect-error - No type definitions available
+      const { pdf2image } = await import("@pardnchiu/pdf2image");
+      
+      // Create converter instance
+      const converter = new pdf2image({
+        filename: "page",
+        file: [tempPdfPath],
+        scale: 2.0, // High quality (300 DPI)
+        type: format === "jpg" || format === "jpeg" ? "jpg" : format === "webp" ? "webp" : "png",
+      });
+      
+      // Convert PDF to images
+      const images = await converter.convert();
+      
+      // Convert data URLs to buffers
+      const imageBuffers: Buffer[] = [];
+      const sharp = (await import("sharp")).default;
+      
+      for (const imageDataUrl of images) {
+        // Extract base64 data from data URL
+        const base64Data = imageDataUrl.split(",")[1];
+        const imageBuffer = Buffer.from(base64Data, "base64");
+        
+        // Process with sharp to apply quality settings
+        let finalBuffer: Buffer;
+        if (format === "jpg" || format === "jpeg") {
+          finalBuffer = await sharp(imageBuffer).jpeg({ quality }).toBuffer();
+        } else if (format === "webp") {
+          finalBuffer = await sharp(imageBuffer).webp({ quality }).toBuffer();
+        } else {
+          // PNG (default)
+          finalBuffer = imageBuffer;
+        }
+        
+        imageBuffers.push(finalBuffer);
+      }
+      
+      // Cleanup temp file
+      await fs.unlink(tempPdfPath).catch(() => {});
+      
+      return imageBuffers;
+      
+    } catch (libError) {
+      // If @pardnchiu/pdf2image fails, fallback to pdfjs-dist + canvas
+      await fs.unlink(tempPdfPath).catch(() => {});
+      throw libError;
+    }
+    
+  } catch (error) {
+    console.error("Error converting PDF to images:", error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to convert PDF to images: ${errorMessage}`);
+  }
+}
+
+/**
+ * Convert PDF page to image using Puppeteer (navigate directly to PDF file)
  */
 async function convertPdfPageToImage(
   pdfBuffer: Buffer,
   pageIndex: number,
   format: string,
   quality: number,
-  pageCount: number
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _pageCount: number
 ): Promise<Buffer> {
-  const sharp = (await import("sharp")).default;
-  const Poppler = (await import("node-poppler")).default;
+  const puppeteer = await import("puppeteer");
+  const tempPdfPath = path.join(TEMP_DIR, `temp_${uuidv4()}.pdf`);
   
+  await fs.writeFile(tempPdfPath, pdfBuffer);
+  
+  let browser;
   try {
-    // Save PDF to temp file
-    const tempPdfPath = path.join(TEMP_DIR, `temp_${uuidv4()}.pdf`);
-    const tempOutputPrefix = path.join(TEMP_DIR, `page_${uuidv4()}`);
-    
-    await fs.writeFile(tempPdfPath, pdfBuffer);
-    
-    // Use Poppler to convert PDF to image
-    const poppler = new Poppler();
-    
-    // Convert specific page to PNG
-    const outputImagePath = `${tempOutputPrefix}.png`;
-    
-    await poppler.pdfToCairo(tempPdfPath, outputImagePath, {
-      firstPageToConvert: pageIndex + 1,
-      lastPageToConvert: pageIndex + 1,
-      pngFile: true,
-      singleFile: true,
-      resolutionXAxis: 150,
-      resolutionYAxis: 150,
+    // Launch Puppeteer browser with additional args for PDF rendering
+    browser = await puppeteer.launch({
+      headless: true,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--disable-web-security', // Allow file:// URLs
+        '--allow-file-access-from-files', // Allow file:// URLs
+        '--disable-features=IsolateOrigins,site-per-process', // Help with PDF rendering
+      ],
     });
     
-    // Read generated image
-    let imageBuffer = await fs.readFile(outputImagePath);
+    const page = await browser.newPage();
     
-    // Convert to requested format
-    if (format === "jpg") {
-      const jpgBuffer = await sharp(imageBuffer).jpeg({ quality }).toBuffer();
-      imageBuffer = Buffer.from(jpgBuffer);
+    // Set viewport for high quality
+    await page.setViewport({
+      width: 2480, // A4 width at 300 DPI
+      height: 3508, // A4 height at 300 DPI
+      deviceScaleFactor: 2, // 2x scale = 600 DPI (high quality)
+    });
+    
+    // Normalize path for file:// URL (Windows needs forward slashes)
+    const normalizedPath = tempPdfPath.replace(/\\/g, '/');
+    const fileUrl = `file:///${normalizedPath}#page=${pageIndex + 1}`;
+    
+    // Method 1: Try navigating directly to PDF file
+    let navigationSuccess = false;
+    try {
+      await page.goto(fileUrl, {
+        waitUntil: 'load', // Changed from 'networkidle0' to 'load' for better compatibility
+        timeout: 90000, // Increased timeout
+      });
+      // Wait a bit for PDF to fully render
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      navigationSuccess = true;
+    } catch (gotoError) {
+      console.warn(`Direct PDF navigation failed, trying iframe approach:`, gotoError);
+    }
+    
+    // Method 2: If direct navigation fails, use iframe in HTML
+    if (!navigationSuccess) {
+      try {
+        // Create HTML page with iframe to embed PDF
+        const htmlContent = `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <style>
+                * {
+                  margin: 0;
+                  padding: 0;
+                  box-sizing: border-box;
+                }
+                html, body {
+                  width: 100%;
+                  height: 100%;
+                  overflow: hidden;
+                  background: white;
+                }
+                iframe {
+                  width: 100%;
+                  height: 100%;
+                  border: none;
+                  display: block;
+                }
+              </style>
+            </head>
+            <body>
+              <iframe src="${fileUrl}" type="application/pdf" width="100%" height="100%"></iframe>
+            </body>
+          </html>
+        `;
+        
+        // Navigate to data URL with HTML content
+        await page.goto(`data:text/html;charset=utf-8,${encodeURIComponent(htmlContent)}`, {
+          waitUntil: 'load', // Changed from 'networkidle0' to 'load'
+          timeout: 90000, // Increased timeout
+        });
+        
+        // Wait for iframe element to load
+        await page.waitForSelector('iframe', { timeout: 30000 });
+        
+        // Wait for PDF content to render - use polling instead of waitForFunction
+        let attempts = 0;
+        const maxAttempts = 30; // 30 seconds total
+        while (attempts < maxAttempts) {
+          const iframe = await page.$('iframe');
+          if (iframe) {
+            const box = await iframe.boundingBox();
+            if (box && box.width > 100 && box.height > 100) {
+              break;
+            }
+          }
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          attempts++;
+        }
+        
+        // Additional wait for PDF to fully render
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        navigationSuccess = true;
+      } catch (iframeError) {
+        console.warn(`Iframe approach failed, trying embed approach:`, iframeError);
+      }
+    }
+    
+    // Method 3: If both fail, try using embed tag with base64 data URI (smaller PDFs only)
+    if (!navigationSuccess && pdfBuffer.length < 10 * 1024 * 1024) { // Only for PDFs < 10MB
+      try {
+        const pdfBase64 = pdfBuffer.toString('base64');
+        const pdfDataUri = `data:application/pdf;base64,${pdfBase64}#page=${pageIndex + 1}`;
+        
+        const htmlContent = `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <style>
+                * {
+                  margin: 0;
+                  padding: 0;
+                  box-sizing: border-box;
+                }
+                html, body {
+                  width: 100%;
+                  height: 100%;
+                  overflow: hidden;
+                  background: white;
+                }
+                embed {
+                  width: 100%;
+                  height: 100%;
+                  border: none;
+                  display: block;
+                }
+              </style>
+            </head>
+            <body>
+              <embed src="${pdfDataUri}" type="application/pdf" width="100%" height="100%">
+            </body>
+          </html>
+        `;
+        
+        await page.goto(`data:text/html;charset=utf-8,${encodeURIComponent(htmlContent)}`, {
+          waitUntil: 'load', // Changed from 'networkidle0' to 'load'
+          timeout: 90000, // Increased timeout
+        });
+        
+        await page.waitForSelector('embed', { timeout: 30000 });
+        // Wait for PDF to render
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        navigationSuccess = true;
+      } catch (embedError) {
+        console.warn(`Embed approach failed:`, embedError);
+        throw new Error(`All PDF rendering methods failed. Last error: ${embedError instanceof Error ? embedError.message : String(embedError)}`);
+      }
+    } else if (!navigationSuccess) {
+      throw new Error(`Failed to navigate to PDF. File may be too large for data URI method.`);
+    }
+    
+    // Additional wait for PDF content to fully render (only if not already waited)
+    if (!navigationSuccess || navigationSuccess) {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    
+    // Take screenshot of the PDF page
+    const screenshotBuffer = await page.screenshot({
+      type: 'png',
+      fullPage: true,
+    });
+    
+    await browser.close();
+    browser = null;
+    
+    // Process image with sharp to convert format and apply quality
+    const sharp = (await import("sharp")).default;
+    let finalBuffer: Buffer;
+    
+    if (format === "jpg" || format === "jpeg") {
+      finalBuffer = await sharp(screenshotBuffer).jpeg({ quality }).toBuffer();
+    } else if (format === "webp") {
+      finalBuffer = await sharp(screenshotBuffer).webp({ quality }).toBuffer();
+    } else {
+      // PNG (default)
+      finalBuffer = screenshotBuffer as Buffer;
+    }
+    
+    // Cleanup
+    await fs.unlink(tempPdfPath).catch(() => {});
+    
+    return finalBuffer;
+    
+  } catch (error) {
+    console.error(`Error converting PDF page ${pageIndex + 1}:`, error);
+    
+    // Cleanup browser if still open
+    if (browser) {
+      try {
+        await browser.close();
+      } catch {
+        // Ignore cleanup errors
+      }
     }
     
     // Cleanup temp files
     await fs.unlink(tempPdfPath).catch(() => {});
-    await fs.unlink(outputImagePath).catch(() => {});
     
-    return imageBuffer;
-    
-  } catch (error) {
-    // Poppler failed, return placeholder with page info
-    console.error("PDF rendering error:", error);
-    
-    const svgText = `
-      <svg width="1200" height="1600" xmlns="http://www.w3.org/2000/svg">
-        <rect width="100%" height="100%" fill="#f9fafb"/>
-        <rect x="50" y="50" width="1100" height="1500" fill="white" stroke="#e5e7eb" stroke-width="2"/>
-        
-        <text x="50%" y="35%" font-family="Arial, sans-serif" font-size="64" font-weight="bold" text-anchor="middle" fill="#1f2937">
-          📄
-        </text>
-        <text x="50%" y="42%" font-family="Arial, sans-serif" font-size="48" font-weight="bold" text-anchor="middle" fill="#374151">
-          Page ${pageIndex + 1}
-        </text>
-        <text x="50%" y="48%" font-family="Arial, sans-serif" font-size="24" text-anchor="middle" fill="#6b7280">
-          of ${pageCount} pages
-        </text>
-        
-        <line x1="300" y1="820" x2="900" y2="820" stroke="#e5e7eb" stroke-width="2"/>
-        
-        <text x="50%" y="56%" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" fill="#9ca3af">
-          Preview placeholder - Actual PDF content cannot be rendered
-        </text>
-        <text x="50%" y="60%" font-family="Arial, sans-serif" font-size="18" text-anchor="middle" fill="#9ca3af">
-          Server-side PDF rendering requires external dependencies
-        </text>
-        <text x="50%" y="64%" font-family="Arial, sans-serif" font-size="18" text-anchor="middle" fill="#9ca3af">
-          (Poppler/Ghostscript binaries not available)
-        </text>
-      </svg>
-    `;
-    
-    let buffer = await sharp(Buffer.from(svgText)).toBuffer();
-    
-    if (format === "jpg") {
-      buffer = await sharp(buffer).jpeg({ quality }).toBuffer();
-    }
-    
-    return buffer;
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    throw new Error(`Failed to render PDF page ${pageIndex + 1} using Puppeteer: ${errorMessage}`);
   }
 }
 
@@ -122,8 +329,14 @@ export async function pdfToImageAction(
 
   try {
     const file = formData.get("files") as File | null;
-    const format = (formData.get("format") as string) || "png";
+    let format = (formData.get("format") as string) || "png";
     const quality = parseInt((formData.get("quality") as string) || "90", 10);
+    
+    // Normalize format
+    format = format.toLowerCase();
+    if (format === "jpeg") {
+      format = "jpg";
+    }
     
     if (!file) {
       return { success: false, error: "No file uploaded." };
@@ -137,7 +350,8 @@ export async function pdfToImageAction(
     const arrayBuffer = await file.arrayBuffer();
     const pdfBuffer = Buffer.from(arrayBuffer);
     
-    // Load PDF
+    // Get page count using pdf-lib (more reliable than pdfjs-dist in Next.js)
+    const { PDFDocument } = await import("pdf-lib");
     const pdfDoc = await PDFDocument.load(pdfBuffer);
     const pageCount = pdfDoc.getPageCount();
     
@@ -147,30 +361,44 @@ export async function pdfToImageAction(
 
     const images: Buffer[] = [];
     
-    // Convert each page to image
+    // Convert each page to image using Puppeteer
     for (let i = 0; i < pageCount; i++) {
-      const imageBuffer = await convertPdfPageToImage(
-        pdfBuffer,
-        i,
-        format,
-        quality,
-        pageCount
-      );
-      
-      images.push(imageBuffer);
+      try {
+        console.log(`Converting page ${i + 1} of ${pageCount} using Puppeteer...`);
+        const imageBuffer = await convertPdfPageToImage(
+          pdfBuffer,
+          i,
+          format,
+          quality,
+          pageCount
+        );
+        
+        images.push(imageBuffer);
+        console.log(`Page ${i + 1} converted successfully, size: ${imageBuffer.length} bytes`);
+      } catch (pageError) {
+        console.error(`Failed to convert page ${i + 1}:`, pageError);
+        throw pageError; // Re-throw to stop processing
+      }
     }
 
     // If single page, return image directly
     if (images.length === 1) {
       const base64 = images[0].toString("base64");
-      const mimeType = format === "jpg" ? "image/jpeg" : "image/png";
+      let mimeType = "image/png";
+      if (format === "jpg" || format === "jpeg") {
+        mimeType = "image/jpeg";
+      } else if (format === "webp") {
+        mimeType = "image/webp";
+      }
       const dataUri = `data:${mimeType};base64,${base64}`;
       
+      const fileName = file.name.replace(/\.pdf$/i, `.${format}`);
       return {
         success: true,
         downloadUrl: dataUri,
-        fileName: file.name.replace(/\.pdf$/i, `.${format}`),
-      };
+        fileName,
+        newFileName: fileName, // For compatibility with tool-layout.tsx
+      } as ActionState & { newFileName?: string };
     }
 
     // Multiple pages: create ZIP file
@@ -185,11 +413,13 @@ export async function pdfToImageAction(
     const base64 = zipBuffer.toString("base64");
     const dataUri = `data:application/zip;base64,${base64}`;
 
+    const fileName = file.name.replace(/\.pdf$/i, "_images.zip");
     return {
       success: true,
       downloadUrl: dataUri,
-      fileName: file.name.replace(/\.pdf$/i, "_images.zip"),
-    };
+      fileName,
+      newFileName: fileName, // For compatibility with tool-layout.tsx
+    } as ActionState & { newFileName?: string };
   } catch (error) {
     console.error("PDF to Image conversion error:", error);
     return {
