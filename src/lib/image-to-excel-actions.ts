@@ -122,7 +122,6 @@ export async function imageToExcelAction(
         success: true,
         downloadUrl: dataUri,
         fileName: `images_${files.length}_pages.xlsx`,
-        newFileName: `images_${files.length}_pages.xlsx`,
       };
     }
 
@@ -166,7 +165,6 @@ export async function imageToExcelAction(
       success: true,
       downloadUrl: dataUri,
       fileName: `images_${files.length}_pages.xlsx`,
-      newFileName: `images_${files.length}_pages.xlsx`,
     };
   } catch (error) {
     console.error("Image to Excel conversion error:", error);

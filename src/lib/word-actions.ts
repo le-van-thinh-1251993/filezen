@@ -131,7 +131,6 @@ export async function convertFromWord(
         success: true,
         downloadUrl: createDownloadUrl(safeFileName),
         newFileName: newFileName,
-        fileName: newFileName,
         text: extractedText,
       };
     } else {
@@ -143,7 +142,6 @@ export async function convertFromWord(
         success: true,
         downloadUrl: dataUri,
         newFileName: newFileName,
-        fileName: newFileName,
         text: extractedText,
       };
     }

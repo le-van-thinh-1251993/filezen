@@ -111,7 +111,7 @@ export async function imageToWordAction(
         {
           properties: {},
           children: pageTexts.flatMap((pageText, index) => {
-            const paragraphs: Paragraph[] = [];
+            const paragraphs: InstanceType<typeof Paragraph>[] = [];
             
             // Add page separator (except first page)
             if (index > 0) {
