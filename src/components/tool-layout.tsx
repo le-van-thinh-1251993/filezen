@@ -223,14 +223,19 @@ export function ToolLayout({
              console.log("JSON result keys:", Object.keys(jsonResult));
              console.log("Has success:", jsonResult.success, "Has downloadUrl:", !!jsonResult.downloadUrl);
              
-             // Check if result has data URI (from new tools)
-             if (jsonResult.success && jsonResult.downloadUrl) {
-               console.log("Setting state with downloadUrl:", jsonResult.downloadUrl.substring(0, 50) + "...");
-               setState(jsonResult);
-               if (onSuccess) {
-                 onSuccess(jsonResult);
-               }
-             } else if (jsonResult.success && jsonResult.files) {
+            // Check if result has data URI (from new tools)
+            if (jsonResult.success && jsonResult.downloadUrl) {
+              console.log("Setting state with downloadUrl:", jsonResult.downloadUrl.substring(0, 50) + "...");
+              // Map fileName to newFileName if needed
+              const normalizedState = {
+                ...jsonResult,
+                newFileName: jsonResult.newFileName || jsonResult.fileName || null,
+              };
+              setState(normalizedState);
+              if (onSuccess) {
+                onSuccess(normalizedState);
+              }
+            } else if (jsonResult.success && jsonResult.files) {
                // Handle multiple files (split operations)
                console.log("Setting state with files array");
                setState(jsonResult);
@@ -405,7 +410,9 @@ export function ToolLayout({
           </form>
 
           {(() => {
-            const shouldShow = state.success && state.downloadUrl && !(state as any).result?.includes?.('<html');
+            // Show download if success and has downloadUrl
+            // Don't hide if result contains HTML - HTML files should still be downloadable
+            const shouldShow = state.success && state.downloadUrl;
             console.log("Download section render check:", {
               success: state.success,
               hasDownloadUrl: !!state.downloadUrl,

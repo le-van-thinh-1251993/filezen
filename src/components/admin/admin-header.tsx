@@ -69,3 +69,4 @@ export function AdminHeader({ user }: AdminHeaderProps) {
     </header>
   );
 }
+

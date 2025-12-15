@@ -13,3 +13,4 @@ export default async function AdminFeaturesPage() {
     </div>
   );
 }
+

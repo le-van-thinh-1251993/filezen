@@ -46,9 +46,16 @@ export async function POST(request: Request) {
 </body>
 </html>`;
 
+    // Convert to base64 data URI for download
+    const base64 = Buffer.from(htmlContent).toString("base64");
+    const dataUri = `data:text/html;base64,${base64}`;
+
     return Response.json({
       success: true,
-      result: htmlContent
+      result: htmlContent,
+      downloadUrl: dataUri,
+      fileName: `images_${files.length}_pages.html`,
+      newFileName: `images_${files.length}_pages.html`
     });
   } catch (error) {
     return Response.json(

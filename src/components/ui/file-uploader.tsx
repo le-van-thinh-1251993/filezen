@@ -61,16 +61,26 @@ export function FileUploader({
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
     if (acceptedFiles.length) {
+      // If not multiple, revoke old previews before replacing
+      if (!multiple) {
+        setPreviews(prev => {
+          prev.forEach(url => URL.revokeObjectURL(url));
+          return new Map();
+        });
+      }
+      
       const newFilesWithId = acceptedFiles.map(file => ({ file, id: uuidv4() }));
       setFiles(prevFiles => multiple ? [...prevFiles, ...newFilesWithId] : newFilesWithId);
 
-      const newPreviews = new Map(previews);
-      newFilesWithId.forEach(fileWithId => {
-        newPreviews.set(fileWithId.id, URL.createObjectURL(fileWithId.file));
+      setPreviews(prev => {
+        const newPreviews = new Map(multiple ? prev : new Map());
+        newFilesWithId.forEach(fileWithId => {
+          newPreviews.set(fileWithId.id, URL.createObjectURL(fileWithId.file));
+        });
+        return newPreviews;
       });
-      setPreviews(newPreviews);
     }
-  }, [multiple, setFiles, previews]);
+  }, [multiple, setFiles]);
 
   useEffect(() => {
     return () => {
@@ -299,6 +309,9 @@ function SortableFileItem({ fileWithId, previewUrl, onRemove, onImageLoad, isSel
               width: (e.target as HTMLImageElement).naturalWidth,
               height: (e.target as HTMLImageElement).naturalHeight
             })}
+            onError={() => {
+              console.error("Failed to load image preview:", file.name);
+            }}
           />
         ) : previewUrl && file.type === "application/pdf" ? (
           <object data={previewUrl} type="application/pdf" width="100%" height="100%">

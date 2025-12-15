@@ -100,18 +100,53 @@ export async function convertFromWord(
     }
 
     await ensureTempDir();
-
+    
+    // Sanitize filename: remove/replace problematic characters but keep it readable
     const originalFileName = path.parse(file.name).name;
-    const newFileName = `${uuidv4()}-${originalFileName}.txt`;
-    const outputPath = path.join(TEMP_DIR, newFileName);
-
-    await fs.writeFile(outputPath, extractedText);
-    return {
-      success: true,
-      downloadUrl: createDownloadUrl(outputPath),
-      newFileName: newFileName,
-      text: extractedText,
-    };
+    const sanitizedFileName = originalFileName
+      .replace(/[<>:"/\\|?*]/g, '_') // Replace invalid filename characters
+      .replace(/\s+/g, '_') // Replace spaces with underscores
+      .substring(0, 50); // Limit length to avoid long filenames
+    const baseFileName = sanitizedFileName || 'converted';
+    const newFileName = `${baseFileName}.txt`;
+    
+    // Check text length - if too long, use file system instead of data URI
+    // Data URIs have browser limits (typically 2MB or 32KB depending on browser)
+    const MAX_DATA_URI_LENGTH = 1000000; // ~1MB base64 encoded (safe limit)
+    const textLength = Buffer.byteLength(extractedText, "utf-8");
+    const estimatedBase64Length = Math.ceil(textLength * 4 / 3);
+    
+    if (estimatedBase64Length > MAX_DATA_URI_LENGTH) {
+      // Text is too long for data URI - save to file and return download URL
+      const fileId = uuidv4();
+      // Ensure filename only contains safe characters for download route
+      // Download route expects: /^[a-zA-Z0-9._-]+\.(pdf|txt|docx|csv|png|jpg|jpeg|webp)$/i
+      const safeBaseName = baseFileName.replace(/[^a-zA-Z0-9._-]/g, '_').substring(0, 50);
+      const safeFileName = `${fileId}-${safeBaseName}.txt`;
+      const filePath = path.join(TEMP_DIR, safeFileName);
+      
+      await fs.writeFile(filePath, extractedText, "utf-8");
+      
+      return {
+        success: true,
+        downloadUrl: createDownloadUrl(safeFileName),
+        newFileName: newFileName,
+        fileName: newFileName,
+        text: extractedText,
+      };
+    } else {
+      // Text is short enough - use data URI for immediate download
+      const base64 = Buffer.from(extractedText, "utf-8").toString("base64");
+      const dataUri = `data:text/plain;charset=utf-8;base64,${base64}`;
+      
+      return {
+        success: true,
+        downloadUrl: dataUri,
+        newFileName: newFileName,
+        fileName: newFileName,
+        text: extractedText,
+      };
+    }
   } catch (e) {
     const errorMessage =
       e instanceof Error

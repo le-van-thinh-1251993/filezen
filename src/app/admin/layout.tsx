@@ -8,3 +8,4 @@ export default async function AdminLayout({
   // Use client component wrapper to check pathname and handle login page
   return <AdminLayoutWrapper>{children}</AdminLayoutWrapper>;
 }
+

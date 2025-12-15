@@ -180,3 +180,240 @@ export const LinkIcon = ({ className }: { className?: string }) => (
     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
   </ToolIconBase>
 );
+
+// PDF to Image: PDF file với mũi tên chuyển thành hình ảnh
+export const PdfToImageIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* PDF file */}
+    <rect x="4" y="4" width="8" height="10" rx="1" />
+    <path d="M6 7h4M6 10h3" />
+    {/* Arrow */}
+    <path d="M13 9l3-3 3 3" />
+    <path d="M16 6v8" />
+    {/* Image frame */}
+    <rect x="19" y="4" width="5" height="5" rx="0.5" />
+    <circle cx="20.5" cy="5.5" r="0.5" fill={BLUE} stroke="none" />
+    <path d="M19 7.5l1.5-1.5 2 2 1.5-1.5" />
+  </ToolIconBase>
+);
+
+// Image to PDF: Hình ảnh với mũi tên chuyển thành PDF
+export const ImageToPdfIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* Image frame */}
+    <rect x="4" y="4" width="5" height="5" rx="0.5" />
+    <circle cx="5.5" cy="5.5" r="0.5" fill={BLUE} stroke="none" />
+    <path d="M4 7.5l1.5-1.5 2 2 1.5-1.5" />
+    {/* Arrow */}
+    <path d="M11 9l3-3 3 3" />
+    <path d="M14 6v8" />
+    {/* PDF file */}
+    <rect x="19" y="4" width="8" height="10" rx="1" />
+    <path d="M21 7h4M21 10h3" />
+  </ToolIconBase>
+);
+
+// Convert Image: 3 hình ảnh với mũi tên xoay vòng
+export const ConvertImageIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* Image 1 */}
+    <rect x="3" y="6" width="4" height="4" rx="0.5" />
+    <circle cx="4" cy="7" r="0.3" fill={BLUE} stroke="none" />
+    {/* Arrow 1 */}
+    <path d="M8.5 8l2-1.5 2 1.5" />
+    {/* Image 2 */}
+    <rect x="13" y="4" width="4" height="4" rx="0.5" />
+    <circle cx="14" cy="5" r="0.3" fill={BLUE} stroke="none" />
+    {/* Arrow 2 */}
+    <path d="M18.5 6l-2-1.5-2 1.5" />
+    {/* Image 3 */}
+    <rect x="13" y="12" width="4" height="4" rx="0.5" />
+    <circle cx="14" cy="13" r="0.3" fill={BLUE} stroke="none" />
+    {/* Arrow 3 */}
+    <path d="M8.5 14l-2-1.5-2 1.5" />
+  </ToolIconBase>
+);
+
+// Beautiful Screenshot: Màn hình với hiệu ứng đẹp (sparkles/shine)
+export const BeautifyScreenshotIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* Screen frame */}
+    <rect x="5" y="4" width="14" height="10" rx="1" />
+    <rect x="6" y="5" width="12" height="8" rx="0.5" />
+    {/* Sparkle effects */}
+    <path d="M10 7l0.5 1 1 0.5-1 0.5-0.5 1-0.5-1-1-0.5 1-0.5z" fill={BLUE} stroke="none" />
+    <path d="M16 9l0.3 0.6 0.6 0.3-0.6 0.3-0.3 0.6-0.3-0.6-0.6-0.3 0.6-0.3z" fill={BLUE} stroke="none" />
+    <path d="M13 12l0.4 0.8 0.8 0.4-0.8 0.4-0.4 0.8-0.4-0.8-0.8-0.4 0.8-0.4z" fill={BLUE} stroke="none" />
+  </ToolIconBase>
+);
+
+// Word to Text: Word file với mũi tên chuyển thành text lines
+export const WordToTextIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* Word file */}
+    <rect x="4" y="4" width="7" height="9" rx="1" />
+    <path d="M5.5 7h4M5.5 9.5h3M5.5 12h2" />
+    {/* Arrow */}
+    <path d="M12.5 8.5l2.5-2.5 2.5 2.5" />
+    <path d="M15 6v6" />
+    {/* Text lines */}
+    <path d="M19 6h4M19 8.5h3.5M19 11h3" />
+  </ToolIconBase>
+);
+
+// Excel to HTML: Excel grid với mũi tên chuyển thành HTML tag
+export const ExcelToHtmlIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* Excel grid */}
+    <rect x="4" y="4" width="8" height="8" rx="0.5" />
+    <path d="M8 4v8M4 8h8" />
+    {/* Arrow */}
+    <path d="M13.5 8l2.5-2.5 2.5 2.5" />
+    <path d="M16 5.5v5" />
+    {/* HTML tag */}
+    <path d="M20 5l1.5 1.5L20 8" />
+    <path d="M20 5h2M20 8h2" />
+  </ToolIconBase>
+);
+
+// Word Counter: Document với số đếm
+export const WordCounterIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* Document */}
+    <rect x="5" y="3" width="10" height="14" rx="1" />
+    <path d="M7 7h6M7 10h5M7 13h4" />
+    {/* Counter badge */}
+    <circle cx="17" cy="6" r="3.5" fill="none" />
+    <text
+      x="17"
+      y="8.5"
+      textAnchor="middle"
+      fontSize="5"
+      fill={BLUE}
+      stroke="none"
+      style={{ fontFamily: 'sans-serif', fontWeight: 600 }}
+    >
+      123
+    </text>
+  </ToolIconBase>
+);
+
+// QR Generator: QR code pattern
+export const QrGeneratorIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* QR code pattern */}
+    <rect x="5" y="5" width="3" height="3" fill={BLUE} stroke="none" />
+    <rect x="10" y="5" width="1" height="1" fill={BLUE} stroke="none" />
+    <rect x="13" y="5" width="2" height="2" fill={BLUE} stroke="none" />
+    <rect x="17" y="5" width="1" height="1" fill={BLUE} stroke="none" />
+    <rect x="5" y="10" width="1" height="1" fill={BLUE} stroke="none" />
+    <rect x="8" y="10" width="2" height="2" fill={BLUE} stroke="none" />
+    <rect x="12" y="10" width="1" height="1" fill={BLUE} stroke="none" />
+    <rect x="15" y="10" width="3" height="3" fill={BLUE} stroke="none" />
+    <rect x="5" y="15" width="2" height="2" fill={BLUE} stroke="none" />
+    <rect x="9" y="15" width="1" height="1" fill={BLUE} stroke="none" />
+    <rect x="12" y="15" width="2" height="2" fill={BLUE} stroke="none" />
+    <rect x="16" y="15" width="1" height="1" fill={BLUE} stroke="none" />
+    <rect x="19" y="15" width="2" height="2" fill={BLUE} stroke="none" />
+    {/* Outer frame */}
+    <rect x="4" y="4" width="16" height="16" rx="1" />
+  </ToolIconBase>
+);
+
+// Password Generator: Lock với key và stars
+export const PasswordGeneratorIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* Lock body */}
+    <rect x="9" y="11" width="6" height="7" rx="1" />
+    {/* Lock shackle */}
+    <path d="M12 11V8a2 2 0 0 1 2-2h0a2 2 0 0 1 2 2v3" />
+    {/* Key */}
+    <circle cx="17" cy="14.5" r="1.5" />
+    <rect x="18.5" y="13.5" width="2" height="2" rx="0.3" />
+    <path d="M20.5 14.5h1" />
+    {/* Stars (password strength) */}
+    <path d="M6 8l0.5 1 1 0.5-1 0.5-0.5 1-0.5-1-1-0.5 1-0.5z" fill={BLUE} stroke="none" />
+    <path d="M6 18l0.5 1 1 0.5-1 0.5-0.5 1-0.5-1-1-0.5 1-0.5z" fill={BLUE} stroke="none" />
+  </ToolIconBase>
+);
+
+// PDF to Word: PDF file với mũi tên chuyển thành Word file + text "WORD"
+export const PdfToWordIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* PDF file */}
+    <rect x="4" y="4" width="7" height="10" rx="1" />
+    <path d="M5.5 7h3M5.5 9.5h2.5" />
+    {/* Arrow */}
+    <path d="M12.5 9l2.5-2.5 2.5 2.5" />
+    <path d="M15 6.5v5" />
+    {/* Word file */}
+    <rect x="19" y="4" width="7" height="10" rx="1" />
+    <path d="M20.5 7h3M20.5 9.5h2.5" />
+    {/* Text label "WORD" */}
+    <text
+      x="22.5"
+      y="16.5"
+      textAnchor="middle"
+      fontSize="4.5"
+      fill={BLUE}
+      stroke="none"
+      style={{ fontFamily: 'sans-serif', fontWeight: 600 }}
+    >
+      WORD
+    </text>
+  </ToolIconBase>
+);
+
+// Word to HTML: Word file với mũi tên chuyển thành HTML tag + text "HTML"
+export const WordToHtmlIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* Word file */}
+    <rect x="4" y="4" width="7" height="9" rx="1" />
+    <path d="M5.5 7h3M5.5 9.5h2.5M5.5 12h2" />
+    {/* Arrow */}
+    <path d="M12.5 8.5l2.5-2.5 2.5 2.5" />
+    <path d="M15 6v5" />
+    {/* HTML tag */}
+    <path d="M19 5l1.5 1.5L19 8" />
+    <path d="M19 5h2M19 8h2" />
+    {/* Text label "HTML" */}
+    <text
+      x="20"
+      y="15.5"
+      textAnchor="middle"
+      fontSize="4.5"
+      fill={BLUE}
+      stroke="none"
+      style={{ fontFamily: 'sans-serif', fontWeight: 600 }}
+    >
+      HTML
+    </text>
+  </ToolIconBase>
+);
+
+// Excel to PDF: Excel grid với mũi tên chuyển thành PDF file + text "PDF"
+export const ExcelToPdfIcon = ({ className }: { className?: string }) => (
+  <ToolIconBase className={className}>
+    {/* Excel grid */}
+    <rect x="4" y="4" width="7" height="7" rx="0.5" />
+    <path d="M7.5 4v7M4 7.5h7" />
+    {/* Arrow */}
+    <path d="M12.5 7.5l2.5-2.5 2.5 2.5" />
+    <path d="M15 5v5" />
+    {/* PDF file */}
+    <rect x="19" y="4" width="7" height="10" rx="1" />
+    <path d="M20.5 7h3M20.5 9.5h2.5" />
+    {/* Text label "PDF" */}
+    <text
+      x="22.5"
+      y="16.5"
+      textAnchor="middle"
+      fontSize="4.5"
+      fill={BLUE}
+      stroke="none"
+      style={{ fontFamily: 'sans-serif', fontWeight: 600 }}
+    >
+      PDF
+    </text>
+  </ToolIconBase>
+);

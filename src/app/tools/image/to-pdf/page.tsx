@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { ToolLayout } from "@/components/tool-layout";
 import { useLanguage } from "@/components/language-context";
 import { Label } from "@/components/ui/label";
@@ -11,7 +11,7 @@ export default function ImageToPdfPage() {
   const { t } = useLanguage();
   const [outputFormat, setOutputFormat] = useState("pdf");
 
-  const getActionEndpoint = () => {
+  const actionEndpoint = useMemo(() => {
     switch (outputFormat) {
       case "pdf":
         return "/api/image/to-pdf";
@@ -24,9 +24,9 @@ export default function ImageToPdfPage() {
       default:
         return "/api/image/to-pdf";
     }
-  };
+  }, [outputFormat]);
 
-  const getSubmitButtonText = () => {
+  const submitButtonText = useMemo(() => {
     const formatNames: Record<string, string> = {
       pdf: "PDF",
       word: "Word",
@@ -34,7 +34,7 @@ export default function ImageToPdfPage() {
       html: "HTML",
     };
     return `Convert to ${formatNames[outputFormat]}`;
-  };
+  }, [outputFormat]);
 
   return (
     <ToolLayout
@@ -46,9 +46,9 @@ export default function ImageToPdfPage() {
         "image/png": [".png"],
         "image/webp": [".webp"],
       }}
-      actionEndpoint={getActionEndpoint()}
+      actionEndpoint={actionEndpoint}
       multiple={true}
-      submitButtonText={getSubmitButtonText()}
+      submitButtonText={submitButtonText}
     >
       <Card>
         <CardContent className="p-6 space-y-4">

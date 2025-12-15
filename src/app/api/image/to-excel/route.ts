@@ -1,16 +1,13 @@
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function POST(_request: Request) {
+import { imageToExcelAction } from "@/lib/image-to-excel-actions";
+
+export async function POST(request: Request) {
   try {
+    const formData = await request.formData();
+    const result = await imageToExcelAction(null, formData);
+    return Response.json(result);
+  } catch {
     return Response.json(
-      { 
-        success: false, 
-        error: "Image to Excel conversion is not yet fully implemented. Please convert images to PDF first, then use PDF to Excel converter." 
-      },
-      { status: 501 }
-    );
-  } catch (error) {
-    return Response.json(
-      { success: false, error: error instanceof Error ? error.message : "Failed to convert images to Excel." },
+      { success: false, error: "Failed to process request." },
       { status: 500 }
     );
   }
