@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { User, CreditCard, Crown, Shield } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { User, CreditCard, Crown, Shield, ArrowLeft } from 'lucide-react';
 import { useLanguage } from '@/components/language-context';
+import { Button } from '@/components/ui/button';
 
 interface UserData {
   id: string;
@@ -25,6 +27,7 @@ interface UserData {
 }
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'profile' | 'payment'>('profile');
@@ -36,16 +39,36 @@ export default function SettingsPage() {
 
   const fetchUserData = async () => {
     try {
-      const response = await fetch('/api/auth/me');
-      if (response.ok) {
-        const result = await response.json();
+      const response = await fetch('/api/auth/me', {
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        // HTTP error - redirect to login
+        window.location.href = '/login';
+        return;
+      }
+      
+      const result = await response.json();
+      
+      // Check if response has error field (error response format)
+      if (result.error) {
+        // API returned error - redirect to login
+        window.location.href = '/login';
+        return;
+      }
+      
+      // Check if response has success and data.user (success response format)
+      if (result.success && result.data?.user) {
         setUser(result.data.user);
       } else {
-        // Not logged in, redirect to login
+        // No user data - redirect to login
         window.location.href = '/login';
       }
     } catch (error) {
       console.error('Error fetching user data:', error);
+      // On error, redirect to login
+      window.location.href = '/login';
     } finally {
       setLoading(false);
     }
@@ -70,6 +93,18 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-background">
       <div className="container mx-auto px-4 py-8">
+        {/* Back Button */}
+        <div className="mb-6">
+          <Button
+            variant="ghost"
+            onClick={() => router.back()}
+            className="flex items-center gap-2 text-foreground hover:text-blue-600"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>{t['common.back'] || 'Back'}</span>
+          </Button>
+        </div>
+        
         <div className="flex gap-8">
           {/* Left Sidebar */}
           <aside className="w-64 flex-shrink-0">

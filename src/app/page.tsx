@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -19,22 +19,31 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const { t } = useLanguage();
 
+  // Restore saved search on load
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem("home-search");
+    if (saved) setQuery(saved);
+  }, []);
+
+  // Persist search as user types
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("home-search", query);
+  }, [query]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return toolCategories;
 
     return toolCategories
       .map((cat) => {
-        const isCategoryMatch = cat.name.toLowerCase().includes(q);
+        const catName = cat.nameKey ? (t[cat.nameKey] || cat.name) : cat.name;
+        const isCategoryMatch = (catName || "").toLowerCase().includes(q);
         const tools = (cat.tools || []).filter((tool) => {
           const localizedName = (tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name;
-          const localizedDesc = (tool as any).descriptionKey
-            ? (t[(tool as any).descriptionKey] || tool.description || "")
-            : (tool.description || "");
-
           const nameMatch = (localizedName || "").toLowerCase().includes(q);
-          const descMatch = (localizedDesc || "").toLowerCase().includes(q);
-          return isCategoryMatch || nameMatch || descMatch;
+          return isCategoryMatch || nameMatch;
         });
 
         return { ...cat, tools };

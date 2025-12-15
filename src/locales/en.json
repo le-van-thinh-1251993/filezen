@@ -351,6 +351,7 @@
   "login": "Login",
   "signup": "Sign up",
   "ui.new": "New",
+  "ui.allTools": "All Tools",
   "auth.loginTitle": "Login to your account",
   "auth.signupTitle": "Create your account",
   "auth.dontHaveAccount": "Don't have an account?",
@@ -483,6 +484,7 @@
   "admin.header.backToTools": "Back to Tools",
   "admin.sidebar.language": "Language",
   "admin.sidebar.theme": "Theme",
+  "common.back": "Back",
   "settings.admin": "Admin",
   "settings.adminDashboard": "Admin Dashboard"
 }

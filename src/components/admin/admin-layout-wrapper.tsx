@@ -35,7 +35,15 @@ export function AdminLayoutWrapper({ children }: AdminLayoutWrapperProps) {
         });
         if (res.ok) {
           const data = await res.json();
-          if (data.success && data.data?.authenticated) {
+          
+          // Check if response has error field
+          if (data.error) {
+            const returnUrl = encodeURIComponent(pathname);
+            router.push(`/admin/login?returnUrl=${returnUrl}`);
+            return;
+          }
+          
+          if (data.success && data.data?.authenticated && data.data?.user) {
             setUser(data.data.user);
             setLoading(false);
           } else {

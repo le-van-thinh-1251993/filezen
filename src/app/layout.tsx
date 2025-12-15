@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
@@ -35,6 +36,23 @@ export default async function RootLayout({
   return (
     <html lang={initialLanguage} className={`${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased" suppressHydrationWarning>
+        {/* Suppress zaloJSV2 error from external sources (browser extensions, etc.) */}
+        <Script
+          id="suppress-zalo-error"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              if (typeof window !== 'undefined') {
+                window.addEventListener('error', function(e) {
+                  if (e.message && (e.message.includes('zaloJSV2') || e.message.includes('zalo'))) {
+                    e.preventDefault();
+                    return false;
+                  }
+                }, true);
+              }
+            `,
+          }}
+        />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

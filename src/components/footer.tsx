@@ -1,12 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { Facebook, Twitter, Instagram, Youtube, ChevronUp, Globe, Check } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Facebook, Twitter, Instagram, Youtube, ChevronUp, Globe, Check, X } from "lucide-react";
 import { useLanguage } from "./language-context";
 import { languages } from "@/lib/languages";
 
 export function Footer() {
   const { language, setLanguage, t } = useLanguage();
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef<HTMLDivElement>(null);
+
+  // close when clicking outside
+  useEffect(() => {
+    if (!langOpen) return;
+    const handler = (e: MouseEvent | TouchEvent) => {
+      if (langRef.current && !langRef.current.contains(e.target as Node)) {
+        setLangOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    document.addEventListener("touchstart", handler);
+    return () => {
+      document.removeEventListener("mousedown", handler);
+      document.removeEventListener("touchstart", handler);
+    };
+  }, [langOpen]);
 
   // Cấu hình các BADGE download - CHỈ HIỂN THỊ BADGE
   const downloadBadges = [
@@ -179,68 +198,57 @@ export function Footer() {
             </Link>
           </div>
 
-          {/* Language Selector Wrapper */}
-          <div className="relative group w-56">           
-            {/* Dropdown menu */}
-            <div className="absolute bottom-full left-0 w-full pb-2 hidden group-hover:block z-50">
-              <div className="bg-white text-slate-800 rounded-lg shadow-xl overflow-hidden p-4 w-96">
-                <div className="grid grid-cols-3 gap-2">
-                  {languages.map((lng) => {
-                    const isEnabled = ['en', 'vi'].includes(lng.code);
-                    return (
-                      <button
-                        key={lng.code}
-                        disabled={!isEnabled}
-                        onClick={() => {
-                          if (!isEnabled) return;
-                          // #region agent log
-                          fetch('http://127.0.0.1:7242/ingest/527d2029-5707-4484-80a5-4097acac0526',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'run1',hypothesisId:'H2',location:'footer.tsx:languageSelect',message:'Language option clicked',data:{code:lng.code},timestamp:Date.now()})}).catch(()=>{});
-                          // #endregion
-                          // set context
-                          setLanguage(lng.code as any);
-                          try {
-                            // persist to cookie for server-read on next request (1 year)
-                            document.cookie = `language=${lng.code}; path=/; max-age=${60 * 60 * 24 * 365}`;
-                          } catch {
-                            // ignore
-                          }
-                          try {
-                            localStorage.setItem('language', lng.code);
-                          } catch {
-                            // ignore
-                          }
-                        }}
-                        className={`flex items-center justify-between w-full text-left px-3 py-2 text-sm rounded ${
-                          !isEnabled
-                            ? 'text-slate-400 cursor-not-allowed opacity-50'
-                            : language === lng.code
-                            ? 'bg-slate-900/5 text-slate-900 font-semibold'
-                            : 'text-slate-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        <span>{lng.native}</span>
-                        {language === lng.code && <Check className="w-4 h-4 text-slate-900" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-            {/* Button chính */}
+          {/* Language Selector (clickable on mobile) */}
+          <div className="relative w-56" ref={langRef}>
             <button
               className="flex items-center justify-between w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-slate-200 hover:text-white transition-colors"
-              onClick={() => {
-                // #region agent log
-                fetch('http://127.0.0.1:7242/ingest/527d2029-5707-4484-80a5-4097acac0526',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'run1',hypothesisId:'H1',location:'footer.tsx:languageToggle',message:'Language toggle clicked',data:{currentLanguage:language},timestamp:Date.now()})}).catch(()=>{});
-                // #endregion
-              }}
+              onClick={() => setLangOpen((v) => !v)}
             >
               <div className="flex items-center gap-2">
                 <Globe className="w-4 h-4" />
                 <span>{languages.find(l => l.code === language)?.native ?? 'English'}</span>
               </div>
-              <ChevronUp className="w-4 h-4 transition-transform duration-200 group-hover:rotate-180" />
-            </button>           
+              {langOpen ? <X className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+            </button>
+
+            {langOpen && (
+              <div className="absolute bottom-full left-0 w-full pb-2 z-50">
+                <div className="bg-white text-slate-800 rounded-lg shadow-xl overflow-hidden p-4 w-96 max-w-[90vw]">
+                  <div className="grid grid-cols-3 gap-2">
+                    {languages.map((lng) => {
+                      const isEnabled = ['en', 'vi'].includes(lng.code);
+                      return (
+                        <button
+                          key={lng.code}
+                          disabled={!isEnabled}
+                          onClick={() => {
+                            if (!isEnabled) return;
+                            setLanguage(lng.code as any);
+                            try {
+                              document.cookie = `language=${lng.code}; path=/; max-age=${60 * 60 * 24 * 365}`;
+                            } catch {}
+                            try {
+                              localStorage.setItem('language', lng.code);
+                            } catch {}
+                            setLangOpen(false);
+                          }}
+                          className={`flex items-center justify-between w-full text-left px-3 py-2 text-sm rounded ${
+                            !isEnabled
+                              ? 'text-slate-400 cursor-not-allowed opacity-50'
+                              : language === lng.code
+                              ? 'bg-slate-900/5 text-slate-900 font-semibold'
+                              : 'text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          <span>{lng.native}</span>
+                          {language === lng.code && <Check className="w-4 h-4 text-slate-900" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
           {/* Copyright */}
           <div className="text-center sm:text-right">

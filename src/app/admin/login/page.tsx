@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, Loader2, Shield, Eye, EyeOff } from "lucide-react";
+import { AlertCircle, Loader2, Shield, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
 
 export default function AdminLoginPage() {
   const { t } = useLanguage();
@@ -86,7 +87,20 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4" data-admin-login>
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4 relative" data-admin-login>
+      {/* Back Button */}
+      <div className="absolute top-4 left-4 z-10">
+        <Link href="/">
+          <Button
+            variant="ghost"
+            className="flex items-center gap-2 text-foreground hover:text-blue-600"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">{t['common.back'] || 'Back to Tools'}</span>
+          </Button>
+        </Link>
+      </div>
+      
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">

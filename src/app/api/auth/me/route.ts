@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
         logger.info('Get user info - no token');
         return NextResponse.json({
           success: false,
-          data: null,
+          data: { user: null },
           requestId,
         }, { status: 200 });
       }
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
         logger.info('Get user info - unauthorized');
         return NextResponse.json({
           success: false,
-          data: null,
+          data: { user: null },
           requestId,
         }, { status: 200 }); // Return 200 with success:false for easier client handling
       }

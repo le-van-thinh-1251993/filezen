@@ -2,8 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Code, Menu, Settings, Home, ChevronDown, X, User, LogOut, Crown } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { Code, Menu, Settings, Home, ChevronDown, X, User, LogOut, Crown, Grid3x3 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -16,6 +16,123 @@ import { toolCategories } from "@/lib/tools-data";
 import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 import { PdfIcon } from "./custom-icons";
 import { useLanguage } from "@/components/language-context";
+
+function AllToolsButton({ t }: { t: any }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Close menu when clicking outside modal content
+  useEffect(() => {
+    if (isOpen) {
+      const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+        const target = e.target as Node;
+        if (menuRef.current && !menuRef.current.contains(target)) {
+          const button = document.querySelector('[data-all-tools-button]');
+          if (button && !button.contains(target)) {
+            setIsOpen(false);
+          }
+        }
+      };
+      document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("touchstart", handleClickOutside);
+      return () => {
+        document.removeEventListener("mousedown", handleClickOutside);
+        document.removeEventListener("touchstart", handleClickOutside);
+      };
+    }
+  }, [isOpen]);
+
+  return (
+    <>
+      <div className="relative pointer-events-auto z-50">
+        <button
+          type="button"
+          data-all-tools-button
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsOpen(!isOpen);
+          }}
+          onTouchEnd={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsOpen(!isOpen);
+          }}
+          className="flex items-center justify-center gap-1 px-3 py-2 text-sm font-bold text-foreground bg-transparent hover:bg-accent/60 rounded-lg transition-all active:scale-95 touch-manipulation min-h-[44px] min-w-[44px] h-11 w-auto sm:w-auto sm:h-auto cursor-pointer"
+          style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+        >
+          <span className="whitespace-nowrap text-base font-extrabold">{t['ui.allTools'] || 'ALL TOOLS'}</span>
+          <ChevronDown className="h-4 w-4 flex-shrink-0" />
+        </button>
+      </div>
+
+      {isOpen && (
+        <div className="fixed inset-0 z-[500] flex items-start justify-center px-3 sm:px-6 py-4 pointer-events-auto">
+          <div 
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+            onClick={() => setIsOpen(false)}
+            onTouchStart={() => setIsOpen(false)}
+          />
+          <div
+            ref={menuRef}
+            className="relative w-full max-w-[640px] max-h-[calc(100vh-2rem)] sm:max-h-[90vh] bg-background border border-border rounded-xl shadow-2xl flex flex-col z-[510] pointer-events-auto mt-6 sm:mt-0"
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-border sticky top-0 bg-background z-10 flex-shrink-0">
+              <h2 className="text-lg font-bold text-foreground">{t['ui.allTools'] || 'All Tools'}</h2>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="p-2 rounded-md hover:bg-accent touch-manipulation min-h-[44px] min-w-[44px]"
+                style={{ touchAction: 'manipulation' }}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="p-4 space-y-4 overflow-y-auto flex-1 pb-6" style={{ WebkitOverflowScrolling: 'touch' }}>
+              {toolCategories.map((category) => {
+                const IconToUse = category.name === "PDF Tools" ? PdfIcon : category.icon;
+                return (
+                  <div key={category.id} className="space-y-2">
+                    <div className="flex items-center gap-2 px-2 py-2">
+                      {IconToUse && <IconToUse className="h-5 w-5 text-muted-foreground flex-shrink-0" />}
+                      <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
+                        {category.nameKey ? (t[category.nameKey] || category.name) : category.name}
+                      </h3>
+                    </div>
+                    <div className="space-y-1">
+                      {category.tools.map((tool: any) => (
+                        <Link
+                          key={tool.name}
+                          href={tool.href}
+                          onClick={() => setIsOpen(false)}
+                          className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-accent rounded-lg transition-colors touch-manipulation min-h-[40px] cursor-pointer"
+                          style={{ touchAction: 'manipulation' }}
+                        >
+                          {tool.icon ? (
+                            <tool.icon className="h-5 w-5 text-primary flex-shrink-0" />
+                          ) : (
+                            <Code className="h-5 w-5 text-primary flex-shrink-0" />
+                          )}
+                          <span className="flex-1">{(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}</span>
+                          {(((tool as any).badge) || ((tool as any).isNew)) && (
+                            <ToolBadge className="px-1.5 py-0.5 text-[10px]">{(tool as any).badge || (t['ui.new'] || 'New')}</ToolBadge>
+                          )}
+                          {(tool as any).isPremium && <PremiumBadge className="px-1.5 py-0.5 text-[10px]" />}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
 function MobileCategory({ category, IconToUse, t, setIsMobileMenuOpen }: any) {
   const [open, setOpen] = useState(false);
@@ -113,10 +230,10 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-[100] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm transition-colors duration-300">
-      <div className="container flex h-20 items-center px-4 md:px-8 relative justify-between">
+      <div className="container flex h-20 items-center px-2 sm:px-4 md:px-8">
         
-        {/* --- 1. TRÁI: MENU 3 GẠCH (HOVER MENU) --- */}
-        <div className="flex items-center gap-4">
+        {/* --- 1. TRÁI: MENU 3 GẠCH (HOVER MENU) - ẨN TRÊN MOBILE --- */}
+        <div className="hidden lg:flex items-center gap-4 flex-shrink-0">
           <div className="flex items-center gap-4">
             {/* Desktop HoverCard (visible on lg+ when not forced to mobile) */}
             <div className={desktopMenuVisibility}>
@@ -204,7 +321,15 @@ export function Header() {
                   </div>
 
                   <div className="border-t border-border p-2 bg-muted/20 rounded-b-xl">
-                    <Link href="/" onClick={() => setIsDesktopMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
+                    <Link
+                      href="/"
+                      onClick={() => {
+                        setIsDesktopMenuOpen(false);
+                        try { localStorage.removeItem('home-search'); } catch { /* ignore */ }
+                        if (typeof window !== 'undefined') window.location.href = '/';
+                      }}
+                      className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors"
+                    >
                       <Home className="h-5 w-5 text-blue-600" />
                       {t['home'] || 'Home'}
                     </Link>
@@ -213,8 +338,8 @@ export function Header() {
               </HoverCard>
             </div>
 
-            {/* Mobile: button + conditional menu */}
-            <div className={mobileMenuVisibility}>
+            {/* Mobile: button + conditional menu - ẨN TRÊN MOBILE */}
+            <div className="hidden">
               <button
                 className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none"
                 onClick={(e) => {
@@ -228,7 +353,7 @@ export function Header() {
               </button>
             </div>
 
-            {isMobileMenuOpen && (
+            {false && isMobileMenuOpen && (
               <div
                 className={`${mobileMenuHiddenOnDesktop} fixed inset-0 z-[200] bg-black/40 backdrop-blur-sm`}
                 onClick={() => setIsMobileMenuOpen(false)}
@@ -255,7 +380,15 @@ export function Header() {
                     ))}
 
                     <div className="border-t border-border mt-2 pt-2">
-                      <Link href="/" onClick={() => setIsMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors">
+                      <Link
+                        href="/"
+                        onClick={() => {
+                          setIsMobileMenuOpen(false);
+                          try { localStorage.removeItem('home-search'); } catch { /* ignore */ }
+                          if (typeof window !== 'undefined') window.location.href = '/';
+                        }}
+                        className="flex items-center gap-3 px-3 py-2 text-sm font-bold text-muted-foreground hover:text-foreground hover:bg-background rounded-lg transition-colors"
+                      >
                         <Home className="h-5 w-5 text-blue-600" />
                         {t['home'] || 'Home'}
                       </Link>
@@ -266,27 +399,68 @@ export function Header() {
             )}
           </div>
         </div>
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-            <Link href="/" className="flex items-center transition-opacity hover:opacity-80 pointer-events-auto">
-            <img src="/logo-new.svg" className="h-auto max-h-20 sm:max-h-[72px] w-[180px] sm:w-[260px] object-contain" alt="Site Logo" />
-          </Link>
+        {/* MOBILE/IPAD LAYOUT: Logo (left) | AllToolsButton (center) | Buttons (right) */}
+        <div className="flex-1 flex items-center justify-between xl:hidden">
+          {/* Logo - Bên trái trên mobile */}
+          <div className="flex-shrink-0">
+            <Link
+              href="/"
+              className="flex items-center transition-opacity hover:opacity-80"
+              onClick={() => {
+                try { localStorage.removeItem('home-search'); } catch { /* ignore */ }
+                if (typeof window !== 'undefined') window.location.href = '/';
+              }}
+            >
+              <img 
+                src="/logo-new.svg" 
+                className="h-auto max-h-12 w-[100px] object-contain" 
+                alt="Site Logo" 
+              />
+            </Link>
+          </div>
+
+          {/* Nút All Tools - Ở giữa trên mobile */}
+          <div className="flex-1 flex items-center justify-center">
+            <AllToolsButton t={t} />
+          </div>
+
+          {/* PHẢI - Buttons trên mobile */}
+          <div className="flex items-center gap-1 flex-shrink-0">
+            <ModeToggle />
+            <UserMenuDropdown />
+          </div>
         </div>
 
-        {/* PHẢI */}
-        <div className="flex items-center gap-2 md:gap-3">
-          {/* NÚT DARK/LIGHT MODE - ĐÃ THÊM */}
-          <ModeToggle />
-          
-          {/* Login/Signup buttons (when not logged in) or User avatar (when logged in) */}
-          <UserMenuDropdown />
-          
-          {/* Settings Icon - Always visible */}
-          <Link href="/settings">
-            <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
-              <Settings className="h-6 w-6" />
-              <span className="sr-only">Settings</span>
-            </Button>
-          </Link>
+        {/* DESKTOP LAYOUT: Menu (left) | Logo (center) | Buttons (right) */}
+        <div className="hidden xl:flex flex-1 items-center justify-between">
+          {/* Logo - Giữa trên desktop */}
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none sm:w-full sm:flex sm:justify-center">
+            <Link
+              href="/"
+              className="flex items-center transition-opacity hover:opacity-80 pointer-events-auto"
+              onClick={() => {
+                try { localStorage.removeItem('home-search'); } catch { /* ignore */ }
+                if (typeof window !== 'undefined') window.location.href = '/';
+              }}
+            >
+              <img 
+                src="/logo-new.svg" 
+                className="h-auto max-h-16 md:max-h-20 lg:max-h-[72px] w-[140px] md:w-[180px] lg:w-[260px] object-contain" 
+                alt="Site Logo" 
+              />
+            </Link>
+          </div>
+
+          {/* PHẢI - Buttons trên desktop */}
+          <div className="flex items-center gap-1.5 md:gap-3 ml-auto flex-shrink-0 relative z-20">
+            {/* NÚT DARK/LIGHT MODE - ĐÃ THÊM */}
+            <ModeToggle />
+            
+            {/* Login/Signup buttons (when not logged in) or User avatar (when logged in) */}
+            <UserMenuDropdown />
+            
+            {/* Settings Icon - ẨN HOÀN TOÀN */}
+          </div>
         </div>
 
       </div>
@@ -325,6 +499,13 @@ function UserMenuDropdown() {
       }
       
       const data = await res.json();
+      
+      // Check if response has error field (error response format)
+      if (data.error) {
+        setUser(null);
+        return;
+      }
+      
       console.log('[Header] Auth check result:', { 
         status: res.status,
         success: data.success, 
@@ -335,7 +516,7 @@ function UserMenuDropdown() {
       // API returns 200 with success:true when logged in, success:false when not
       if (data.success && data.data?.user) {
         setUser(data.data.user);
-        console.log('[Header] ✅ User set:', data.data.user.email);
+        console.log('[Header] ✅ User set:', data.data.user?.email || 'no email');
       } else {
         setUser(null);
         console.log('[Header] ❌ No user found');
@@ -422,14 +603,14 @@ function UserMenuDropdown() {
   // Show login/signup buttons if not logged in
   if (!user) {
     return (
-      <div className="hidden sm:flex items-center gap-3">
+      <div className="flex items-center gap-1 sm:gap-1.5 sm:gap-2 md:gap-3 flex-shrink-0">
         <Link href="/login">
-          <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
+          <Button variant="ghost" className="h-8 sm:h-9 md:h-11 px-2 sm:px-3 md:px-5 text-xs sm:text-sm md:text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg whitespace-nowrap">
             {t['login'] || 'Login'}
           </Button>
         </Link>
         <Link href="/signup">
-          <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+          <Button className="h-8 sm:h-9 md:h-11 px-2.5 sm:px-4 md:px-6 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm md:text-base font-bold rounded-lg shadow-md transition-all active:scale-95 whitespace-nowrap">
             {t['signup'] || 'Sign up'}
           </Button>
         </Link>

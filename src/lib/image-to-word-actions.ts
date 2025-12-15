@@ -2,6 +2,7 @@
 
 import { ActionState } from "@/types/actions";
 import { imageToPdfAction } from "./image-to-pdf-actions";
+import type { Paragraph } from "docx";
 
 /**
  * Convert multiple images to a Word document
@@ -46,7 +47,7 @@ export async function imageToWordAction(
     
     // Import required modules
     const { PDFDocument } = await import("pdf-lib");
-    const { Document, Paragraph, TextRun, Packer } = await import("docx");
+    const { Document, Paragraph: ParagraphClass, TextRun, Packer } = await import("docx");
     
     // Validate PDF
     const pdfDoc = await PDFDocument.load(pdfBuffer);
@@ -111,12 +112,12 @@ export async function imageToWordAction(
         {
           properties: {},
           children: pageTexts.flatMap((pageText, index) => {
-            const paragraphs: InstanceType<typeof Paragraph>[] = [];
+            const paragraphs: Paragraph[] = [];
             
             // Add page separator (except first page)
             if (index > 0) {
               paragraphs.push(
-                new Paragraph({
+                new ParagraphClass({
                   text: "",
                   spacing: { before: 400, after: 200 },
                 })
@@ -128,7 +129,7 @@ export async function imageToWordAction(
             for (const line of lines) {
               if (line.trim()) {
                 paragraphs.push(
-                  new Paragraph({
+                  new ParagraphClass({
                     children: [new TextRun(line.trim())],
                     spacing: { after: 100 },
                   })
