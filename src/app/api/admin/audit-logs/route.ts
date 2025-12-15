@@ -18,7 +18,10 @@ export async function GET(req: NextRequest) {
       const action = searchParams.get("action");
       const userId = searchParams.get("userId");
 
-      const where: any = {};
+      const where: {
+        action?: string;
+        userId?: string;
+      } = {};
       if (action) {
         where.action = action;
       }
@@ -69,8 +72,9 @@ export async function GET(req: NextRequest) {
         },
         requestId,
       });
-    } catch (error: any) {
-      logger.error("Audit logs error", { error: error.message });
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      logger.error("Audit logs error", { error: errorMessage });
       return createErrorResponse("ADMIN_500", "Failed to fetch audit logs", 500, requestId);
     }
   });

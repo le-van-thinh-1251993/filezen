@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -64,14 +64,12 @@ export default function QrCodeGeneratorPage() {
   const [size, setSize] = useState(300);
   const [margin, setMargin] = useState(4);
   const [errorCorrection, setErrorCorrection] = useState<"L" | "M" | "Q" | "H">("M");
-  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [addFrame, setAddFrame] = useState(false);
   const [frameText, setFrameText] = useState("");
   
   // Preview
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   
   // Batch generation
   const [batchData, setBatchData] = useState("");
@@ -241,77 +239,9 @@ export default function QrCodeGeneratorPage() {
       if (logoUrl) {
         URL.revokeObjectURL(logoUrl);
       }
-      setLogoFile(file);
       const url = URL.createObjectURL(file);
       setLogoUrl(url);
     }
-  };
-
-  // Helper function to generate QR code with all customizations
-  const generateQRCodeCanvas = async (includeLogo = true, includeFrame = true): Promise<HTMLCanvasElement> => {
-    const QRCode = (await import("qrcode")).default;
-    const data = buildQRData();
-    const fgColor = foregroundColor.substring(0, 7);
-    const bgColor = backgroundColor.substring(0, 7);
-
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Could not get canvas context");
-
-    // Generate base QR code
-    await QRCode.toCanvas(canvas, data, {
-      width: size,
-      margin: margin,
-      errorCorrectionLevel: errorCorrection,
-      color: {
-        dark: fgColor,
-        light: bgColor,
-      },
-    });
-
-    // Add logo if present and requested
-    if (includeLogo && logoUrl) {
-      const logo = new Image();
-      logo.crossOrigin = "anonymous";
-      await new Promise((resolve, reject) => {
-        logo.onload = resolve;
-        logo.onerror = reject;
-        logo.src = logoUrl;
-      });
-
-      const logoSize = size * 0.2;
-      const logoX = (size - logoSize) / 2;
-      const logoY = (size - logoSize) / 2;
-
-      ctx.fillStyle = bgColor;
-      ctx.fillRect(logoX - 5, logoY - 5, logoSize + 10, logoSize + 10);
-      ctx.drawImage(logo, logoX, logoY, logoSize, logoSize);
-    }
-
-    // Add frame if enabled and requested
-    if (includeFrame && addFrame && frameText) {
-      const framePadding = 40;
-      const frameHeight = 60;
-      const newCanvas = document.createElement("canvas");
-      const newCtx = newCanvas.getContext("2d");
-      if (!newCtx) return canvas;
-
-      newCanvas.width = size + framePadding * 2;
-      newCanvas.height = size + framePadding * 2 + frameHeight;
-
-      newCtx.fillStyle = bgColor;
-      newCtx.fillRect(0, 0, newCanvas.width, newCanvas.height);
-      newCtx.drawImage(canvas, framePadding, framePadding, size, size);
-
-      newCtx.fillStyle = fgColor;
-      newCtx.font = "bold 20px Arial";
-      newCtx.textAlign = "center";
-      newCtx.fillText(frameText, newCanvas.width / 2, size + framePadding + 40);
-
-      return newCanvas;
-    }
-
-    return canvas;
   };
 
   // Download functions
@@ -940,7 +870,6 @@ export default function QrCodeGeneratorPage() {
                       onClick={() => {
                         // Revoke URL before clearing
                         URL.revokeObjectURL(logoUrl);
-                        setLogoFile(null);
                         setLogoUrl(null);
                       }}
                     >

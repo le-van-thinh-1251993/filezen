@@ -14,8 +14,10 @@ export async function POST(req: NextRequest) {
     try {
       await cleanupTempFiles();
       return NextResponse.json({ success: true, requestId });
-    } catch (err: any) {
-      logger.error("Cleanup error", { error: err.message, stack: err.stack });
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      const errorStack = err instanceof Error ? err.stack : undefined;
+      logger.error("Cleanup error", { error: errorMessage, stack: errorStack });
       return createErrorResponse("CLEANUP_500", "Cleanup failed.", 500, requestId);
     }
   });

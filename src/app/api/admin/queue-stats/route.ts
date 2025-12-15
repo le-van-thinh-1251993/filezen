@@ -7,16 +7,16 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { withLogging, createErrorResponse } from '@/lib/middleware';
-import { requireRole } from '@/lib/role-guard';
+import { requireSuperAdminApi } from '@/lib/admin-auth';
 import { getQueueLength } from '@/lib/queue';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: NextRequest) {
-  return withLogging<any>(req, async (req, { requestId, logger }) => {
-    // Require admin or support role
-    const authCheck = await requireRole(req, ['admin', 'support']);
-    if (!authCheck.ok) {
-      return authCheck.res;
+  return withLogging<any>(req, async (request, { requestId, logger }) => {
+    // Require super_admin role
+    const auth = await requireSuperAdminApi(request);
+    if (!auth.ok) {
+      return auth.res;
     }
 
     try {
@@ -54,23 +54,10 @@ export async function GET(req: NextRequest) {
 
         // Jobs last 24 hours
         prisma.job.count({ where: { createdAt: { gte: oneDayAgo } } }),
-
-        // Average processing time (completed jobs in last 24h)
-        prisma.job.aggregate({
-          where: {
-            status: 'success',
-            finishedAt: { gte: oneDayAgo },
-            startedAt: { not: null },
-          },
-          _avg: {
-            // Calculate duration in milliseconds
-            // Note: This won't work directly in Prisma, need raw query
-          },
-        }),
       ]);
 
       // Get average processing time with raw query
-      const avgTimeResult = await prisma.$queryRaw<{ avg: number }[]>`
+      const avgTimeResult = await prisma.$queryRaw<{ avg: number | null }[]>`
         SELECT AVG(EXTRACT(EPOCH FROM (finished_at - started_at)) * 1000) as avg
         FROM jobs
         WHERE status = 'success' 
@@ -78,7 +65,7 @@ export async function GET(req: NextRequest) {
         AND started_at IS NOT NULL
       `;
 
-      const avgProcessingTimeMs = avgTimeResult[0]?.avg || 0;
+      const avgProcessingTimeMs = avgTimeResult[0]?.avg ? Number(avgTimeResult[0].avg) : 0;
 
       // Calculate fail rate
       const completedJobs = successJobs + failedJobs;
@@ -131,15 +118,16 @@ export async function GET(req: NextRequest) {
             failRate: parseFloat(failRate.toFixed(2)),
           },
           recentFailures: recentFailedJobs,
-          toolStats: toolStats.map((stat: any) => ({
-            tool: stat.tool,
+          toolStats: toolStats.map((stat) => ({
+            tool: stat.tool || 'unknown',
             count: stat._count.tool,
           })),
         },
         requestId,
       });
-    } catch (error: any) {
-      logger.error('Failed to get queue stats', { error: error.message });
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      logger.error('Failed to get queue stats', { error: errorMessage });
       return createErrorResponse('STATS_ERROR', 'Failed to retrieve queue statistics', 500, requestId);
     }
   });

@@ -3,23 +3,76 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, AlertCircle, XCircle, Download } from "lucide-react";
+import { CheckCircle2, AlertCircle, XCircle, Download, Loader2 } from "lucide-react";
 import { useLanguage } from "@/components/language-context";
 import { exportToCSV, exportToXLSX } from "@/lib/export-utils";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export function SystemStatus() {
   const { t } = useLanguage();
   const [exporting, setExporting] = useState(false);
-  
-  // This would fetch from API
-  const systemHealth = {
+  const [systemHealth, setSystemHealth] = useState<{
+    database: "healthy" | "warning" | "critical";
+    queue: "healthy" | "warning" | "critical";
+    storage: "healthy" | "warning" | "critical";
+    api: "healthy" | "warning" | "critical";
+  }>({
     database: "healthy",
     queue: "healthy",
     storage: "healthy",
     api: "healthy",
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchSystemStatus = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      
+      const res = await fetch('/api/admin/system', {
+        credentials: 'include',
+        signal: controller.signal,
+      });
+      
+      clearTimeout(timeoutId);
+      
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          setError('Unauthorized. Please login again.');
+          return;
+        }
+        throw new Error(`Failed to fetch system status: ${res.status}`);
+      }
+      
+      const data = await res.json();
+      if (data.success && data.data) {
+        setSystemHealth(data.data);
+      } else {
+        setError(data.error || 'Failed to fetch system status');
+      }
+    } catch (err: any) {
+      if (err.name === 'AbortError') {
+        setError('Request timeout. Please try again.');
+      } else if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        setError('Network error. Please check your connection.');
+      } else {
+        setError(err.message || 'Failed to fetch system status');
+      }
+    } finally {
+      setLoading(false);
+    }
   };
+
+  useEffect(() => {
+    fetchSystemStatus();
+    // Auto-refresh every 30 seconds
+    const interval = setInterval(fetchSystemStatus, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleExportCSV = () => {
     setExporting(true);
@@ -105,6 +158,29 @@ export function SystemStatus() {
       );
     }
   };
+
+  if (loading) {
+    return (
+      <Card>
+        <CardContent className="flex items-center justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-12">
+          <p className="text-red-500 mb-4">{error}</p>
+          <Button variant="outline" onClick={fetchSystemStatus}>
+            Retry
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-4">

@@ -167,10 +167,12 @@ export async function POST(req: NextRequest) {
       });
 
       return res;
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      const errorStack = err instanceof Error ? err.stack : undefined;
       logger.error("Admin login error", {
-        error: err.message,
-        stack: err.stack,
+        error: errorMessage,
+        stack: errorStack,
       });
       return createErrorResponse("AUTH_500", "Internal server error", 500, requestId);
     }

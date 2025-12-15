@@ -305,10 +305,25 @@ function UserMenuDropdown() {
     try {
       // Note: HttpOnly cookies cannot be read by JavaScript (document.cookie)
       // But they are automatically sent with fetch requests when credentials: 'include'
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+      
       const res = await fetch('/api/auth/me', {
         credentials: 'include', // Important: include cookies (HttpOnly cookies are sent automatically)
         cache: 'no-store', // Don't cache auth state
+        signal: controller.signal,
       });
+      
+      clearTimeout(timeoutId);
+      
+      // Check if response is ok before parsing JSON
+      if (!res.ok) {
+        // If response is not ok, user is likely not authenticated
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+      
       const data = await res.json();
       console.log('[Header] Auth check result:', { 
         status: res.status,
@@ -325,9 +340,16 @@ function UserMenuDropdown() {
         setUser(null);
         console.log('[Header] ❌ No user found');
       }
-    } catch (error) {
-      console.error('[Header] ❌ Auth check error:', error);
-      setUser(null);
+    } catch (error: any) {
+      // Only log actual errors, not expected network failures
+      if (error.name === 'AbortError' || error.name === 'TypeError' || error.message === 'Failed to fetch') {
+        // Network error, timeout, or fetch failure - silently fail (user might be offline or server not ready)
+        // This is expected behavior when user is not logged in or server is not available
+        setUser(null);
+      } else {
+        console.error('[Header] ❌ Auth check error:', error);
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }

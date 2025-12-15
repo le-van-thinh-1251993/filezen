@@ -6,7 +6,7 @@ export * from "./types";
 // Import đủ bộ icon
 import { 
   PdfIcon, WordIcon, ExcelIcon, ImageIcon, TextIcon, GeneratorIcon, 
-  MergeIcon, SplitIcon, CompressIcon, EditIcon, ResizeIcon, ConvertIcon,
+  MergeIcon, SplitIcon, CompressIcon, EditIcon, ResizeIcon,
   CsvIcon, LetterIcon, Base64Icon, JsonIcon, LinkIcon,
   PdfToImageIcon, ImageToPdfIcon, ConvertImageIcon, BeautifyScreenshotIcon,
   WordToTextIcon, ExcelToHtmlIcon, WordCounterIcon, QrGeneratorIcon, PasswordGeneratorIcon,

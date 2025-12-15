@@ -109,9 +109,10 @@ export async function GET(req: NextRequest) {
                 name: acc.name,
               });
             });
-          } catch (oauthErr: any) {
+          } catch (oauthErr: unknown) {
+            const errorMessage = oauthErr instanceof Error ? oauthErr.message : 'Unknown error';
             logger.warn("Failed to fetch OAuth accounts", {
-              error: oauthErr.message,
+              error: errorMessage,
               requestId,
             });
             // Continue without OAuth accounts
@@ -154,31 +155,38 @@ export async function GET(req: NextRequest) {
         });
 
         return NextResponse.json(response, { status: 200 });
-      } catch (dbError: any) {
+      } catch (dbError: unknown) {
+        const errorMessage = dbError instanceof Error ? dbError.message : 'Unknown error';
+        const errorStack = dbError instanceof Error ? dbError.stack : undefined;
+        const errorCode = (dbError as { code?: string })?.code;
+        const errorMeta = (dbError as { meta?: unknown })?.meta;
         logger.error("Database error fetching users", {
-          error: dbError.message,
-          stack: dbError.stack,
-          code: dbError.code,
-          meta: dbError.meta,
+          error: errorMessage,
+          stack: errorStack,
+          code: errorCode,
+          meta: errorMeta,
           requestId,
         });
         return createErrorResponse(
           "ADMIN_500",
-          `Database error: ${dbError.message || "Unknown database error"}`,
+          `Database error: ${errorMessage}`,
           500,
           requestId
         );
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorStack = error instanceof Error ? error.stack : undefined;
+      const errorName = error instanceof Error ? error.name : undefined;
       logger.error("Users list error (outer catch)", {
-        error: error.message,
-        stack: error.stack,
-        name: error.name,
+        error: errorMessage,
+        stack: errorStack,
+        name: errorName,
         requestId,
       });
       return createErrorResponse(
         "ADMIN_500",
-        `Failed to fetch users: ${error.message || "Unknown error"}`,
+        `Failed to fetch users: ${errorMessage}`,
         500,
         requestId
       );
@@ -253,8 +261,9 @@ export async function PATCH(req: NextRequest) {
         data: { user: updatedUser },
         requestId,
       });
-    } catch (error: any) {
-      logger.error("Update user role error", { error: error.message });
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      logger.error("Update user role error", { error: errorMessage });
       return createErrorResponse("ADMIN_500", "Failed to update user", 500, requestId);
     }
   });

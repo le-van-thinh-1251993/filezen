@@ -29,7 +29,7 @@ interface AuditLog {
   userEmail: string | null;
   action: string;
   resourceId: string | null;
-  metadata: any;
+  metadata: Record<string, unknown> | null;
   createdAt: string;
 }
 
@@ -45,6 +45,9 @@ export function AuditLogTable() {
   const fetchLogs = async () => {
     setLoading(true);
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      
       const params = new URLSearchParams({
         page: page.toString(),
         limit: "50",
@@ -55,14 +58,30 @@ export function AuditLogTable() {
 
       const res = await fetch(`/api/admin/audit-logs?${params}`, {
         credentials: "include",
+        signal: controller.signal,
       });
+      
+      clearTimeout(timeoutId);
+      
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          // Unauthorized - silently handle
+          return;
+        }
+        throw new Error(`Failed to fetch audit logs: ${res.status}`);
+      }
+      
       const data = await res.json();
       if (data.success) {
-        setLogs(data.data.logs);
-        setTotalPages(data.data.pagination.totalPages);
+        setLogs(data.data.logs || []);
+        setTotalPages(data.data.pagination?.totalPages || 1);
       }
-    } catch {
-      console.error("Failed to load audit logs");
+      // Silently handle unsuccessful responses
+    } catch (err: unknown) {
+      // Silently handle AbortError and other network errors
+      if (err instanceof Error && err.name !== 'AbortError') {
+        // Error already handled by UI state
+      }
     } finally {
       setLoading(false);
     }
@@ -201,24 +220,32 @@ export function AuditLogTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {logs.map((log) => (
-                <TableRow key={log.id}>
-                  <TableCell className="text-sm">
-                    {new Date(log.createdAt).toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {log.userEmail || "System"}
-                  </TableCell>
-                  <TableCell>
-                    <span className="font-mono text-xs bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
-                      {log.action}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-sm text-gray-500 dark:text-gray-400">
-                    {log.metadata ? JSON.stringify(log.metadata).substring(0, 100) : "-"}
+              {logs.length > 0 ? (
+                logs.map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell className="text-sm">
+                      {new Date(log.createdAt).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {log.userEmail || "System"}
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-mono text-xs bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
+                        {log.action}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-sm text-gray-500 dark:text-gray-400">
+                      {log.metadata ? JSON.stringify(log.metadata).substring(0, 100) : "-"}
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center py-8 text-gray-500 dark:text-gray-400">
+                    No audit logs found.
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
         </div>

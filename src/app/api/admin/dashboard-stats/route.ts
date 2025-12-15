@@ -83,8 +83,9 @@ export async function GET(req: NextRequest) {
         },
         requestId,
       });
-    } catch (error: any) {
-      logger.error("Dashboard stats error", { error: error.message });
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      logger.error("Dashboard stats error", { error: errorMessage });
       return createErrorResponse("ADMIN_500", "Failed to fetch stats", 500, requestId);
     }
   });

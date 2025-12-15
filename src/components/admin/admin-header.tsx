@@ -25,9 +25,8 @@ export function AdminHeader({ user }: AdminHeaderProps) {
       await fetch("/api/admin/logout", { method: "POST", credentials: "include" });
       // Redirect to home page
       router.push("/");
-    } catch (error) {
-      console.error("Admin logout error:", error);
-      // Still redirect even if API call fails
+    } catch {
+      // Silently handle logout errors - still redirect
       router.push("/");
     }
   };

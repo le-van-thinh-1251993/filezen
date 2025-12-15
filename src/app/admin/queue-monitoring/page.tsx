@@ -49,15 +49,40 @@ export default function QueueMonitoringPage() {
 
   const fetchStats = async () => {
     try {
-      const res = await fetch('/api/admin/queue-stats');
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+      
+      const res = await fetch('/api/admin/queue-stats', {
+        credentials: 'include', // Important: include cookies for admin session
+        signal: controller.signal,
+      });
+      
+      clearTimeout(timeoutId);
+      
       if (!res.ok) {
-        throw new Error('Failed to fetch stats');
+        // Check if it's an auth error
+        if (res.status === 401 || res.status === 403) {
+          setError('Unauthorized. Please login again.');
+          return;
+        }
+        throw new Error(`Failed to fetch stats: ${res.status} ${res.statusText}`);
       }
+      
       const data = await res.json();
-      setStats(data.data);
-      setError(null);
+      if (data.success && data.data) {
+        setStats(data.data);
+        setError(null);
+      } else {
+        setError(data.error || 'Failed to fetch stats');
+      }
     } catch (err: any) {
-      setError(err.message);
+      if (err.name === 'AbortError') {
+        setError('Request timeout. Please try again.');
+      } else if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+        setError('Network error. Please check your connection.');
+      } else {
+        setError(err.message || 'Failed to fetch stats');
+      }
     } finally {
       setLoading(false);
     }

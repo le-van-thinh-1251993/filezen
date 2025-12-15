@@ -59,8 +59,9 @@ export async function GET(req: NextRequest) {
         },
         requestId,
       });
-    } catch (err: any) {
-      logger.error("Check admin session error", { error: err.message });
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      logger.error("Check admin session error", { error: errorMessage });
       return createErrorResponse("AUTH_500", "Internal server error", 500, requestId);
     }
   });

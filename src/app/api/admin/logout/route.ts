@@ -45,8 +45,9 @@ export async function POST(req: NextRequest) {
       });
 
       return res;
-    } catch (err: any) {
-      logger.error("Admin logout error", { error: err.message });
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      logger.error("Admin logout error", { error: errorMessage });
       return createErrorResponse("AUTH_500", "Internal server error", 500, requestId);
     }
   });

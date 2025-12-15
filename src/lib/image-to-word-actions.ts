@@ -2,7 +2,6 @@
 
 import { ActionState } from "@/types/actions";
 import { imageToPdfAction } from "./image-to-pdf-actions";
-import { pdfToWordAction } from "./pdf-to-word-actions";
 
 /**
  * Convert multiple images to a Word document

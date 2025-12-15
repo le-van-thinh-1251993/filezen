@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ToolLayout } from "@/components/tool-layout";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +16,6 @@ export default function BeautifyScreenshotPage() {
   const { t } = useLanguage();
   
   // Image state
-  const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   
   // Customization settings
@@ -60,7 +58,6 @@ export default function BeautifyScreenshotPage() {
       if (imageUrl) {
         URL.revokeObjectURL(imageUrl);
       }
-      setImageFile(file);
       const url = URL.createObjectURL(file);
       setImageUrl(url);
     }
@@ -74,7 +71,6 @@ export default function BeautifyScreenshotPage() {
       if (imageUrl) {
         URL.revokeObjectURL(imageUrl);
       }
-      setImageFile(file);
       const url = URL.createObjectURL(file);
       setImageUrl(url);
     }
@@ -90,7 +86,6 @@ export default function BeautifyScreenshotPage() {
           if (imageUrl) {
             URL.revokeObjectURL(imageUrl);
           }
-          setImageFile(file);
           const url = URL.createObjectURL(file);
           setImageUrl(url);
         }
@@ -336,7 +331,6 @@ export default function BeautifyScreenshotPage() {
                       if (imageUrl) {
                         URL.revokeObjectURL(imageUrl);
                       }
-                      setImageFile(null);
                       setImageUrl(null);
                       if (fileInputRef.current) fileInputRef.current.value = "";
                     }}

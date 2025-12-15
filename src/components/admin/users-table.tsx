@@ -72,11 +72,6 @@ export function UsersTable() {
         } catch {
           errorData = { error: { message: `HTTP ${res.status}` } };
         }
-        console.error("Failed to fetch users:", {
-          status: res.status,
-          statusText: res.statusText,
-          errorData,
-        });
         toast.error(
           errorData.error?.message || 
           errorData.message || 
@@ -88,28 +83,19 @@ export function UsersTable() {
       }
       
       const data = await res.json();
-      console.log("Users API response:", {
-        success: data.success,
-        hasData: !!data.data,
-        usersCount: data.data?.users?.length || 0,
-        pagination: data.data?.pagination,
-        fullResponse: data,
-      });
       
       if (data.success && data.data) {
         const usersList = Array.isArray(data.data.users) ? data.data.users : [];
         setUsers(usersList);
         setTotalPages(data.data.pagination?.totalPages || 1);
-        console.log(`Loaded ${usersList.length} users`);
       } else {
-        console.error("API returned unsuccessful response:", data);
         toast.error(data.error?.message || "Failed to load users");
         setUsers([]);
         setTotalPages(1);
       }
-    } catch (error: any) {
-      console.error("Error fetching users:", error);
-      toast.error(error?.message || "Failed to load users");
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to load users";
+      toast.error(errorMessage);
       setUsers([]);
       setTotalPages(1);
     } finally {
