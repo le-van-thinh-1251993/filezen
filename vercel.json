@@ -1,9 +1,4 @@
 {
   "version": 2,
-  "framework": "nextjs",
-  "crons": [
-    {
-      "path": "/api/cron/cleanup-sessions",
-    }
-  ]
+  "framework": "nextjs"
 }
