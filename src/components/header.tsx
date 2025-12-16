@@ -26,7 +26,6 @@ function AllToolsButton({ t }: { t: any }) {
     if (isOpen) {
       const handleClickOutside = (e: MouseEvent | TouchEvent) => {
         const target = e.target as Node;
-        const targetElement = target as Element;
         const isInMenu = menuRef.current?.contains(target);
         const button = document.querySelector('[data-all-tools-button]');
         const isInButton = button?.contains(target);

@@ -59,7 +59,7 @@ export default function BulkRenamerPage() {
           const regex = new RegExp(regexPattern, "g");
           const newName = nameWithoutExt.replace(regex, regexReplacement);
           return `${newName}${ext}`;
-        } catch (error) {
+        } catch {
           toast.error(t["tools.text.bulkRenamer.messages.invalidRegex"] || "Invalid regex pattern");
           return file.name;
         }
@@ -144,7 +144,7 @@ export default function BulkRenamerPage() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       toast.success(t["tools.text.bulkRenamer.messages.zipSuccess"] || "All files downloaded as ZIP");
-    } catch (err) {
+    } catch {
       toast.error(t["tools.text.bulkRenamer.messages.zipFailed"] || "Failed to create ZIP file");
     } finally {
       setIsProcessing(false);
