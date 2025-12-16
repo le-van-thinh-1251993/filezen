@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
-import { Code, Menu, Settings, Home, ChevronDown, X, User, LogOut, Crown, Grid3x3 } from "lucide-react";
+import { Code, Menu, Settings, Home, ChevronDown, X, User, LogOut, Crown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -225,7 +225,6 @@ export function Header() {
   }, []);
 
   const desktopMenuVisibility = forceMobileMenu ? "hidden" : "hidden lg:block";
-  const mobileMenuVisibility = forceMobileMenu ? "block" : "block lg:hidden";
   const mobileMenuHiddenOnDesktop = forceMobileMenu ? "" : "lg:hidden";
 
   return (
