@@ -50,7 +50,7 @@
     "lru-cache": "^11.0.2",
     "lucide-react": "^0.555.0",
     "mammoth": "^1.11.0",
-    "next": "16.0.7",
+    "next": "16.0.10",
     "next-intl": "^4.5.8",
     "next-themes": "^0.4.6",
     "node-poppler": "^9.0.1",
