@@ -650,3 +650,4 @@ export default function BeautifyScreenshotPage() {
     </div>
   );
 }
+

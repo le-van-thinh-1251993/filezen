@@ -26,9 +26,12 @@ function AllToolsButton({ t }: { t: any }) {
     if (isOpen) {
       const handleClickOutside = (e: MouseEvent | TouchEvent) => {
         const target = e.target as Node;
-        if (menuRef.current && !menuRef.current.contains(target)) {
-          const button = document.querySelector('[data-all-tools-button]');
-          if (button && !button.contains(target)) {
+        const targetElement = target as Element;
+        const isInMenu = menuRef.current?.contains(target);
+        const button = document.querySelector('[data-all-tools-button]');
+        const isInButton = button?.contains(target);
+        if (menuRef.current && !isInMenu) {
+          if (button && !isInButton) {
             setIsOpen(false);
           }
         }
@@ -213,7 +216,8 @@ export function Header() {
     const update = () => {
       const isMobileWidth = widthQuery.matches;
       const isTouch = touchQuery.matches || navigator.maxTouchPoints > 0;
-      setForceMobileMenu(isMobileWidth || isTouch);
+      const shouldForceMobile = isMobileWidth || isTouch;
+      setForceMobileMenu(shouldForceMobile);
     };
     update();
     widthQuery.addEventListener("change", update);

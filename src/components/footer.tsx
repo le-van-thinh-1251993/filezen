@@ -127,16 +127,10 @@ export function Footer() {
                   role="link"
                   tabIndex={0}
                   onClick={() => {
-                    // #region agent log
-                    fetch('http://127.0.0.1:7242/ingest/527d2029-5707-4484-80a5-4097acac0526',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'run1',hypothesisId:'H3',location:'footer.tsx:badgeClick',message:'Download badge click',data:{badgeId:badge.id,url:badge.downloadUrl},timestamp:Date.now()})}).catch(()=>{});
-                    // #endregion
                     window.open(badge.downloadUrl, '_blank', 'noopener,noreferrer');
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
-                      // #region agent log
-                      fetch('http://127.0.0.1:7242/ingest/527d2029-5707-4484-80a5-4097acac0526',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:'debug-session',runId:'run1',hypothesisId:'H3',location:'footer.tsx:badgeKeydown',message:'Download badge keydown',data:{badgeId:badge.id,url:badge.downloadUrl,key:e.key},timestamp:Date.now()})}).catch(()=>{});
-                      // #endregion
                       window.open(badge.downloadUrl, '_blank', 'noopener,noreferrer');
                     }
                   }}

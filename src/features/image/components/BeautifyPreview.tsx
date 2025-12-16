@@ -218,3 +218,4 @@ export default function BeautifyPreview({
     </div>
   );
 }
+

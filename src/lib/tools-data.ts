@@ -10,7 +10,7 @@ import {
   CsvIcon, LetterIcon, Base64Icon, JsonIcon, LinkIcon,
   PdfToImageIcon, ImageToPdfIcon, ConvertImageIcon, BeautifyScreenshotIcon,
   WordToTextIcon, ExcelToHtmlIcon, WordCounterIcon, QrGeneratorIcon, PasswordGeneratorIcon,
-  PdfToWordIcon, WordToHtmlIcon, ExcelToPdfIcon
+  PdfToWordIcon, WordToHtmlIcon, ExcelToPdfIcon, BulkRenamerIcon, TextCompareIcon, ImageToTextIcon
 } from "@/components/custom-icons";
 
 export const toolCategories: ToolCategory[] = [
@@ -125,6 +125,15 @@ export const toolCategories: ToolCategory[] = [
         icon: BeautifyScreenshotIcon,
         description: "Beautify your screenshots with beautiful background, shadow, border and browser frame.",
         descriptionKey: "tools.image.beautify.description",
+        isNew: true,
+      },
+      {
+        name: "Image to Text (OCR)",
+        nameKey: "tools.image.imageToText.title",
+        href: "/tools/image/image-to-text",
+        icon: ImageToTextIcon,
+        description: "Extract text from images using OCR technology.",
+        descriptionKey: "tools.image.imageToText.description",
         isNew: true,
       },
     ],
@@ -278,6 +287,24 @@ export const toolCategories: ToolCategory[] = [
         icon: JsonIcon,
         description: "Format and beautify your JSON data for readability.",
         descriptionKey: "tools.text.json.description",
+      },
+      {
+        name: "Bulk File Renamer",
+        nameKey: "tools.text.bulkRenamer.title",
+        href: "/tools/text/bulk-renamer",
+        icon: BulkRenamerIcon,
+        description: "Rename multiple files at once with prefix, suffix, or regex patterns.",
+        descriptionKey: "tools.text.bulkRenamer.description",
+        isNew: true,
+      },
+      {
+        name: "Text Compare",
+        nameKey: "tools.text.textCompare.title",
+        href: "/tools/text/text-compare",
+        icon: TextCompareIcon,
+        description: "Compare two texts and highlight differences.",
+        descriptionKey: "tools.text.textCompare.description",
+        isNew: true,
       },
     ],
   },

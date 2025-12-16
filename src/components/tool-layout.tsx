@@ -123,7 +123,8 @@ export function ToolLayout({
           if (!putRes.ok) throw new Error("Upload to storage failed");
           uploadedIds.push(fileId);
           formData.append(`file_name_${i}`, file.name);
-          setUploadProgress(Math.round(((i + 1) / filesToProcess.length) * 100));
+          const progress = Math.round(((i + 1) / filesToProcess.length) * 100);
+          setUploadProgress(progress);
         } catch (err: any) {
           setIsUploading(false);
           setState({ success: false, error: err?.message || "Upload failed", downloadUrl: null });
