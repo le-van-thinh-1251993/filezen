@@ -13,20 +13,8 @@ import { Upload, Download, Copy, Check, Image as ImageIcon } from "lucide-react"
 import { toast } from "sonner";
 import { createWorker } from "tesseract.js";
 
-const SUPPORTED_LANGUAGES = [
-  { code: "eng", name: "English" },
-  { code: "vie", name: "Vietnamese" },
-  { code: "chi_sim", name: "Chinese (Simplified)" },
-  { code: "chi_tra", name: "Chinese (Traditional)" },
-  { code: "jpn", name: "Japanese" },
-  { code: "kor", name: "Korean" },
-  { code: "fra", name: "French" },
-  { code: "deu", name: "German" },
-  { code: "spa", name: "Spanish" },
-  { code: "por", name: "Portuguese" },
-  { code: "rus", name: "Russian" },
-  { code: "ara", name: "Arabic" },
-  { code: "tha", name: "Thai" },
+const SUPPORTED_LANGUAGES_CODES = [
+  "eng", "vie", "chi_sim", "chi_tra", "jpn", "kor", "fra", "deu", "spa", "por", "rus", "ara", "tha"
 ];
 
 export default function ImageToTextPage() {
@@ -186,9 +174,9 @@ export default function ImageToTextPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {SUPPORTED_LANGUAGES.map((lang) => (
-                    <SelectItem key={lang.code} value={lang.code}>
-                      {lang.name}
+                  {SUPPORTED_LANGUAGES_CODES.map((code) => (
+                    <SelectItem key={code} value={code}>
+                      {t[`tools.image.imageToText.languages.${code}`] || code}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -202,13 +190,24 @@ export default function ImageToTextPage() {
             <div className="space-y-2">
               <Label>{t["tools.image.imageToText.labels.uploadImage"] || "Upload Image"}</Label>
               <div className="flex items-center gap-4">
-                <Input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileSelect}
-                  className="cursor-pointer"
-                />
+                <div className="relative flex-1">
+                  <Input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileSelect}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-start"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload className="mr-2 h-4 w-4" />
+                    {file ? file.name : (t["tools.image.imageToText.buttons.selectFile"] || "Select File")}
+                  </Button>
+                </div>
                 {file && (
                   <Button variant="outline" onClick={reset} size="sm">
                     {t["tools.image.imageToText.buttons.clear"] || "Clear"}
@@ -217,7 +216,7 @@ export default function ImageToTextPage() {
               </div>
               {file && (
                 <p className="text-sm text-muted-foreground">
-                  {t["ui.selected"] || "Selected"}: {file.name} ({(file.size / 1024).toFixed(2)} KB)
+                  {t["ui.selected"] || "Selected"}: {file.name} ({(file.size / 1024).toFixed(2)} {t["ui.kb"] || "KB"})
                 </p>
               )}
             </div>
@@ -229,7 +228,7 @@ export default function ImageToTextPage() {
                 <div className="border rounded-md p-4 bg-muted/30 flex items-center justify-center">
                   <img
                     src={imagePreview}
-                    alt="Preview"
+                    alt={t["tools.image.imageToText.labels.imagePreview"] || "Preview"}
                     className="max-w-full max-h-64 object-contain rounded"
                   />
                 </div>
@@ -323,4 +322,3 @@ export default function ImageToTextPage() {
     </div>
   );
 }
-

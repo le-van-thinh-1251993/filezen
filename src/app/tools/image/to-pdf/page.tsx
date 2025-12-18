@@ -40,7 +40,6 @@ export default function ImageToPdfPage() {
     <ToolLayout
       title={t['tools.image.toPdf.title'] || 'Image Converter'}
       description={t['tools.image.toPdf.description'] || 'Convert multiple images (JPG, PNG, WebP) to PDF, Word, Excel, or HTML format. Each image becomes one page.'}
-      detailedDescription={t['tools.image.toPdf.detailedDescription'] || ''}
       accept={{
         "image/jpeg": [".jpg", ".jpeg"],
         "image/png": [".png"],

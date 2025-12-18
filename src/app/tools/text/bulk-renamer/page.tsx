@@ -307,7 +307,7 @@ export default function BulkRenamerPage() {
                   ))}
                   {files.length > 10 && (
                     <p className="text-xs text-muted-foreground pt-2">
-                      ... and {files.length - 10} more files
+                      {(t["tools.text.bulkRenamer.messages.moreFiles"] || "... and {count} more files").replace("{count}", (files.length - 10).toString())}
                     </p>
                   )}
                 </div>
@@ -385,4 +385,3 @@ export default function BulkRenamerPage() {
     </div>
   );
 }
-

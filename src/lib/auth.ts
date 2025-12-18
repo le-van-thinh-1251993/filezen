@@ -3,7 +3,7 @@ import argon2 from "argon2";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "./prisma";
 
-export const SESSION_COOKIE_NAME = "session_id";
+const SESSION_COOKIE_NAME = "session_id";
 const DEFAULT_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 const SESSION_TTL_SECONDS = Number(process.env.SESSION_TTL_SECONDS || DEFAULT_SESSION_TTL_SECONDS);
@@ -106,15 +106,7 @@ export function extractSessionToken(req: NextRequest) {
 }
 
 export function attachSessionCookie(res: NextResponse, token: string, expiresAt: Date) {
-  // Use Next.js cookies API instead of headers.append for better compatibility
-  res.cookies.set(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV !== "development",
-    sameSite: "lax",
-    path: "/",
-    expires: expiresAt,
-    maxAge: Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000)),
-  });
+  res.headers.append("Set-Cookie", buildSessionCookie(token, expiresAt));
 }
 
 export function attachClearSessionCookie(res: NextResponse) {

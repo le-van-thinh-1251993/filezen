@@ -18,7 +18,6 @@ type ActionState = {
 interface ToolLayoutProps {
   title: string;
   description: string;
-  detailedDescription?: string;
   action?: (state: any, formData: FormData) => Promise<ActionState>;
   actionEndpoint?: string;
   accept: Record<string, string[]>;
@@ -33,7 +32,6 @@ interface ToolLayoutProps {
 export function ToolLayout({
   title,
   description,
-  detailedDescription,
   action,
   actionEndpoint,
   accept,
@@ -55,14 +53,6 @@ export function ToolLayout({
   const usePresigned = process.env.NEXT_PUBLIC_USE_PRESIGNED === "true";
 
   useEffect(() => {
-    console.log("State changed:", {
-      success: state.success,
-      error: state.error,
-      hasDownloadUrl: !!state.downloadUrl,
-      downloadUrlLength: state.downloadUrl?.length,
-      newFileName: state.newFileName
-    });
-    
     if (state.success === false && state.error) {
       toast.error("Error", { description: state.error });
     }
@@ -123,8 +113,7 @@ export function ToolLayout({
           if (!putRes.ok) throw new Error("Upload to storage failed");
           uploadedIds.push(fileId);
           formData.append(`file_name_${i}`, file.name);
-          const progress = Math.round(((i + 1) / filesToProcess.length) * 100);
-          setUploadProgress(progress);
+          setUploadProgress(Math.round(((i + 1) / filesToProcess.length) * 100));
         } catch (err: any) {
           setIsUploading(false);
           setState({ success: false, error: err?.message || "Upload failed", downloadUrl: null });
@@ -190,113 +179,43 @@ export function ToolLayout({
     };
 
     xhr.onload = () => {
-      console.log("XHR onload, status:", xhr.status, "response type:", xhr.response?.type, "content-type:", xhr.getResponseHeader("Content-Type"));
+      console.log("XHR onload, status:", xhr.status, "response type:", xhr.response?.type);
       setIsUploading(false);
       
       const blob = xhr.response;
-      const contentType = xhr.getResponseHeader("Content-Type") || "";
-      
-      console.log("Response received:", {
-        status: xhr.status,
-        contentType,
-        blobType: blob.type,
-        blobSize: blob.size,
-        isJSON: contentType.includes("application/json") || blob.type === "application/json"
-      });
 
-      // Check if response is JSON (either by Content-Type or blob type)
-      // Always try to parse as JSON if Content-Type indicates JSON, regardless of size
-      const isJsonResponse = contentType.includes("application/json") || blob.type === "application/json";
-      if (isJsonResponse || (blob.size > 0 && blob.size < 1000000)) {
-        console.log("Attempting to parse as JSON, blob size:", blob.size, "contentType:", contentType);
+      if (blob.type === "application/json") {
         const reader = new FileReader();
         reader.onload = () => {
            try {
-             // Check if result is valid
-             if (!reader.result || typeof reader.result !== 'string') {
-               console.error("FileReader result is invalid:", reader.result);
-               setState({ success: false, error: "Invalid response from server.", downloadUrl: null });
-               return;
-             }
-
-             const jsonResult = JSON.parse(reader.result);
+             const jsonResult = JSON.parse(reader.result as string);
              console.log("JSON result from server:", jsonResult);
-             console.log("JSON result keys:", Object.keys(jsonResult));
-             console.log("Has success:", jsonResult.success, "Has downloadUrl:", !!jsonResult.downloadUrl);
              
-            // Check if result has data URI (from new tools)
-            if (jsonResult.success && jsonResult.downloadUrl) {
-              console.log("Setting state with downloadUrl:", jsonResult.downloadUrl.substring(0, 50) + "...");
-              // Map fileName to newFileName if needed
-              const normalizedState = {
-                ...jsonResult,
-                newFileName: jsonResult.newFileName || jsonResult.fileName || null,
-              };
-              setState(normalizedState);
-              if (onSuccess) {
-                onSuccess(normalizedState);
-              }
-            } else if (jsonResult.success && jsonResult.files) {
+             // Check if result has data URI (from new tools)
+             if (jsonResult.success && jsonResult.downloadUrl) {
+               setState(jsonResult);
+               if (onSuccess) {
+                 onSuccess(jsonResult);
+               }
+             } else if (jsonResult.success && jsonResult.files) {
                // Handle multiple files (split operations)
-               console.log("Setting state with files array");
-               setState(jsonResult);
-               if (onSuccess) {
-                 onSuccess(jsonResult);
-               }
-             } else if (jsonResult.success && (jsonResult.result || jsonResult.text)) {
-               // Handle JSON response with result or text field (like word-to-html, pdf-to-text)
-               console.log("Setting state with result/text field");
-               setState(jsonResult);
-               if (onSuccess) {
-                 onSuccess(jsonResult);
-               }
-             } else if (jsonResult.success) {
-               console.log("Setting state with success=true but no downloadUrl");
                setState(jsonResult);
                if (onSuccess) {
                  onSuccess(jsonResult);
                }
              } else {
-               console.error("JSON result indicates failure:", jsonResult.error);
-               setState({ success: false, error: jsonResult.error || "Request failed", downloadUrl: null });
+               setState(jsonResult);
+               if (onSuccess) {
+                 onSuccess(jsonResult);
+               }
              }
            } catch (err) {
              console.error("Failed to parse JSON:", err);
-             // If parsing fails and Content-Type was JSON, it's an error
-             if (contentType.includes("application/json") || blob.type === "application/json") {
-               setState({ success: false, error: "Server returned invalid JSON response.", downloadUrl: null });
-             } else {
-               // If not JSON, try to handle as file download
-               if (xhr.status >= 200 && xhr.status < 300 && blob.size > 0) {
-                 const url = window.URL.createObjectURL(blob);
-                 let fileName = "downloaded-file";
-                 const disposition = xhr.getResponseHeader("Content-Disposition");
-                 if (disposition && disposition.indexOf("filename=") !== -1) {
-                   const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
-                   if (matches != null && matches[1]) fileName = matches[1].replace(/['"]/g, "");
-                 }
-                 setState({ success: true, error: null, downloadUrl: url, newFileName: fileName });
-               } else {
-                 setState({ success: false, error: "Server error parsing.", downloadUrl: null });
-               }
-             }
+             setState({ success: false, error: "Server error parsing.", downloadUrl: null });
            }
-        };
-        reader.onerror = (error) => {
-          console.error("FileReader error:", error);
-          setState({ success: false, error: "Failed to read response.", downloadUrl: null });
-        };
-        reader.onabort = () => {
-          console.error("FileReader aborted");
-          setState({ success: false, error: "Response reading was aborted.", downloadUrl: null });
         };
         reader.readAsText(blob);
         return;
-      }
-
-      // If we get here and Content-Type was JSON but we didn't parse it, log error
-      if (isJsonResponse) {
-        console.error("JSON response detected but not parsed, blob size:", blob.size);
       }
 
       if (xhr.status >= 200 && xhr.status < 300) {
@@ -311,36 +230,7 @@ export function ToolLayout({
 
         setState({ success: true, error: null, downloadUrl: url, newFileName: fileName });
       } else {
-        // Try to parse as JSON error response
-        if (blob.type === "application/json" || contentType.includes("application/json")) {
-          const reader = new FileReader();
-          reader.onload = () => {
-            try {
-              // Check if result is valid
-              if (!reader.result || typeof reader.result !== 'string') {
-                console.error("FileReader result is invalid for error response:", reader.result);
-                setState({ success: false, error: "Upload failed.", downloadUrl: null });
-                return;
-              }
-              const errorResult = JSON.parse(reader.result);
-              setState({ success: false, error: errorResult.error || "Upload failed.", downloadUrl: null });
-            } catch (err) {
-              console.error("Failed to parse error JSON:", err);
-              setState({ success: false, error: "Upload failed.", downloadUrl: null });
-            }
-          };
-          reader.onerror = (error) => {
-            console.error("FileReader error when reading error response:", error);
-            setState({ success: false, error: "Upload failed.", downloadUrl: null });
-          };
-          reader.onabort = () => {
-            console.error("FileReader aborted when reading error response");
-            setState({ success: false, error: "Upload failed.", downloadUrl: null });
-          };
-          reader.readAsText(blob);
-        } else {
-          setState({ success: false, error: "Upload failed.", downloadUrl: null });
-        }
+        setState({ success: false, error: "Upload failed.", downloadUrl: null });
       }
     };
 
@@ -354,26 +244,16 @@ export function ToolLayout({
     xhr.send(formData);
   };
 
-  const displayDescription = detailedDescription || description;
-
   return (
-    <div className="container mx-auto px-4 py-6 max-w-3xl">
-      <div className="text-center mb-6 space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">{title}</h1>
+    <div className="container mx-auto px-4 py-12 max-w-3xl">
+      <div className="text-center mb-10 space-y-2">
+        <h1 className="text-4xl font-black tracking-tight text-foreground">{title}</h1>
+        <p className="text-lg text-muted-foreground">{description}</p>
       </div>
 
       <Card className="border shadow-lg overflow-hidden">
-        <CardContent className="p-6">
-          {/* Tool Description Section */}
-          {displayDescription && (
-            <div className="mb-6 p-4 bg-muted/30 rounded-lg border border-border">
-              <p className="text-sm leading-relaxed text-foreground whitespace-pre-line">
-                {displayDescription}
-              </p>
-            </div>
-          )}
-
-          <form ref={formRef} onSubmit={handleFormSubmit} className="space-y-6">
+        <CardContent className="p-8">
+          <form ref={formRef} onSubmit={handleFormSubmit} className="space-y-8">
             {Object.keys(accept).length > 0 && (
               <div className="bg-muted/30 p-2 rounded-xl border border-dashed border-border hover:bg-muted/50 transition-colors">
                 <FileUploader 
@@ -402,38 +282,25 @@ export function ToolLayout({
               </div>
             ) : (
               (files.length > 0 || Object.keys(accept).length === 0) && (
-                  <Button type="submit" disabled={isUploading} className="w-full h-10 text-base font-medium bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-md active:scale-[0.98]">
-                    {submitButtonIcon && React.createElement(submitButtonIcon, { className: "mr-2 h-4 w-4" })}
+                  <Button type="submit" disabled={isUploading} className="w-full h-12 text-lg font-medium bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-md active:scale-[0.98]">
+                    {submitButtonIcon && React.createElement(submitButtonIcon, { className: "mr-2 h-5 w-5" })}
                     {submitButtonText}
                   </Button>
               )
             )}
           </form>
 
-          {(() => {
-            // Show download if success and has downloadUrl
-            // Don't hide if result contains HTML - HTML files should still be downloadable
-            const shouldShow = state.success && state.downloadUrl;
-            console.log("Download section render check:", {
-              success: state.success,
-              hasDownloadUrl: !!state.downloadUrl,
-              downloadUrlLength: state.downloadUrl?.length,
-              hasResult: !!(state as any).result,
-              resultIncludesHtml: (state as any).result?.includes?.('<html'),
-              shouldShow
-            });
-            return shouldShow ? (
-              <div className="mt-6 p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-center animate-in fade-in zoom-in duration-300">
-                <h3 className="text-lg font-bold text-green-800 dark:text-green-400 mb-2">Success!</h3>
-                <p className="text-sm text-green-700 dark:text-green-300 mb-4">Your document has been processed successfully.</p>
-                <Button size="default" className="h-10 px-6 text-base shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
-                  <a href={state.downloadUrl || undefined} download={state.newFileName || "download"}>
-                    <Download className="mr-2 h-4 w-4" /> Download Now
-                  </a>
-                </Button>
-              </div>
-            ) : null;
-          })()}
+          {state.success && state.downloadUrl && !(state as any).result?.includes?.('<html') && (
+            <div className="mt-8 p-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-center animate-in fade-in zoom-in duration-300">
+              <h3 className="text-xl font-bold text-green-800 dark:text-green-400 mb-2">Success!</h3>
+              <p className="text-green-700 dark:text-green-300 mb-6">Your document has been processed successfully.</p>
+              <Button size="lg" className="h-14 px-8 text-lg shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
+                <a href={state.downloadUrl} download={state.newFileName || "download"}>
+                  <Download className="mr-2 h-6 w-6" /> Download Now
+                </a>
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

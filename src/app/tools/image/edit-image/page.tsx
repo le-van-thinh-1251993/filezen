@@ -13,7 +13,6 @@
      <ToolLayout
        title={t['tools.image.edit.title'] || 'Edit Image'}
        description={t['tools.image.edit.description'] || 'Rotate, flip, and apply filters to your images.'}
-       detailedDescription={t['tools.image.edit.detailedDescription'] || ''}
       actionEndpoint="/api/image/edit"
        accept={{ "image/*": [".png", ".jpg", ".jpeg"] }}
        multiple={false}

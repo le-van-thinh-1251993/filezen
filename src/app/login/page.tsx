@@ -6,8 +6,8 @@ import BenefitItem from '@/components/BenefitItem';
 import { PremiumBadge } from '@/components/ui/badges';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/components/language-context';
-import Image from 'next/image';
 import Link from 'next/link';
+import { FilezenLogo } from '@/components/filezen-logo';
 
 interface LoginForm {
   email: string;
@@ -133,12 +133,9 @@ const LoginPage: React.FC = () => {
       <div className="login-section">
         <div className="login-logo-container">
           <Link href="/" className="login-logo-link">
-            <Image 
-              src="/logo-new.svg" 
-              alt="Awesome! Logo" 
-              width={140} 
-              height={140} 
-              className="login-logo-icon"
+            <FilezenLogo 
+              className="h-20 w-auto" 
+              animated={true}
             />
           </Link>
           <h1 className="login-title">{t['auth.loginTitle'] || 'Login to your account'}</h1>
@@ -206,7 +203,7 @@ const LoginPage: React.FC = () => {
         <div className="login-premium-badge-container">
           <PremiumBadge />
         </div>
-        <h2 className="login-benefits-title">With Awesome! Premium, you get:</h2>
+        <h2 className="login-benefits-title">With fileZen Premium, you get:</h2>
         
         <ul className="login-benefits-list">
           {benefits.map((benefit, index) => (
@@ -215,7 +212,7 @@ const LoginPage: React.FC = () => {
         </ul>
         
         <p className="login-footer-note">
-          Awesome! Premium enhances your document workflow with premium features, 
+          fileZen Premium enhances your document workflow with premium features, 
           allowing you to work more efficiently with all your files.
         </p>
       </div>

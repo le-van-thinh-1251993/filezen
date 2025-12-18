@@ -21,7 +21,6 @@ export default function WordCounterPage() {
             <ToolLayout
               title=""
               description=""
-              detailedDescription={t['tools.text.wordCounter.detailedDescription'] || ''}
               accept={{
                 "text/plain": [".txt"],
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],

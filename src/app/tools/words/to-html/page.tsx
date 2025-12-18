@@ -73,7 +73,6 @@ export default function WordToHtmlPage() {
       <ToolLayout
         title={t['tools.word.toHtml.title'] || 'Word Converter'}
         description={t['tools.word.toHtml.description'] || 'Convert Word documents (.docx) to HTML, PDF, Excel, CSV, or Text format.'}
-        detailedDescription={t['tools.word.toHtml.detailedDescription'] || ''}
         accept={{
           "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
         }}

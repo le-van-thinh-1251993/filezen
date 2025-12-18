@@ -16,8 +16,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Multi-Tool Online",
-  description: "Your All-in-One File Toolkit",
+  title: "fileZen - Handle files. Stay zen.",
+  description: "Convert, compress, merge, and edit your files — fast, clean, no stress.",
+  icons: {
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
+  },
 };
 
 export default async function RootLayout({
@@ -58,7 +63,7 @@ export default async function RootLayout({
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
-          storageKey="awesome-theme"
+          storageKey="filezen-theme"
         >
           {/* 2. Bọc toàn bộ nội dung (Header, Main, Footer) vào trong LanguageProvider */}
           <LanguageProvider initialLanguage={initialLanguage as Language}>
