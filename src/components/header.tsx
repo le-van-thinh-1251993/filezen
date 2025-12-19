@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
-import { Code, Menu, Settings, Home, ChevronDown, X } from "lucide-react";
+import { Code, Menu, Settings, Home, ChevronDown, X, User, LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -64,7 +64,7 @@ function AllToolsButton({ t }: { t: any }) {
           className="flex items-center justify-center gap-1 px-3 py-2 text-sm font-bold text-foreground bg-transparent hover:bg-accent/60 rounded-lg transition-all active:scale-95 touch-manipulation min-h-[44px] min-w-[44px] h-11 w-auto sm:w-auto sm:h-auto cursor-pointer"
           style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         >
-          <span className="whitespace-nowrap text-base font-extrabold">{t['ui.allTools'] || 'ALL TOOLS'}</span>
+          <span className="whitespace-nowrap text-base font-extrabold">{t['ui.allTools'] || 'EXPLORE TOOLS'}</span>
           <ChevronDown className="h-4 w-4 flex-shrink-0" />
         </button>
       </div>
@@ -83,7 +83,7 @@ function AllToolsButton({ t }: { t: any }) {
             onTouchStart={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-border sticky top-0 bg-background z-10 flex-shrink-0">
-              <h2 className="text-lg font-bold text-foreground">{t['ui.allTools'] || 'All Tools'}</h2>
+              <h2 className="text-lg font-bold text-foreground">{t['ui.allTools'] || 'Explore Tools'}</h2>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
@@ -196,7 +196,31 @@ export function Header() {
   const [isDesktopMenuOpen, setIsDesktopMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [forceMobileMenu, setForceMobileMenu] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [userLoading, setUserLoading] = useState(true);
   const { t } = useLanguage();
+
+  // Fetch user data on mount
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const response = await fetch('/api/auth/me', {
+          credentials: 'include',
+        });
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && result.data?.user) {
+            setUser(result.data.user);
+          }
+        }
+      } catch (error) {
+        // Silently fail - user not logged in
+      } finally {
+        setUserLoading(false);
+      }
+    };
+    fetchUser();
+  }, []);
 
   useEffect(() => {
     if (isMobileMenuOpen) {
@@ -232,7 +256,7 @@ export function Header() {
   const mobileMenuHiddenOnDesktop = forceMobileMenu ? "" : "lg:hidden";
 
   return (
-    <header className="sticky top-0 z-[100] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm transition-colors duration-300">
+    <header className="sticky top-0 z-[100] w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm transition-colors duration-300">
       <div className="container flex h-20 items-center px-4 md:px-8 relative justify-between">
         
         {/* MOBILE/IPAD LAYOUT: Logo (left) | AllToolsButton (center) | Buttons (right) */}
@@ -262,24 +286,93 @@ export function Header() {
           {/* PHẢI - Buttons trên mobile */}
           <div className="flex items-center gap-1 flex-shrink-0">
             <ModeToggle />
-            <div className="hidden sm:flex items-center gap-3">
-              <Link href="/login">
-                <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
-                  {t['login'] || 'Login'}
-                </Button>
-              </Link>
-              <Link href="/signup">
-                <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
-                  {t['signup'] || 'Sign up'}
-                </Button>
-              </Link>
-            </div>
-            <Link href="/settings">
-              <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
-                <Settings className="h-6 w-6" />
-                <span className="sr-only">Settings</span>
-              </Button>
-            </Link>
+            {!userLoading && (
+              <>
+                {user ? (
+                  <HoverCard>
+                    <HoverCardTrigger asChild>
+                      <Link href="/settings">
+                        <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
+                          {user.oauthAccounts?.[0]?.picture ? (
+                            <img
+                              src={user.oauthAccounts[0].picture}
+                              alt={user.email}
+                              className="w-full h-full object-cover rounded-full"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold text-sm">
+                              {(user.name || user.email || 'U').charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <span className="sr-only">User menu</span>
+                        </Button>
+                      </Link>
+                    </HoverCardTrigger>
+                    <HoverCardContent className="w-64 p-4">
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-center gap-3">
+                          {user.oauthAccounts?.[0]?.picture ? (
+                            <img
+                              src={user.oauthAccounts[0].picture}
+                              alt={user.email}
+                              className="w-12 h-12 rounded-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                              {(user.name || user.email || 'U').charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-sm truncate">{user.name || user.email?.split('@')[0] || 'User'}</p>
+                            <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                          </div>
+                        </div>
+                        <div className="border-t pt-3 space-y-1">
+                          <Link href="/settings">
+                            <Button variant="ghost" className="w-full justify-start text-sm">
+                              <Settings className="h-4 w-4 mr-2" />
+                              {t['settings'] || 'Settings'}
+                            </Button>
+                          </Link>
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-start text-sm text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                            onClick={async () => {
+                              await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+                              window.location.href = '/';
+                            }}
+                          >
+                            <LogOut className="h-4 w-4 mr-2" />
+                            {t['logout'] || 'Logout'}
+                          </Button>
+                        </div>
+                      </div>
+                    </HoverCardContent>
+                  </HoverCard>
+                ) : (
+                  <>
+                    <div className="hidden sm:flex items-center gap-3">
+                      <Link href="/login">
+                        <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
+                          {t['login'] || 'Login'}
+                        </Button>
+                      </Link>
+                      <Link href="/signup">
+                        <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+                          {t['signup'] || 'Sign up'}
+                        </Button>
+                      </Link>
+                    </div>
+                    <Link href="/settings">
+                      <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
+                        <Settings className="h-6 w-6" />
+                        <span className="sr-only">Settings</span>
+                      </Button>
+                    </Link>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
 
@@ -446,25 +539,93 @@ export function Header() {
             {/* NÚT DARK/LIGHT MODE - ĐÃ THÊM */}
             <ModeToggle />
             
-            <div className="hidden sm:flex items-center gap-3">
-              <Link href="/login">
-                <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
-                  {t['login'] || 'Login'}
-                </Button>
-              </Link>
-              <Link href="/signup">
-                <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
-                  {t['signup'] || 'Sign up'}
-                </Button>
-              </Link>
-            </div>
-            
-            <Link href="/settings">
-              <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
-                <Settings className="h-6 w-6" />
-                <span className="sr-only">Settings</span>
-              </Button>
-            </Link>
+            {!userLoading && (
+              <>
+                {user ? (
+                  <HoverCard>
+                    <HoverCardTrigger asChild>
+                      <Link href="/settings">
+                        <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
+                          {user.oauthAccounts?.[0]?.picture ? (
+                            <img
+                              src={user.oauthAccounts[0].picture}
+                              alt={user.email}
+                              className="w-full h-full object-cover rounded-full"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold text-sm">
+                              {(user.name || user.email || 'U').charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <span className="sr-only">User menu</span>
+                        </Button>
+                      </Link>
+                    </HoverCardTrigger>
+                    <HoverCardContent className="w-64 p-4">
+                      <div className="flex flex-col gap-3">
+                        <div className="flex items-center gap-3">
+                          {user.oauthAccounts?.[0]?.picture ? (
+                            <img
+                              src={user.oauthAccounts[0].picture}
+                              alt={user.email}
+                              className="w-12 h-12 rounded-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                              {(user.name || user.email || 'U').charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-sm truncate">{user.name || user.email?.split('@')[0] || 'User'}</p>
+                            <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                          </div>
+                        </div>
+                        <div className="border-t pt-3 space-y-1">
+                          <Link href="/settings">
+                            <Button variant="ghost" className="w-full justify-start text-sm">
+                              <Settings className="h-4 w-4 mr-2" />
+                              {t['settings'] || 'Settings'}
+                            </Button>
+                          </Link>
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-start text-sm text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                            onClick={async () => {
+                              await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+                              window.location.href = '/';
+                            }}
+                          >
+                            <LogOut className="h-4 w-4 mr-2" />
+                            {t['logout'] || 'Logout'}
+                          </Button>
+                        </div>
+                      </div>
+                    </HoverCardContent>
+                  </HoverCard>
+                ) : (
+                  <>
+                    <div className="hidden sm:flex items-center gap-3">
+                      <Link href="/login">
+                        <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
+                          {t['login'] || 'Login'}
+                        </Button>
+                      </Link>
+                      <Link href="/signup">
+                        <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+                          {t['signup'] || 'Sign up'}
+                        </Button>
+                      </Link>
+                    </div>
+                    <Link href="/settings">
+                      <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
+                        <Settings className="h-6 w-6" />
+                        <span className="sr-only">Settings</span>
+                      </Button>
+                    </Link>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
 

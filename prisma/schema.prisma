@@ -5,8 +5,8 @@
 // Example: postgres://user:password@host:5432/dbname
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
   shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
 }
 
@@ -17,51 +17,53 @@ generator client {
 }
 
 model User {
-  id           String         @id @default(uuid()) @db.Uuid
-  email        String         @unique @db.Citext
-  passwordHash String?         @map("password_hash") // Nullable for OAuth users
-  role         String         @default("user")
-  locale       String         @default("vi")
-  name         String?         // First name
-  lastName     String?         @map("last_name") // Last name
-  country      String?         // Country
-  timezone     String?         // Timezone
-  createdAt    DateTime       @default(now()) @map("created_at")
-  updatedAt    DateTime       @updatedAt @map("updated_at")
+  id                   String    @id @default(uuid()) @db.Uuid
+  email                String    @unique @db.Citext
+  passwordHash         String?   @map("password_hash") // Nullable for OAuth users
+  role                 String    @default("user")
+  locale               String    @default("vi")
+  name                 String? // First name
+  lastName             String?   @map("last_name") // Last name
+  country              String? // Country
+  timezone             String? // Timezone
+  resetPasswordToken   String?   @map("reset_password_token")
+  resetPasswordExpires DateTime? @map("reset_password_expires")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
 
-  sessions     Session[]
-  files        File[]
-  jobs         Job[]
-  auditLogs    AuditLog[]
+  sessions      Session[]
+  files         File[]
+  jobs          Job[]
+  auditLogs     AuditLog[]
   oauthAccounts OAuthAccount[]
 
   @@map("users")
 }
 
 model Session {
-  id         String   @id @default(uuid()) @db.Uuid
-  user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId     String?  @db.Uuid
-  tokenHash  String   @unique @map("token_hash")
-  ip         String?  @db.Inet
-  userAgent  String?  @map("user_agent")
-  expiresAt  DateTime @map("expires_at")
-  createdAt  DateTime @default(now()) @map("created_at")
+  id        String   @id @default(uuid()) @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String?  @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  ip        String?  @db.Inet
+  userAgent String?  @map("user_agent")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@map("sessions")
 }
 
 model File {
-  id         String   @id @default(uuid()) @db.Uuid
-  user       User?    @relation(fields: [userId], references: [id])
-  userId     String?  @db.Uuid
-  uploadKey  String   @map("upload_key")
-  mimeType   String?  @map("mime_type")
-  sizeBytes  BigInt?  @map("size_bytes")
-  status     String   @default("uploaded")
-  createdAt  DateTime @default(now()) @map("created_at")
+  id        String   @id @default(uuid()) @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    String?  @db.Uuid
+  uploadKey String   @map("upload_key")
+  mimeType  String?  @map("mime_type")
+  sizeBytes BigInt?  @map("size_bytes")
+  status    String   @default("uploaded")
+  createdAt DateTime @default(now()) @map("created_at")
 
-  jobs       Job[]
+  jobs Job[]
 
   @@map("files")
 }
@@ -102,7 +104,7 @@ model OAuthAccount {
   id                String   @id @default(uuid()) @db.Uuid
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId            String   @db.Uuid
-  provider          String   // 'google', 'facebook', 'microsoft'
+  provider          String // 'google', 'facebook', 'microsoft'
   providerAccountId String   @map("provider_account_id") // ID từ OAuth provider
   email             String?  @db.Citext
   name              String?

@@ -188,14 +188,12 @@ const LoginPage: React.FC = () => {
           <button type="submit" className="login-btn">{t['auth.logIn'] || 'Log in'}</button>
         </form>
         
-        <a 
+        <Link 
           href="/forgot-password" 
-          className="login-forgot-password" 
-          target="_blank" 
-          rel="noopener noreferrer"
+          className="login-forgot-password"
         >
           {t['auth.forgotPassword'] || 'Forgot your password?'}
-        </a>
+        </Link>
       </div>
       
       {/* Right Side - Benefits */}

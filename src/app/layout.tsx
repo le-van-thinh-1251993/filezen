@@ -4,9 +4,8 @@ import Script from "next/script";
 import "./globals.css";
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
-import { ThemeProvider } from '@/components/theme-provider';
-import { LanguageProvider } from '@/components/language-context';
-import type { Language } from '@/components/language-context'; 
+import { Providers } from '@/components/providers';
+import type { Language } from '@/components/language-context';
 import { cookies } from 'next/headers';
 
 const inter = Inter({ 
@@ -58,23 +57,13 @@ export default async function RootLayout({
             `,
           }}
         />
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-          storageKey="filezen-theme"
-        >
-          {/* 2. Bọc toàn bộ nội dung (Header, Main, Footer) vào trong LanguageProvider */}
-          <LanguageProvider initialLanguage={initialLanguage as Language}>
-            <div className="admin-layout-wrapper">
-              <Header />
-              <main className="w-full min-h-screen">{children}</main>
-              <Footer />
-            </div>
-          </LanguageProvider>
-          
-        </ThemeProvider>
+        <Providers initialLanguage={initialLanguage as Language}>
+          <div className="admin-layout-wrapper">
+            <Header />
+            <main className="w-full min-h-screen">{children}</main>
+            <Footer />
+          </div>
+        </Providers>
       </body>
     </html>
   );

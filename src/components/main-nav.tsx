@@ -25,7 +25,7 @@ export function MainNav() {
         <NavigationMenuItem>
           <Link href="/tools" legacyBehavior passHref>
             <NavigationMenuLink className={cn(navigationMenuTriggerStyle(), "bg-transparent text-muted-foreground hover:text-blue-600 font-bold uppercase tracking-wide")}>
-              {t['viewAll'] || 'All Tools'}
+              {t['viewAll'] || 'Explore Tools'}
             </NavigationMenuLink>
           </Link>
         </NavigationMenuItem>

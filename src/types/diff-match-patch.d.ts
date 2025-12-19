@@ -4,3 +4,4 @@ declare module 'diff-match-patch' {
     diff_cleanupSemantic(diffs: Array<[number, string]>): void;
   }
 }
+
