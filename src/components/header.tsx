@@ -289,7 +289,7 @@ export function Header() {
             {!userLoading && (
               <>
                 {user ? (
-                  <HoverCard>
+                  <HoverCard openDelay={0} closeDelay={100}>
                     <HoverCardTrigger asChild>
                       <Link href="/settings">
                         <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
@@ -350,26 +350,18 @@ export function Header() {
                     </HoverCardContent>
                   </HoverCard>
                 ) : (
-                  <>
-                    <div className="hidden sm:flex items-center gap-3">
-                      <Link href="/login">
-                        <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
-                          {t['login'] || 'Login'}
-                        </Button>
-                      </Link>
-                      <Link href="/signup">
-                        <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
-                          {t['signup'] || 'Sign up'}
-                        </Button>
-                      </Link>
-                    </div>
-                    <Link href="/settings">
-                      <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
-                        <Settings className="h-6 w-6" />
-                        <span className="sr-only">Settings</span>
+                  <div className="hidden sm:flex items-center gap-3">
+                    <Link href="/login">
+                      <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
+                        {t['login'] || 'Login'}
                       </Button>
                     </Link>
-                  </>
+                    <Link href="/signup">
+                      <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+                        {t['signup'] || 'Sign up'}
+                      </Button>
+                    </Link>
+                  </div>
                 )}
               </>
             )}
@@ -542,7 +534,7 @@ export function Header() {
             {!userLoading && (
               <>
                 {user ? (
-                  <HoverCard>
+                  <HoverCard openDelay={0} closeDelay={100}>
                     <HoverCardTrigger asChild>
                       <Link href="/settings">
                         <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
@@ -603,26 +595,18 @@ export function Header() {
                     </HoverCardContent>
                   </HoverCard>
                 ) : (
-                  <>
-                    <div className="hidden sm:flex items-center gap-3">
-                      <Link href="/login">
-                        <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
-                          {t['login'] || 'Login'}
-                        </Button>
-                      </Link>
-                      <Link href="/signup">
-                        <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
-                          {t['signup'] || 'Sign up'}
-                        </Button>
-                      </Link>
-                    </div>
-                    <Link href="/settings">
-                      <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
-                        <Settings className="h-6 w-6" />
-                        <span className="sr-only">Settings</span>
+                  <div className="hidden sm:flex items-center gap-3">
+                    <Link href="/login">
+                      <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
+                        {t['login'] || 'Login'}
                       </Button>
                     </Link>
-                  </>
+                    <Link href="/signup">
+                      <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+                        {t['signup'] || 'Sign up'}
+                      </Button>
+                    </Link>
+                  </div>
                 )}
               </>
             )}
