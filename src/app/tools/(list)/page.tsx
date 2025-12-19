@@ -62,7 +62,7 @@ export default function ToolsPage() {
         return { ...cat, tools };
       })
       .filter((cat) => (cat.tools || []).length > 0);
-  }, [query, t]);
+  }, [query, t, categoryParam]);
 
   return (
     <div className="container mx-auto px-4 py-12">

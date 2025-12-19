@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
-import { Code, Menu, Settings, Home, ChevronDown, X, User, LogOut } from "lucide-react";
+import { Code, Menu, Settings, Home, ChevronDown, X, LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -213,7 +213,7 @@ export function Header() {
             setUser(result.data.user);
           }
         }
-      } catch (error) {
+      } catch {
         // Silently fail - user not logged in
       } finally {
         setUserLoading(false);

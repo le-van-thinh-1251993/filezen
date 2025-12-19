@@ -3,6 +3,7 @@
 //   Hash: node encode-pass.js hash <password>
 //   Verify: node encode-pass.js verify <hash> <password>
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const argon2 = require("argon2");
 
 async function main() {

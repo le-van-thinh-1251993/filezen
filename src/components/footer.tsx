@@ -24,13 +24,14 @@ export function Footer() {
       { threshold: 0.1 }
     );
 
-    if (footerRef.current) {
-      observer.observe(footerRef.current);
+    const currentRef = footerRef.current;
+    if (currentRef) {
+      observer.observe(currentRef);
     }
 
     return () => {
-      if (footerRef.current) {
-        observer.unobserve(footerRef.current);
+      if (currentRef) {
+        observer.unobserve(currentRef);
       }
     };
   }, []);
@@ -50,16 +51,16 @@ export function Footer() {
   return (
     <footer 
       ref={footerRef}
-      className="relative mt-20 overflow-hidden"
+      className="relative mt-20 overflow-hidden w-full"
       style={{
         animation: isVisible ? 'footerFadeIn 1s ease-out forwards' : 'none',
         opacity: isVisible ? 1 : 0,
       }}
     >
-      {/* Main Footer Container - Card-like with rounded corners */}
-      <div className="relative mx-auto max-w-7xl px-4 py-12 md:py-16">
+      {/* Main Footer Container - Full width across all devices */}
+      <div className="relative w-full py-12 md:py-16">
         <div 
-          className="relative rounded-3xl p-6 md:p-10 lg:p-12"
+          className="relative p-6 md:p-10 lg:p-12"
           style={{
             background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%)',
             boxShadow: '0 15px 40px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(59, 130, 246, 0.08)',
@@ -100,7 +101,7 @@ export function Footer() {
           </div>
 
           {/* Top Center: Logo and Tagline */}
-          <div className="relative z-10 text-center mb-12 md:mb-16">
+          <div className="relative z-10 text-center mb-12 md:mb-16 px-4 sm:px-6 md:px-8 lg:px-12">
             <div className="relative flex justify-center mb-4">
               {/* Subtle radial gradient glow behind logo - only in light mode */}
               <div 
@@ -265,7 +266,7 @@ export function Footer() {
           </div>
 
           {/* Single Divider and Combined Bottom Section */}
-          <div className="relative z-10 pt-6">
+          <div className="relative z-10 pt-6 px-4 sm:px-6 md:px-8 lg:px-12">
             {/* Single soft divider */}
             <div 
               className="h-px mb-6"

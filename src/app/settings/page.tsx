@@ -212,7 +212,7 @@ export default function SettingsPage() {
           {/* Main Content */}
           <main className="flex-1">
             {activeTab === 'profile' && <ProfileTab user={user} />}
-            {activeTab === 'password' && <PasswordTab user={user} />}
+            {activeTab === 'password' && <PasswordTab />}
             {activeTab === 'payment' && <PaymentTab />}
           </main>
         </div>
@@ -479,7 +479,7 @@ function ProfileTab({ user }: { user: UserData }) {
   );
 }
 
-function PasswordTab({ user }: { user: UserData }) {
+function PasswordTab() {
   const { t } = useLanguage();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');

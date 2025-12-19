@@ -83,6 +83,13 @@ export async function sendEmail({ to, subject, html, text }: SendEmailOptions): 
   // Check if SMTP is configured (Nodemailer)
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
     try {
+      console.log('📧 Attempting to send email via SMTP...');
+      console.log('   Host:', process.env.SMTP_HOST);
+      console.log('   Port:', process.env.SMTP_PORT || '587');
+      console.log('   User:', process.env.SMTP_USER);
+      console.log('   Pass length:', process.env.SMTP_PASS?.length || 0, 'chars');
+      console.log('   Pass preview:', process.env.SMTP_PASS?.substring(0, 4) + '...' + process.env.SMTP_PASS?.substring(process.env.SMTP_PASS.length - 4));
+      
       const nodemailer = await import('nodemailer');
       const createTransport = nodemailer.default?.createTransport || nodemailer.createTransport;
       
@@ -108,7 +115,14 @@ export async function sendEmail({ to, subject, html, text }: SendEmailOptions): 
       return; // Success - exit early
     } catch (error: any) {
       console.error('❌ SMTP error:', error.message);
-      lastError = error instanceof Error ? error : new Error(String(error));
+      
+      // Provide helpful error message for Gmail authentication issues
+      let errorMsg = error.message || 'SMTP error';
+      if (errorMsg.includes('Invalid login') || errorMsg.includes('BadCredentials') || errorMsg.includes('535')) {
+        errorMsg = `Gmail authentication failed. Please verify: 1) 2FA is enabled, 2) App Password is correct (16 chars, no spaces), 3) SMTP_USER matches your Gmail address. See docs/GMAIL_SMTP_SETUP.md for details. Original error: ${errorMsg}`;
+      }
+      
+      lastError = new Error(errorMsg);
       // Continue to throw error
     }
   }

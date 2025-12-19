@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useLanguage } from "@/components/language-context";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,6 @@ import { ArrowLeft, Mail } from "lucide-react";
 
 export default function ForgotPasswordPage() {
   const { t } = useLanguage();
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
