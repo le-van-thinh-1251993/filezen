@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { User, CreditCard, Crown, Shield, ArrowLeft, Lock } from 'lucide-react';
 import { useLanguage } from '@/components/language-context';
 import { Button } from '@/components/ui/button';
+import { useAlertModal } from '@/components/alert-modal';
 
 interface UserData {
   id: string;
@@ -223,6 +224,7 @@ export default function SettingsPage() {
 
 function ProfileTab({ user }: { user: UserData }) {
   const { t } = useLanguage();
+  const { showAlert, AlertModalComponent } = useAlertModal();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState({
@@ -254,24 +256,35 @@ function ProfileTab({ user }: { user: UserData }) {
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
         console.error('Non-JSON response received:', contentType, text.substring(0, 100));
-        alert(t['settings.save'] === 'Lưu' ? 'Lỗi: Phản hồi không hợp lệ từ server' : 'Error: Invalid response from server');
+        showAlert(
+          t['settings.save'] === 'Lưu' ? 'Lỗi: Phản hồi không hợp lệ từ server' : 'Error: Invalid response from server',
+          'error'
+        );
         return;
       }
 
       const result = await response.json();
 
       if (response.ok) {
-        alert(t['settings.save'] === 'Lưu' ? 'Đã lưu thay đổi thành công!' : 'Changes saved successfully!');
+        showAlert(
+          t['settings.save'] === 'Lưu' ? 'Đã lưu thay đổi thành công!' : 'Changes saved successfully!',
+          'success'
+        );
         setIsEditing(false);
         // Optionally refresh user data
-        window.location.reload();
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
       } else {
         const errorMessage = result.error?.message || result.error || 'Failed to save changes';
-        alert(errorMessage);
+        showAlert(errorMessage, 'error');
       }
     } catch (error) {
       console.error('Save error:', error);
-      alert(t['settings.save'] === 'Lưu' ? 'Có lỗi xảy ra khi lưu thay đổi' : 'An error occurred while saving');
+      showAlert(
+        t['settings.save'] === 'Lưu' ? 'Có lỗi xảy ra khi lưu thay đổi' : 'An error occurred while saving',
+        'error'
+      );
     } finally {
       setIsSaving(false);
     }
@@ -289,9 +302,11 @@ function ProfileTab({ user }: { user: UserData }) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">{t['auth.accountSettings'] || 'My Account'}</h1>
+    <>
+      <AlertModalComponent />
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold text-foreground">{t['auth.accountSettings'] || 'My Account'}</h1>
         <button className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-semibold flex items-center gap-2">
           <Crown className="h-5 w-5" />
           {t['auth.upgradePremium'] || 'Upgrade to Premium Account'}
@@ -476,6 +491,7 @@ function ProfileTab({ user }: { user: UserData }) {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

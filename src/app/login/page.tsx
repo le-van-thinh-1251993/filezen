@@ -8,6 +8,7 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/components/language-context';
 import Link from 'next/link';
 import { FilezenLogo } from '@/components/filezen-logo';
+import { useAlertModal } from '@/components/alert-modal';
 
 interface LoginForm {
   email: string;
@@ -16,6 +17,7 @@ interface LoginForm {
 
 const LoginPage: React.FC = () => {
   const { t } = useLanguage();
+  const { showAlert, AlertModalComponent } = useAlertModal();
   const [formData, setFormData] = useState<LoginForm>({
     email: '',
     password: ''
@@ -105,11 +107,11 @@ const LoginPage: React.FC = () => {
         console.error('Login failed:', result);
         // Handle error response structure: { error: { code, message } } or { error: string }
         const errorMessage = result.error?.message || result.error || result.message || 'Login failed';
-        alert(errorMessage);
+        showAlert(errorMessage, 'error');
       }
     } catch (error) {
       console.error('Login error:', error);
-      alert('An error occurred during login');
+      showAlert('An error occurred during login', 'error');
     }
     setFormData({ email: '', password: '' });
   };
@@ -123,11 +125,13 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="login-container relative">
-      {/* Language Switcher - Top Right */}
-      <div className="absolute top-6 right-6 z-50">
-        <LanguageSwitcher />
-      </div>
+    <>
+      <AlertModalComponent />
+      <div className="login-container relative">
+        {/* Language Switcher - Top Right */}
+        <div className="absolute top-6 right-6 z-50">
+          <LanguageSwitcher />
+        </div>
 
       {/* Left Side - Login Form */}
       <div className="login-section">
@@ -215,6 +219,7 @@ const LoginPage: React.FC = () => {
         </p>
       </div>
     </div>
+    </>
   );
 };
 

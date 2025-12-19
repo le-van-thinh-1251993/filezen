@@ -8,6 +8,7 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/components/language-context';
 import Link from 'next/link';
 import { FilezenLogo } from '@/components/filezen-logo';
+import { useAlertModal } from '@/components/alert-modal';
 
 interface RegisterForm {
   email: string;
@@ -17,6 +18,7 @@ interface RegisterForm {
 
 const SignupPage: React.FC = () => {
   const { t } = useLanguage();
+  const { showAlert, AlertModalComponent } = useAlertModal();
   const [formData, setFormData] = useState<RegisterForm>({
     email: '',
     password: '',
@@ -67,7 +69,7 @@ const SignupPage: React.FC = () => {
     e.preventDefault();
 
     if (formData.password !== formData.confirmPassword) {
-      alert('Passwords do not match');
+      showAlert('Passwords do not match', 'error');
       return;
     }
 
@@ -116,11 +118,11 @@ const SignupPage: React.FC = () => {
         console.error('Registration failed:', result);
         // Handle error response structure: { error: { code, message } } or { error: string }
         const errorMessage = result.error?.message || result.error || result.message || 'Registration failed';
-        alert(errorMessage);
+        showAlert(errorMessage, 'error');
       }
     } catch (error) {
       console.error('Registration error:', error);
-      alert('An error occurred during registration');
+      showAlert('An error occurred during registration', 'error');
     }
     setFormData({ email: '', password: '', confirmPassword: '' });
   };
@@ -134,7 +136,9 @@ const SignupPage: React.FC = () => {
   };
 
   return (
-    <div className="login-container relative">
+    <>
+      <AlertModalComponent />
+      <div className="login-container relative">
       {/* Language Switcher - Top Right */}
       <div className="absolute top-6 right-6 z-50">
         <LanguageSwitcher />
@@ -231,6 +235,7 @@ const SignupPage: React.FC = () => {
         </p>
       </div>
     </div>
+    </>
   );
 };
 
