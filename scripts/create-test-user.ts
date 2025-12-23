@@ -15,6 +15,23 @@ async function main() {
   if (existing) {
     console.log('⚠️ User already exists:', email);
     console.log('User ID:', existing.id);
+    console.log('Current role:', existing.role);
+    
+    // Update password but keep existing role
+    console.log('Updating password (keeping existing role)...');
+    const passwordHash = await hashPassword(password);
+    const user = await prisma.user.update({
+      where: { id: existing.id },
+      data: { passwordHash },
+    });
+    
+    console.log('✅ Password updated successfully!');
+    console.log('User ID:', user.id);
+    console.log('Email:', user.email);
+    console.log('Role:', user.role, '(preserved)');
+    console.log('\n📝 Login Credentials:');
+    console.log('Email:', email);
+    console.log('Password:', password);
     return;
   }
   
@@ -22,13 +39,14 @@ async function main() {
   console.log('Hashing password...');
   const passwordHash = await hashPassword(password);
   
-  // Create user
-  console.log('Creating user...');
+  // Create user with role from env or default to 'user'
+  const role = process.env.TEST_ROLE || 'user';
+  console.log('Creating user with role:', role);
   const user = await prisma.user.create({
     data: {
       email,
       passwordHash,
-      role: 'user',
+      role,
       locale: 'en',
     },
   });
