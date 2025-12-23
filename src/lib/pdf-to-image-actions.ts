@@ -99,7 +99,24 @@ async function convertPdfPageToImage(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _pageCount: number
 ): Promise<Buffer> {
-  const puppeteer = await import("puppeteer");
+  // Try to import Puppeteer - it may not be available in all environments (e.g., Railway worker)
+  let puppeteer;
+  try {
+    // Use dynamic import to avoid build-time errors when Puppeteer is optional
+    puppeteer = await import("puppeteer").catch(() => null);
+    if (!puppeteer) {
+      throw new Error("Puppeteer is not installed. PDF to image conversion requires Puppeteer.");
+    }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    if (errorMessage.includes("Puppeteer")) {
+      throw error;
+    }
+    throw new Error(
+      "Puppeteer is not available. PDF to image conversion requires Puppeteer to be installed. " +
+      "Please install it: npm install puppeteer"
+    );
+  }
   const tempPdfPath = path.join(TEMP_DIR, `temp_${uuidv4()}.pdf`);
   
   await fs.writeFile(tempPdfPath, pdfBuffer);

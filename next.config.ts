@@ -3,6 +3,23 @@ import path from "path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Ignore Puppeteer during build (it's optional and only needed at runtime)
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      // Client-side: ignore Puppeteer
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        puppeteer: false,
+      };
+    } else {
+      // Server-side: make Puppeteer optional
+      config.externals = config.externals || [];
+      config.externals.push({
+        puppeteer: "commonjs puppeteer",
+      });
+    }
+    return config;
+  },
   reactCompiler: true,
   // Pin Turbopack root to this project to avoid picking parent lockfiles
   turbopack: {
