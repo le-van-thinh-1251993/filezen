@@ -19,3 +19,8 @@ cmds = [
   "npx prisma generate"
 ]
 
+# Start command for Railway worker
+# Worker runs TypeScript directly using tsx
+[start]
+cmd = "npx tsx worker/index.ts"
+
