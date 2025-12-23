@@ -1,17 +1,44 @@
 import { createClient } from "redis";
 
 let redisClient: ReturnType<typeof createClient> | null = null;
+let redisConnectionFailed = false;
 
 export async function getRedisClient() {
+  // Nếu đã fail trước đó, throw error ngay để fallback mechanism hoạt động
+  if (redisConnectionFailed) {
+    throw new Error("Redis connection failed, using fallback");
+  }
+
   if (!redisClient) {
     const redisUrl = process.env.REDIS_URL || "redis://localhost:6379";
-    redisClient = createClient({ url: redisUrl });
+    redisClient = createClient({ 
+      url: redisUrl,
+      socket: {
+        connectTimeout: 5000, // 5 seconds timeout
+        reconnectStrategy: false, // Don't auto-reconnect on failure
+      }
+    });
 
     redisClient.on("error", (err) => {
       console.error("Redis Client Error", err);
+      redisConnectionFailed = true;
+      redisClient = null; // Reset để có thể retry sau
     });
 
-    await redisClient.connect();
+    try {
+      // Add timeout to connection
+      await Promise.race([
+        redisClient.connect(),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error("Redis connection timeout")), 5000)
+        )
+      ]);
+    } catch (err: any) {
+      console.error("Redis connection failed, using in-memory fallback", err.message);
+      redisConnectionFailed = true;
+      redisClient = null;
+      throw err;
+    }
   }
   return redisClient;
 }
