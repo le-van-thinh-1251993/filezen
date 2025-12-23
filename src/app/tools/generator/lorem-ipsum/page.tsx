@@ -49,7 +49,6 @@ export default function LoremIpsumGeneratorPage() {
         <ToolLayout
           title=""
           description=""
-          detailedDescription={t['tools.generator.loremIpsum.detailedDescription'] || ''}
           accept={{}}
           actionEndpoint="/api/generator/lorem-ipsum"
           submitButtonText={t['tools.generator.loremIpsum.submit'] || 'Generate Text'}

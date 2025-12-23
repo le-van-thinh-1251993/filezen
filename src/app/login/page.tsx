@@ -6,8 +6,9 @@ import BenefitItem from '@/components/BenefitItem';
 import { PremiumBadge } from '@/components/ui/badges';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/components/language-context';
-import Image from 'next/image';
 import Link from 'next/link';
+import { FilezenLogo } from '@/components/filezen-logo';
+import { useAlertModal } from '@/components/alert-modal';
 
 interface LoginForm {
   email: string;
@@ -16,6 +17,7 @@ interface LoginForm {
 
 const LoginPage: React.FC = () => {
   const { t } = useLanguage();
+  const { showAlert, AlertModalComponent } = useAlertModal();
   const [formData, setFormData] = useState<LoginForm>({
     email: '',
     password: ''
@@ -105,11 +107,11 @@ const LoginPage: React.FC = () => {
         console.error('Login failed:', result);
         // Handle error response structure: { error: { code, message } } or { error: string }
         const errorMessage = result.error?.message || result.error || result.message || 'Login failed';
-        alert(errorMessage);
+        showAlert(errorMessage, 'error');
       }
     } catch (error) {
       console.error('Login error:', error);
-      alert('An error occurred during login');
+      showAlert('An error occurred during login', 'error');
     }
     setFormData({ email: '', password: '' });
   };
@@ -123,22 +125,21 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="login-container relative">
-      {/* Language Switcher - Top Right */}
-      <div className="absolute top-6 right-6 z-50">
-        <LanguageSwitcher />
-      </div>
+    <>
+      <AlertModalComponent />
+      <div className="login-container relative">
+        {/* Language Switcher - Top Right */}
+        <div className="absolute top-6 right-6 z-50">
+          <LanguageSwitcher />
+        </div>
 
       {/* Left Side - Login Form */}
       <div className="login-section">
         <div className="login-logo-container">
           <Link href="/" className="login-logo-link">
-            <Image 
-              src="/logo-new.svg" 
-              alt="Awesome! Logo" 
-              width={140} 
-              height={140} 
-              className="login-logo-icon"
+            <FilezenLogo 
+              className="h-20 w-auto" 
+              animated={true}
             />
           </Link>
           <h1 className="login-title">{t['auth.loginTitle'] || 'Login to your account'}</h1>
@@ -191,14 +192,12 @@ const LoginPage: React.FC = () => {
           <button type="submit" className="login-btn">{t['auth.logIn'] || 'Log in'}</button>
         </form>
         
-        <a 
+        <Link 
           href="/forgot-password" 
-          className="login-forgot-password" 
-          target="_blank" 
-          rel="noopener noreferrer"
+          className="login-forgot-password"
         >
           {t['auth.forgotPassword'] || 'Forgot your password?'}
-        </a>
+        </Link>
       </div>
       
       {/* Right Side - Benefits */}
@@ -206,7 +205,7 @@ const LoginPage: React.FC = () => {
         <div className="login-premium-badge-container">
           <PremiumBadge />
         </div>
-        <h2 className="login-benefits-title">With Awesome! Premium, you get:</h2>
+        <h2 className="login-benefits-title">With fileZen Premium, you get:</h2>
         
         <ul className="login-benefits-list">
           {benefits.map((benefit, index) => (
@@ -215,11 +214,12 @@ const LoginPage: React.FC = () => {
         </ul>
         
         <p className="login-footer-note">
-          Awesome! Premium enhances your document workflow with premium features, 
+          fileZen Premium enhances your document workflow with premium features, 
           allowing you to work more efficiently with all your files.
         </p>
       </div>
     </div>
+    </>
   );
 };
 

@@ -47,7 +47,6 @@ export default function PasswordGeneratorPage() {
         <ToolLayout
           title=""
           description=""
-          detailedDescription={t['tools.generator.password.detailedDescription'] || ''}
           accept={{}}
           actionEndpoint="/api/generator/password"
           submitButtonText={t['tools.generator.password.submit'] || 'Generate Password'}

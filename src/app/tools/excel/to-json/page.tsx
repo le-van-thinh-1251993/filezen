@@ -50,7 +50,6 @@ export default function ExcelToJsonPage() {
         <ToolLayout
           title=""
           description=""
-          detailedDescription={t['tools.excel.toJson.detailedDescription'] || 'Convert Excel files to JSON, CSV, PDF, HTML, Word, or Text format.'}
           accept={{
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
             "application/vnd.ms-excel": [".xls"],

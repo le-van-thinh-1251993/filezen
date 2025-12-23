@@ -19,12 +19,13 @@ export async function POST(req: NextRequest) {
       const userId = auth.ok ? (auth.session.userId || auth.session.user?.id) : null;
 
       // Rate limit: 20 uploads per minute per user/IP
-      const limiterKey = `upload:${userId || getClientIp(req) || "unknown"}`;
+      const clientIp = getClientIp(req);
+      const limiterKey = `upload:${userId || clientIp || "unknown"}`;
       const limit = await consumeUploadAttempt(limiterKey);
       
       if (!limit.allowed) {
-        logger.warn('Upload rate limit hit', { userId, ip: getClientIp(req) });
-        logRateLimit({ identifier: limiterKey, limit: 'upload', ip: getClientIp(req), userId: userId || undefined });
+        logger.warn('Upload rate limit hit', { userId, ip: clientIp });
+        logRateLimit({ identifier: limiterKey, limit: 'upload', ip: clientIp, userId: userId || undefined });
         const res = createErrorResponse("UPL_RATE_LIMIT", "Too many upload requests. Please try again later.", 429, requestId);
         res.headers.set("Retry-After", `${Math.ceil(limit.resetMs / 1000)}`);
         return res;

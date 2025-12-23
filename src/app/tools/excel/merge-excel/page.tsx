@@ -9,7 +9,6 @@ export default function MergeExcelPage() {
     <ToolLayout
       title={t['tools.excel.merge.title'] || 'Merge Excel Files'}
       description={t['tools.excel.merge.description'] || 'Combine multiple Excel files into one workbook. All sheets from each file will be combined with prefixes.'}
-      detailedDescription={t['tools.excel.merge.detailedDescription'] || ''}
       accept={{
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
         "application/vnd.ms-excel": [".xls"],

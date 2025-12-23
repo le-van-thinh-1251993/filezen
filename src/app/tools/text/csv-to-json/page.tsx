@@ -13,7 +13,6 @@ export default function CsvToJsonPage() {
         <ToolLayout
           title=""
           description=""
-          detailedDescription={t['tools.text.csvToJson.detailedDescription'] || ''}
           accept={{ "text/csv": [".csv"] }}
           actionEndpoint="/api/text/csv-to-json"
           submitButtonText={t['tools.text.csvToJson.submit'] || 'Convert to JSON'}

@@ -77,7 +77,6 @@ export default function PdfToWordPage() {
       <ToolLayout
         title={t['tools.pdf.toWord.title'] || 'PDF Converter'}
         description={t['tools.pdf.toWord.description'] || 'Convert PDF files to various formats: Word, Excel, CSV, HTML, or Text. Extract content from your PDFs.'}
-        detailedDescription={t['tools.pdf.toWord.detailedDescription'] || ''}
         accept={{
           "application/pdf": [".pdf"],
         }}

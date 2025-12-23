@@ -192,7 +192,7 @@ export function FileUploader({
       {files.length > 0 && (
         <Button type="button" variant="outline" className="w-full" onClick={open}>
           <PlusCircle className="mr-2 h-4 w-4" />
-          {multiple ? "Add More Files" : "Change File"}
+          {multiple ? (t.addMoreFiles || "Add More Files") : (t.changeFile || "Change File")}
         </Button>
       )}
     </div>

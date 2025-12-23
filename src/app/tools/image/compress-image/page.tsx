@@ -16,7 +16,6 @@ export default function CompressImagePage() {
     <ToolLayout
       title={t['tools.image.compress.title'] || 'Compress Image'}
       description={t['tools.image.compress.description'] || 'Reduce image file size while maintaining good quality.'}
-      detailedDescription={t['tools.image.compress.detailedDescription'] || ''}
       actionEndpoint="/api/image/compress"
       accept={{ "image/*": [".png", ".jpg", ".jpeg"] }}
       multiple={false}

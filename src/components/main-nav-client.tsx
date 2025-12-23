@@ -69,7 +69,7 @@ export function MainNavClient() {
                 <NavigationMenuItem>
                   <Link href="/tools" legacyBehavior passHref>
                     <NavigationMenuLink className={cn("bg-transparent text-muted-foreground hover:text-blue-600 font-bold uppercase tracking-wide", "inline-flex h-10 items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors focus:outline-none disabled:pointer-events-none disabled:opacity-50")}>
-                      {t['viewAll'] || 'All Tools'}
+                      {t['viewAll'] || 'Explore Tools'}
                     </NavigationMenuLink>
                   </Link>
                 </NavigationMenuItem>

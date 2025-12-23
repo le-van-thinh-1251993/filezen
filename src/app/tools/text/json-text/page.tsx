@@ -27,7 +27,6 @@ export default function JsonBeautifyPage() {
     <ToolLayout
       title={t['tools.text.json.title'] || 'JSON Beautify'}
       description={t['tools.text.json.description'] || 'Format and prettify your minified JSON code.'}
-      detailedDescription={t['tools.text.json.detailedDescription'] || ''}
       actionEndpoint="/api/text/json-beautify"
       accept={{}} // Không cần file
       multiple={false}

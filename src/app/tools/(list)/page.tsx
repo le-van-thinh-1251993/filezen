@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/components/language-context";
 import {
   Card,
@@ -18,8 +19,32 @@ import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 export default function ToolsPage() {
   const [query, setQuery] = useState("");
   const { t } = useLanguage();
+  const searchParams = useSearchParams();
+  const categoryParam = searchParams.get("category");
 
   const filtered = useMemo(() => {
+    // If category parameter exists, filter by category id first
+    if (categoryParam) {
+      const category = toolCategories.find(cat => cat.id === categoryParam);
+      if (category) {
+        // If there's also a search query, filter tools within the category
+        const q = query.trim().toLowerCase();
+        if (q) {
+          const categoryName = category.nameKey ? (t[category.nameKey] || category.name) : category.name;
+          const isCategoryMatch = categoryName.toLowerCase().includes(q);
+          const filteredTools = (category.tools || []).filter((tool) => {
+            const localizedName = (tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name;
+            const localizedDesc = (tool as any).descriptionKey ? (t[(tool as any).descriptionKey] || tool.description || "") : (tool.description || "");
+            const nameMatch = (localizedName || "").toLowerCase().includes(q);
+            const descMatch = (localizedDesc || "").toLowerCase().includes(q);
+            return isCategoryMatch || nameMatch || descMatch;
+          });
+          return filteredTools.length > 0 ? [{ ...category, tools: filteredTools }] : [];
+        }
+        return [category];
+      }
+    }
+
     const q = query.trim().toLowerCase();
     if (!q) return toolCategories;
 
@@ -37,13 +62,13 @@ export default function ToolsPage() {
         return { ...cat, tools };
       })
       .filter((cat) => (cat.tools || []).length > 0);
-  }, [query, t]);
+  }, [query, t, categoryParam]);
 
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="mb-16 text-center">
         <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground mb-6">
-          {t['all_tools_title'] || 'All Tools'}
+          {t['all_tools_title'] || 'Explore Tools'}
         </h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10">
           {t['all_tools_description'] || 'Search and browse our complete collection of PDF, Image, and Text utilities.'}

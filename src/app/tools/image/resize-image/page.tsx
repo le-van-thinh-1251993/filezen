@@ -13,7 +13,6 @@ export default function ResizeImagePage() {
     <ToolLayout
       title={t['tools.image.resize.title'] || 'Resize Image'}
       description={t['tools.image.resize.description'] || 'Resize your images to any dimension while maintaining quality.'}
-      detailedDescription={t['tools.image.resize.detailedDescription'] || ''}
       actionEndpoint="/api/image/resize"
       accept={{
         "image/jpeg": [".jpg", ".jpeg"],

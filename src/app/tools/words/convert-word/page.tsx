@@ -20,7 +20,6 @@ export default function WordToTextPage() {
     <ToolLayout
       title={t['tools.word.extract.title'] || 'Document to Text'}
       description={t['tools.word.extract.description'] || 'Extract text content from Word (.docx), PDF, Excel (.xlsx, .xls), and Text (.txt) files.'}
-      detailedDescription={t['tools.word.extract.detailedDescription'] || ''}
       actionEndpoint="/api/word/convert"
       accept={{
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],

@@ -47,7 +47,6 @@ export default function UrlEncoderPage() {
         <ToolLayout
           title=""
           description=""
-          detailedDescription={t['tools.text.urlEncoder.detailedDescription'] || ''}
           accept={{}}
           actionEndpoint="/api/text/url-encoder"
           submitButtonText={t['tools.text.urlEncoder.submit'] || 'Convert'}

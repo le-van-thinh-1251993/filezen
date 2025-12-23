@@ -151,6 +151,57 @@
   }
 }
 
+/* FileZen Footer Animations */
+@keyframes waveFlow {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Slower wave animation - already handled inline with 25s duration */
+
+@keyframes particleFloat {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.3;
+  }
+  25% {
+    transform: translate(10px, -15px) scale(1.1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate(20px, -30px) scale(1.2);
+    opacity: 0.6;
+  }
+  75% {
+    transform: translate(10px, -15px) scale(1.1);
+    opacity: 0.5;
+  }
+}
+
+@keyframes footerFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes linkGlow {
+  0%, 100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 /* Language selector styling */
 .lang-selector-toggle {
   @apply flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 hover:text-white transition-colors;

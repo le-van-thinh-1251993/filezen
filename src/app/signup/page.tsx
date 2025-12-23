@@ -6,8 +6,9 @@ import BenefitItem from '@/components/BenefitItem';
 import { PremiumBadge } from '@/components/ui/badges';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/components/language-context';
-import Image from 'next/image';
 import Link from 'next/link';
+import { FilezenLogo } from '@/components/filezen-logo';
+import { useAlertModal } from '@/components/alert-modal';
 
 interface RegisterForm {
   email: string;
@@ -17,6 +18,7 @@ interface RegisterForm {
 
 const SignupPage: React.FC = () => {
   const { t } = useLanguage();
+  const { showAlert, AlertModalComponent } = useAlertModal();
   const [formData, setFormData] = useState<RegisterForm>({
     email: '',
     password: '',
@@ -67,7 +69,7 @@ const SignupPage: React.FC = () => {
     e.preventDefault();
 
     if (formData.password !== formData.confirmPassword) {
-      alert('Passwords do not match');
+      showAlert('Passwords do not match', 'error');
       return;
     }
 
@@ -116,11 +118,11 @@ const SignupPage: React.FC = () => {
         console.error('Registration failed:', result);
         // Handle error response structure: { error: { code, message } } or { error: string }
         const errorMessage = result.error?.message || result.error || result.message || 'Registration failed';
-        alert(errorMessage);
+        showAlert(errorMessage, 'error');
       }
     } catch (error) {
       console.error('Registration error:', error);
-      alert('An error occurred during registration');
+      showAlert('An error occurred during registration', 'error');
     }
     setFormData({ email: '', password: '', confirmPassword: '' });
   };
@@ -134,7 +136,9 @@ const SignupPage: React.FC = () => {
   };
 
   return (
-    <div className="login-container relative">
+    <>
+      <AlertModalComponent />
+      <div className="login-container relative">
       {/* Language Switcher - Top Right */}
       <div className="absolute top-6 right-6 z-50">
         <LanguageSwitcher />
@@ -144,12 +148,9 @@ const SignupPage: React.FC = () => {
       <div className="login-section">
         <div className="login-logo-container">
           <Link href="/" className="login-logo-link">
-            <Image 
-              src="/logo-new.svg" 
-              alt="Awesome! Logo" 
-              width={140} 
-              height={140} 
-              className="login-logo-icon"
+            <FilezenLogo 
+              className="h-20 w-auto" 
+              animated={true}
             />
           </Link>
           <h1 className="login-title">{t['auth.signupTitle'] || 'Create your account'}</h1>
@@ -220,7 +221,7 @@ const SignupPage: React.FC = () => {
         <div className="login-premium-badge-container">
           <PremiumBadge />
         </div>
-        <h2 className="login-benefits-title">With Awesome! Premium, you get:</h2>
+        <h2 className="login-benefits-title">With fileZen Premium, you get:</h2>
 
         <ul className="login-benefits-list">
           {benefits.map((benefit, index) => (
@@ -229,11 +230,12 @@ const SignupPage: React.FC = () => {
         </ul>
 
         <p className="login-footer-note">
-          Awesome! Premium enhances your document workflow with premium features,
+          fileZen Premium enhances your document workflow with premium features,
           allowing you to work more efficiently with all your files.
         </p>
       </div>
     </div>
+    </>
   );
 };
 

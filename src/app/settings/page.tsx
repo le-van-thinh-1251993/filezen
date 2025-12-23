@@ -3,9 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { User, CreditCard, Crown, Shield, ArrowLeft } from 'lucide-react';
+import { User, CreditCard, Crown, Shield, ArrowLeft, Lock } from 'lucide-react';
 import { useLanguage } from '@/components/language-context';
 import { Button } from '@/components/ui/button';
+import { useAlertModal } from '@/components/alert-modal';
 
 interface UserData {
   id: string;
@@ -30,7 +31,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'profile' | 'payment'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'password' | 'payment'>('profile');
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -45,6 +46,14 @@ export default function SettingsPage() {
       
       if (!response.ok) {
         // HTTP error - redirect to login
+        window.location.href = '/login';
+        return;
+      }
+      
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        console.error('Non-JSON response received:', contentType);
         window.location.href = '/login';
         return;
       }
@@ -147,6 +156,24 @@ export default function SettingsPage() {
                 </button>
               </div>
 
+              {/* Password Section */}
+              <div className="mt-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-2">
+                  {t['settings.security'] || 'Security'}
+                </p>
+                <button
+                  onClick={() => setActiveTab('password')}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+                    activeTab === 'password'
+                      ? 'bg-muted text-foreground'
+                      : 'text-muted-foreground hover:bg-muted/50'
+                  }`}
+                >
+                  <Lock className="h-5 w-5" />
+                  <span className="text-sm font-medium">{t['settings.changePassword'] || 'Change Password'}</span>
+                </button>
+              </div>
+
               {/* Payment Section */}
               <div className="mt-4">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-3 py-2">
@@ -186,6 +213,7 @@ export default function SettingsPage() {
           {/* Main Content */}
           <main className="flex-1">
             {activeTab === 'profile' && <ProfileTab user={user} />}
+            {activeTab === 'password' && <PasswordTab />}
             {activeTab === 'payment' && <PaymentTab />}
           </main>
         </div>
@@ -196,6 +224,7 @@ export default function SettingsPage() {
 
 function ProfileTab({ user }: { user: UserData }) {
   const { t } = useLanguage();
+  const { showAlert, AlertModalComponent } = useAlertModal();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState({
@@ -222,20 +251,40 @@ function ProfileTab({ user }: { user: UserData }) {
         }),
       });
 
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('Non-JSON response received:', contentType, text.substring(0, 100));
+        showAlert(
+          t['settings.save'] === 'Lưu' ? 'Lỗi: Phản hồi không hợp lệ từ server' : 'Error: Invalid response from server',
+          'error'
+        );
+        return;
+      }
+
       const result = await response.json();
 
       if (response.ok) {
-        alert(t['settings.save'] === 'Lưu' ? 'Đã lưu thay đổi thành công!' : 'Changes saved successfully!');
+        showAlert(
+          t['settings.save'] === 'Lưu' ? 'Đã lưu thay đổi thành công!' : 'Changes saved successfully!',
+          'success'
+        );
         setIsEditing(false);
         // Optionally refresh user data
-        window.location.reload();
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
       } else {
         const errorMessage = result.error?.message || result.error || 'Failed to save changes';
-        alert(errorMessage);
+        showAlert(errorMessage, 'error');
       }
     } catch (error) {
       console.error('Save error:', error);
-      alert(t['settings.save'] === 'Lưu' ? 'Có lỗi xảy ra khi lưu thay đổi' : 'An error occurred while saving');
+      showAlert(
+        t['settings.save'] === 'Lưu' ? 'Có lỗi xảy ra khi lưu thay đổi' : 'An error occurred while saving',
+        'error'
+      );
     } finally {
       setIsSaving(false);
     }
@@ -253,9 +302,11 @@ function ProfileTab({ user }: { user: UserData }) {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">{t['auth.accountSettings'] || 'My Account'}</h1>
+    <>
+      <AlertModalComponent />
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold text-foreground">{t['auth.accountSettings'] || 'My Account'}</h1>
         <button className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-semibold flex items-center gap-2">
           <Crown className="h-5 w-5" />
           {t['auth.upgradePremium'] || 'Upgrade to Premium Account'}
@@ -436,6 +487,166 @@ function ProfileTab({ user }: { user: UserData }) {
               </span>
               Google
             </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+    </>
+  );
+}
+
+function PasswordTab() {
+  const { t } = useLanguage();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChanging, setIsChanging] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+
+  const handleChangePassword = async () => {
+    setError('');
+    setSuccess(false);
+
+    // Validation
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setError(t['settings.passwordRequired'] || 'All fields are required');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setError(t['settings.passwordMinLength'] || 'New password must be at least 8 characters');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError(t['settings.passwordMismatch'] || 'New passwords do not match');
+      return;
+    }
+
+    if (currentPassword === newPassword) {
+      setError(t['settings.passwordSame'] || 'New password must be different from current password');
+      return;
+    }
+
+    setIsChanging(true);
+    try {
+      const response = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+        }),
+      });
+
+      // Check if response is JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('Non-JSON response received:', contentType, text.substring(0, 100));
+        setError(t['settings.passwordChangeError'] || 'An error occurred while changing password');
+        return;
+      }
+
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        setSuccess(true);
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setTimeout(() => setSuccess(false), 5000);
+      } else {
+        const errorMessage = result.error?.message || result.error || (t['settings.passwordChangeFailed'] || 'Failed to change password');
+        setError(errorMessage);
+      }
+    } catch (error) {
+      console.error('Change password error:', error);
+      setError(t['settings.passwordChangeError'] || 'An error occurred while changing password');
+    } finally {
+      setIsChanging(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold text-foreground">{t['settings.changePassword'] || 'Change Password'}</h1>
+
+      <div className="bg-card border border-border rounded-lg p-6">
+        <h2 className="text-lg font-semibold text-foreground mb-6">{t['settings.changePassword'] || 'Change Password'}</h2>
+
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-lg">
+            <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          </div>
+        )}
+
+        {success && (
+          <div className="mb-4 p-3 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-lg">
+            <p className="text-sm text-green-600 dark:text-green-400">
+              {t['settings.passwordChanged'] || 'Password changed successfully!'}
+            </p>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              {t['settings.currentPassword'] || 'Current Password'}
+            </label>
+            <input
+              type="password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground"
+              placeholder={t['settings.currentPasswordPlaceholder'] || 'Enter current password'}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              {t['settings.newPassword'] || 'New Password'}
+            </label>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground"
+              placeholder={t['settings.newPasswordPlaceholder'] || 'Enter new password (min 8 characters)'}
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              {t['settings.passwordHint'] || 'Password must be at least 8 characters long'}
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-2">
+              {t['settings.confirmPassword'] || 'Confirm New Password'}
+            </label>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground"
+              placeholder={t['settings.confirmPasswordPlaceholder'] || 'Confirm new password'}
+            />
+          </div>
+
+          <div className="pt-4">
+            <button
+              onClick={handleChangePassword}
+              disabled={isChanging}
+              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg font-medium"
+            >
+              {isChanging 
+                ? (t['settings.changing'] || 'Changing...') 
+                : (t['settings.changePassword'] || 'Change Password')
+              }
+            </button>
           </div>
         </div>
       </div>

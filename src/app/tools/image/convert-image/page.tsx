@@ -13,7 +13,6 @@ export default function ConvertImagePage() {
     <ToolLayout
       title={t['tools.image.convert.title'] || 'Convert Image'}
       description={t['tools.image.convert.description'] || 'Convert your images to JPG, PNG, or WEBP format.'}
-      detailedDescription={t['tools.image.convert.detailedDescription'] || ''}
       actionEndpoint="/api/image/convert"
       accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
       multiple={false}

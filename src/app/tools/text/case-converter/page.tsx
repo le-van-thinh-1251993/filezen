@@ -48,7 +48,6 @@ export default function CaseConverterPage() {
             <ToolLayout
               title=""
               description=""
-              detailedDescription={t['tools.text.caseConverter.detailedDescription'] || ''}
               accept={{}}
               actionEndpoint="/api/text/case-converter"
               submitButtonText={t['tools.text.caseConverter.submit'] || 'Convert'}

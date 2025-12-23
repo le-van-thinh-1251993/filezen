@@ -28,7 +28,6 @@ export default function Base64Page() {
     <ToolLayout
       title={t['tools.text.base64.title'] || 'Base64 Encode/Decode'}
       description={t['tools.text.base64.description'] || 'Encode text to Base64 or decode Base64 strings back to text.'}
-      detailedDescription={t['tools.text.base64.detailedDescription'] || ''}
       actionEndpoint="/api/text/base64"
       accept={{}} // Không cần upload file
       multiple={false}

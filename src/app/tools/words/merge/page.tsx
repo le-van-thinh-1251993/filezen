@@ -9,7 +9,6 @@ export default function MergeWordPage() {
     <ToolLayout
       title={t['tools.word.merge.title'] || 'Merge Word Documents'}
       description={t['tools.word.merge.description'] || 'Combine multiple Word (.docx) files into a single document. Documents are merged in upload order.'}
-      detailedDescription={t['tools.word.merge.detailedDescription'] || ''}
       accept={{
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
       }}

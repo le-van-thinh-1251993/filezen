@@ -46,7 +46,6 @@ export default function ExcelToPdfPage() {
     <ToolLayout
       title={t['tools.excel.toPdf.title'] || 'Excel Converter'}
       description={t['tools.excel.toPdf.description'] || 'Convert Excel spreadsheets (.xlsx, .xls, .csv) to PDF, Word, HTML, CSV, JSON, or Text format.'}
-      detailedDescription={t['tools.excel.toPdf.detailedDescription'] || ''}
       accept={{
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
         "application/vnd.ms-excel": [".xls"],
