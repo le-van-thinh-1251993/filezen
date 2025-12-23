@@ -15,7 +15,8 @@ async function ensureTempDir() {
   }
 }
 
-export function parsePageRanges(rangeStr: string, totalPages: number): number[] {
+// Helper function (not exported to avoid server action issues)
+function parsePageRanges(rangeStr: string, totalPages: number): number[] {
   const indices = new Set<number>();
   if (!rangeStr) return [];
 
