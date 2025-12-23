@@ -1,8 +1,9 @@
 import { LRUCache } from "lru-cache";
 import { getRedisClient } from "./queue";
 
+// Increased limits for better UX during testing
 const LOGIN_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const LOGIN_LIMIT = 5;
+const LOGIN_LIMIT = 10; // Increased from 5 to 10 attempts per 10 minutes
 
 const UPLOAD_WINDOW_MS = 1 * 60 * 1000; // 1 minute
 const UPLOAD_LIMIT = 20; // 20 files per minute
