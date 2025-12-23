@@ -44,6 +44,7 @@ Tạo random secret:
 ### 6. Puppeteer Skip (Để Tránh Lỗi Build)
 ```bash
 PUPPETEER_SKIP_DOWNLOAD=1
+PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1
 ```
 
 ## 🚀 Cách Thêm Env Vars Trên Railway
@@ -70,6 +71,7 @@ PUPPETEER_SKIP_DOWNLOAD=1
 - [ ] NODE_ENV=production
 - [ ] SESSION_SECRET (tạo random)
 - [ ] PUPPETEER_SKIP_DOWNLOAD=1
+- [ ] PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1
 
 ## 🔄 Sau Khi Thêm Xong
 
@@ -83,6 +85,7 @@ PUPPETEER_SKIP_DOWNLOAD=1
 
 ## ⚠️ Lưu Ý
 
-- **PUPPETEER_SKIP_DOWNLOAD=1**: Bỏ qua việc download Chromium trong build → tránh lỗi apt-get install
-- Nếu code thực sự cần Puppeteer/Chromium, có thể bỏ env này nhưng cần fix `nixpacks.toml` đúng cách
+- **PUPPETEER_SKIP_DOWNLOAD=1** và **PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=1**: Bỏ qua việc download Chromium trong build → tránh lỗi apt-get install
+- Worker không dùng Puppeteer, chỉ dùng `pdf-lib` và `sharp` → không cần Chromium dependencies
+- `nixpacks.toml` đã được đơn giản hóa, chỉ cài `ca-certificates` (packages tối thiểu)
 
