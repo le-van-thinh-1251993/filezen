@@ -19,8 +19,10 @@
 ### Bước 2: Vào Environment Variables
 
 1. Click tab **"Settings"** (trên cùng)
-2. Click **"Environment Variables"** (sidebar bên trái)
-3. Bạn sẽ thấy danh sách các biến (nếu có)
+2. Trong **sidebar bên trái**, tìm và click **"Environment Variables"** (KHÔNG phải "Environments")
+   - "Environments" = Quản lý môi trường (Production/Preview/Development)
+   - "Environment Variables" = Thêm các biến môi trường (DATABASE_URL, REDIS_URL, etc.)
+3. Bạn sẽ thấy danh sách các biến (nếu có) và nút **"Add New"** hoặc **"Add"**
 
 ---
 
