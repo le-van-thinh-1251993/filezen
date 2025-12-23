@@ -3,7 +3,6 @@
 PUPPETEER_SKIP_DOWNLOAD = "1"
 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD = "1"
 SKIP_CHROMIUM_DOWNLOAD = "1"
-NIXPACKS_INSTALL_CMD = "npm ci --ignore-scripts --omit=optional && npx prisma generate"
 
 [phases.setup]
 # Minimal system packages for worker (no Puppeteer/Chromium needed)
@@ -13,8 +12,9 @@ aptPkgs = [
 ]
 
 [phases.install]
-# Override install to skip Puppeteer (moved to optionalDependencies)
-# --omit=optional will skip optional dependencies like Puppeteer
+# Install dependencies without optional (Puppeteer)
+# --omit=optional skips optional dependencies like Puppeteer
+# --ignore-scripts prevents any postinstall scripts from running
 cmds = [
   "npm ci --ignore-scripts --omit=optional",
   "npx prisma generate"
