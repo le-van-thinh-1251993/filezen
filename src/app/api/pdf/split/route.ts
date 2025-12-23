@@ -69,7 +69,10 @@ export async function POST(req: NextRequest) {
     const baseFileName = file.name.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9_-]/g, '_');
     const fileName = `${baseFileName}_split_${pageIndicesToCopy.length}pages.pdf`;
     
-    return new NextResponse(newPdfBytes, {
+    // Convert Uint8Array to Buffer for NextResponse
+    const pdfBuffer = Buffer.from(newPdfBytes);
+    
+    return new NextResponse(pdfBuffer, {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
