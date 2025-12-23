@@ -12,12 +12,10 @@ aptPkgs = [
 ]
 
 [phases.install]
-# Install dependencies without optional (Puppeteer)
-# Using npm install instead of npm ci because package-lock.json may have optional deps
-# --omit=optional skips optional dependencies like Puppeteer
+# Install dependencies - Puppeteer has been completely removed from package.json
 # --ignore-scripts prevents any postinstall scripts from running
 cmds = [
-  "npm install --ignore-scripts --omit=optional",
+  "npm ci --ignore-scripts",
   "npx prisma generate"
 ]
 
