@@ -1,3 +1,9 @@
+# Environment variables to skip Puppeteer download
+[variables]
+PUPPETEER_SKIP_DOWNLOAD = "1"
+PUPPETEER_SKIP_CHROMIUM_DOWNLOAD = "1"
+SKIP_CHROMIUM_DOWNLOAD = "1"
+
 [phases.setup]
 # Minimal system packages for worker (no Puppeteer/Chromium needed)
 # Worker only uses pdf-lib, sharp, and other Node.js libraries
