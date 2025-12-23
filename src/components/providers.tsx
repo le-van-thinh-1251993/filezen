@@ -25,3 +25,4 @@ export function Providers({ children, initialLanguage }: ProvidersProps) {
     </ThemeProvider>
   );
 }
+

@@ -3,7 +3,12 @@ import path from "path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Ignore Puppeteer during build (it's optional and only needed at runtime)
+  reactCompiler: true,
+  // Pin Turbopack root to this project to avoid picking parent lockfiles
+  turbopack: {
+    root: path.join(__dirname),
+  },
+  // Webpack configuration - merge all webpack settings
   webpack: (config, { isServer }) => {
     if (!isServer) {
       // Client-side: ignore Puppeteer
@@ -12,21 +17,12 @@ const nextConfig: NextConfig = {
         puppeteer: false,
       };
     } else {
-      // Server-side: make Puppeteer optional
+      // Server-side: make Puppeteer optional and ignore pdfjs-dist worker files
       config.externals = config.externals || [];
       config.externals.push({
         puppeteer: "commonjs puppeteer",
       });
-    }
-    return config;
-  },
-  reactCompiler: true,
-  // Pin Turbopack root to this project to avoid picking parent lockfiles
-  turbopack: {
-    root: path.join(__dirname),
-  },
-  webpack: (config, { isServer }) => {
-    if (isServer) {
+      
       // Ignore pdfjs-dist worker files in server-side builds
       config.resolve.alias = {
         ...config.resolve.alias,

@@ -169,3 +169,4 @@ Nếu vẫn gặp lỗi sau khi làm tất cả các bước trên:
 - Gmail App Passwords: https://support.google.com/accounts/answer/185833
 - Gmail SMTP Settings: https://support.google.com/a/answer/176600
 - Setup Guide: `docs/GMAIL_SMTP_SETUP.md`
+

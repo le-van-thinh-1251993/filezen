@@ -145,3 +145,4 @@ Khi có domain, có thể chuyển sang Resend:
 - Gmail App Passwords: https://support.google.com/accounts/answer/185833
 - Gmail SMTP Settings: https://support.google.com/a/answer/176600
 - Nodemailer Docs: https://nodemailer.com/about/
+
