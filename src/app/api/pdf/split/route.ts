@@ -1,6 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PDFDocument } from "pdf-lib";
-import { parsePageRanges } from "@/lib/pdf-actions";
+
+// Parse page ranges (e.g., "1-3,5,7-9" -> [0,1,2,4,6,7,8])
+function parsePageRanges(rangeStr: string, totalPages: number): number[] {
+  const indices = new Set<number>();
+  if (!rangeStr) return [];
+
+  const parts = rangeStr.split(',');
+  for (const part of parts) {
+    const trimmedPart = part.trim();
+    if (trimmedPart.includes('-')) {
+      const [start, end] = trimmedPart.split('-').map(num => parseInt(num.trim(), 10));
+      if (!isNaN(start) && !isNaN(end)) {
+        for (let i = start; i <= end; i++) {
+          if (i > 0 && i <= totalPages) {
+            indices.add(i - 1); // Convert to 0-based index
+          }
+        }
+      }
+    } else {
+      const pageNum = parseInt(trimmedPart, 10);
+      if (!isNaN(pageNum) && pageNum > 0 && pageNum <= totalPages) {
+        indices.add(pageNum - 1); // Convert to 0-based index
+      }
+    }
+  }
+  return Array.from(indices).sort((a, b) => a - b);
+}
 
 export async function POST(req: NextRequest) {
   try {
