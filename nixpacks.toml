@@ -3,11 +3,20 @@
 PUPPETEER_SKIP_DOWNLOAD = "1"
 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD = "1"
 SKIP_CHROMIUM_DOWNLOAD = "1"
+NIXPACKS_INSTALL_CMD = "npm ci --ignore-scripts --omit=optional && npx prisma generate"
 
 [phases.setup]
 # Minimal system packages for worker (no Puppeteer/Chromium needed)
 # Worker only uses pdf-lib, sharp, and other Node.js libraries
 aptPkgs = [
   "ca-certificates"
+]
+
+[phases.install]
+# Override install to skip Puppeteer (moved to optionalDependencies)
+# --omit=optional will skip optional dependencies like Puppeteer
+cmds = [
+  "npm ci --ignore-scripts --omit=optional",
+  "npx prisma generate"
 ]
 
