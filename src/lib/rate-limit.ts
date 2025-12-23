@@ -23,7 +23,8 @@ async function consumeWithRedis(key: string, limit: number, windowMs: number): P
   if (count === 1) {
     await client.pExpire(key, windowMs);
   }
-  const ttl = await client.pTtl(key);
+  // Use pTTL (uppercase) for Upstash Redis compatibility
+  const ttl = await client.pTTL(key);
   const resetMs = (typeof ttl === 'number' && ttl > 0) ? ttl : windowMs;
   if (count > limit) {
     return { allowed: false, remaining: 0, resetMs };
