@@ -1,24 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PDFDocument } from 'pdf-lib';
-import path from 'path';
-import { promises as fs } from 'fs';
-import { v4 as uuidv4 } from 'uuid';
 import { withLogging, createErrorResponse } from '@/lib/middleware';
-
-const TEMP_DIR = path.join(process.cwd(), 'temp');
-
-async function ensureTempDir() {
-  try {
-    await fs.access(TEMP_DIR);
-  } catch {
-    await fs.mkdir(TEMP_DIR, { recursive: true });
-  }
-}
-
-function createDownloadUrl(filePath: string) {
-  const fileName = path.basename(filePath);
-  return `/api/download/${fileName}`;
-}
 
 export async function POST(req: NextRequest) {
   return withLogging<any>(req, async (req, { requestId, logger }) => {
@@ -42,11 +24,23 @@ export async function POST(req: NextRequest) {
       }
 
       const mergedPdfBytes = await mergedPdf.save();
-      await ensureTempDir();
-      const outputPath = path.join(TEMP_DIR, `${uuidv4()}-merged.pdf`);
-      await fs.writeFile(outputPath, mergedPdfBytes as Uint8Array);
 
-      return NextResponse.json({ success: true, downloadUrl: createDownloadUrl(outputPath), requestId });
+      // Return file directly instead of saving to temp (Vercel serverless doesn't persist temp files)
+      const baseFileName = fileList.length > 0 && fileList[0] instanceof File 
+        ? fileList[0].name.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9_-]/g, '_')
+        : 'merged';
+      const fileName = `${baseFileName}_merged_${fileList.length}files.pdf`;
+      
+      // Convert Uint8Array to Buffer for NextResponse
+      const pdfBuffer = Buffer.from(mergedPdfBytes);
+      
+      return new NextResponse(pdfBuffer, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${encodeURIComponent(fileName)}"`,
+        },
+      });
     } catch (err: any) {
       logger.error('Merge PDF error', { error: err.message, stack: err.stack });
       return createErrorResponse("PDF_MERGE_500", "Merge failed. Check your files", 500, requestId);

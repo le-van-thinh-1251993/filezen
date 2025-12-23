@@ -1,23 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PDFDocument, degrees } from "pdf-lib";
-import path from "path";
-import { promises as fs } from "fs";
 import { withLogging, createErrorResponse } from "@/lib/middleware";
-
-// 1. Cấu hình thư mục lưu file tạm (Temp)
-const TEMP_DIR = path.join(process.cwd(), "temp");
-
-async function ensureTempDir() {
-  try {
-    await fs.access(TEMP_DIR);
-  } catch {
-    await fs.mkdir(TEMP_DIR, { recursive: true });
-  }
-}
-
-function createDownloadUrl(filename: string) {
-  return `/api/download/${filename}`;
-}
 
 export async function POST(req: NextRequest) {
   return withLogging<any>(req, async (req, { requestId, logger }) => {
@@ -46,22 +29,22 @@ export async function POST(req: NextRequest) {
         page.setRotation(degrees(currentRotation + rotationAngle));
       });
 
-      // 5. Lưu file mới vào thư mục TEMP
+      // 5. Save PDF
       const pdfBytes = await pdfDoc.save();
-      await ensureTempDir();
 
-      // Tạo tên file ngẫu nhiên
-      const randomId = crypto.randomUUID();
-      const outputFilename = `rotated-${randomId}.pdf`;
-      const outputPath = path.join(TEMP_DIR, outputFilename);
-      
-      await fs.writeFile(outputPath, pdfBytes);
+      // 6. Return file directly instead of saving to temp (Vercel serverless doesn't persist temp files)
+      const baseFileName = file.name.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `${baseFileName}_rotated_${rotationAngle}deg.pdf`;
 
-      // 6. Trả về link download
-      return NextResponse.json({ 
-        success: true, 
-        downloadUrl: createDownloadUrl(outputFilename),
-        requestId
+      // Convert Uint8Array to Buffer for NextResponse
+      const pdfBuffer = Buffer.from(pdfBytes);
+
+      return new NextResponse(pdfBuffer, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${encodeURIComponent(fileName)}"`,
+        },
       });
 
     } catch (error: any) {

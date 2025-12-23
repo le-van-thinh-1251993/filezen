@@ -3,19 +3,6 @@
 import { ActionState } from "@/types/actions";
 import { PDFDocument } from "pdf-lib";
 import { Document, Paragraph, TextRun, Packer } from "docx";
-import path from "path";
-import { promises as fs } from "fs";
-import { v4 as uuidv4 } from "uuid";
-
-const TEMP_DIR = path.join(process.cwd(), "temp");
-
-async function ensureTempDir() {
-  try {
-    await fs.access(TEMP_DIR);
-  } catch {
-    await fs.mkdir(TEMP_DIR, { recursive: true });
-  }
-}
 
 /**
  * Extract text from PDF using pdf2json
@@ -71,7 +58,6 @@ export async function pdfToWordAction(
   prevState: any,
   formData: FormData
 ): Promise<ActionState> {
-  await ensureTempDir();
 
   try {
     const file = formData.get("files") as File | null;
@@ -145,13 +131,8 @@ export async function pdfToWordAction(
 
     // Generate Word file
     const buffer = await Packer.toBuffer(doc);
-    
-    // Save to temp directory
-    const fileName = `${uuidv4()}.docx`;
-    const filePath = path.join(TEMP_DIR, fileName);
-    await fs.writeFile(filePath, buffer);
 
-    // Convert to base64 data URI for download
+    // Convert to base64 data URI for download (no temp file needed)
     const base64 = buffer.toString("base64");
     const dataUri = `data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,${base64}`;
 
