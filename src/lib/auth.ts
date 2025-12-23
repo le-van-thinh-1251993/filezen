@@ -37,7 +37,12 @@ export function buildSessionCookie(token: string, expiresAt: Date) {
     `Max-Age=${Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000))}`,
   ];
 
-  if (process.env.NODE_ENV !== "development") {
+  // Only add Secure in production AND if not on localhost/vercel preview
+  const isProduction = process.env.NODE_ENV === "production";
+  const isVercel = process.env.VERCEL === "1";
+  const isSecureDomain = isVercel || (isProduction && !process.env.NEXT_PUBLIC_BASE_URL?.includes("localhost"));
+  
+  if (isSecureDomain) {
     attributes.push("Secure");
   }
 

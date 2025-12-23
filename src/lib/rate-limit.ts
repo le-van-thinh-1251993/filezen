@@ -1,9 +1,9 @@
 import { LRUCache } from "lru-cache";
 import { getRedisClient } from "./queue";
 
-// Increased limits for better UX during testing
-const LOGIN_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const LOGIN_LIMIT = 10; // Increased from 5 to 10 attempts per 10 minutes
+// Very lenient limits to prevent blocking during development/testing
+const LOGIN_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
+const LOGIN_LIMIT = 50; // 50 attempts per 5 minutes - very lenient
 
 const UPLOAD_WINDOW_MS = 1 * 60 * 1000; // 1 minute
 const UPLOAD_LIMIT = 20; // 20 files per minute
@@ -12,9 +12,19 @@ const JOB_WINDOW_MS = 1 * 60 * 1000; // 1 minute
 const JOB_LIMIT = 60; // 60 jobs per minute
 
 // Fallback in-memory limiters (dùng khi Redis lỗi)
-const loginLimiter = new LRUCache<string, { count: number; resetAt: number }>({ max: 5000 });
-const uploadLimiter = new LRUCache<string, { count: number; resetAt: number }>({ max: 10000 });
-const jobLimiter = new LRUCache<string, { count: number; resetAt: number }>({ max: 10000 });
+// TTL-based cleanup to prevent stale entries
+const loginLimiter = new LRUCache<string, { count: number; resetAt: number }>({ 
+  max: 5000,
+  ttl: LOGIN_WINDOW_MS // Auto-cleanup after window expires
+});
+const uploadLimiter = new LRUCache<string, { count: number; resetAt: number }>({ 
+  max: 10000,
+  ttl: UPLOAD_WINDOW_MS
+});
+const jobLimiter = new LRUCache<string, { count: number; resetAt: number }>({ 
+  max: 10000,
+  ttl: JOB_WINDOW_MS
+});
 
 type LimitResult = { allowed: boolean; remaining: number; resetMs: number };
 
