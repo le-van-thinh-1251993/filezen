@@ -5,6 +5,7 @@ import mammoth from "mammoth";
 // Vercel serverless function config - required for Buffer and Node.js APIs
 export const runtime = 'nodejs';
 export const maxDuration = 30;
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
@@ -31,11 +32,35 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Check if file is .docx (mammoth only supports .docx, not .doc)
+    const isDocx = file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || 
+                   file.name.toLowerCase().endsWith('.docx');
+    
+    if (!isDocx) {
+      return NextResponse.json(
+        { success: false, error: "Only .docx files are supported. Please convert .doc to .docx first." },
+        { status: 400 }
+      );
+    }
+
     // Read and extract text from Word
     const arrayBuffer = await file.arrayBuffer();
     const docxBuffer = Buffer.from(arrayBuffer);
-    const result = await mammoth.extractRawText({ buffer: docxBuffer });
-    const text = result.value;
+    
+    let text: string;
+    try {
+      const result = await mammoth.extractRawText({ buffer: docxBuffer });
+      text = result.value;
+    } catch (mammothError) {
+      console.error("Mammoth extraction error:", mammothError);
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: `Failed to extract text from Word document: ${mammothError instanceof Error ? mammothError.message : String(mammothError)}` 
+        },
+        { status: 500 }
+      );
+    }
     
     if (!text.trim()) {
       return NextResponse.json(
@@ -44,7 +69,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Create PDF
+    // Sanitize text to remove Vietnamese diacritics (use ASCII only)
+    const sanitize = (str: string): string => {
+      return str
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .replace(/[^\x00-\x7F]/g, ''); // Remove all non-ASCII
+    };
+    
+    text = sanitize(text);
+
+    // Create PDF using pdf-lib with standard font (Helvetica)
     const pdfDoc = await PDFDocument.create();
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
@@ -54,26 +91,6 @@ export async function POST(req: NextRequest) {
     const pageWidth = 595;
     const pageHeight = 842;
     const maxWidth = pageWidth - (margin * 2);
-
-    // Sanitize Vietnamese characters to ASCII
-    const sanitize = (str: string): string => {
-      return str
-        .replace(/[àáạảãâầấậẩẫăằắặẳẵ]/g, 'a')
-        .replace(/[ÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴ]/g, 'A')
-        .replace(/[èéẹẻẽêềếệểễ]/g, 'e')
-        .replace(/[ÈÉẸẺẼÊỀẾỆỂỄ]/g, 'E')
-        .replace(/[ìíịỉĩ]/g, 'i')
-        .replace(/[ÌÍỊỈĨ]/g, 'I')
-        .replace(/[òóọỏõôồốộổỗơờớợởỡ]/g, 'o')
-        .replace(/[ÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠ]/g, 'O')
-        .replace(/[ùúụủũưừứựửữ]/g, 'u')
-        .replace(/[ÙÚỤỦŨƯỪỨỰỬỮ]/g, 'U')
-        .replace(/[ỳýỵỷỹ]/g, 'y')
-        .replace(/[ỲÝỴỶỸ]/g, 'Y')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'D')
-        .replace(/[^\x00-\x7F]/g, '');
-    };
 
     let page = pdfDoc.addPage([pageWidth, pageHeight]);
     let yPosition = pageHeight - margin;
@@ -95,7 +112,7 @@ export async function POST(req: NextRequest) {
         const width = font.widthOfTextAtSize(testLine, fontSize);
 
         if (width > maxWidth && currentLine) {
-          page.drawText(sanitize(currentLine), {
+          page.drawText(currentLine, {
             x: margin,
             y: yPosition,
             size: fontSize,
@@ -116,7 +133,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (currentLine) {
-        page.drawText(sanitize(currentLine), {
+        page.drawText(currentLine, {
           x: margin,
           y: yPosition,
           size: fontSize,
@@ -136,19 +153,43 @@ export async function POST(req: NextRequest) {
     // Generate PDF bytes
     const pdfBytes = await pdfDoc.save();
     const fileName = file.name.replace(/\.(docx?|doc)$/i, ".pdf");
+    
+    // Sanitize filename for header (must be ASCII only for ByteString)
+    const sanitizeFilename = (name: string): string => {
+      // Remove all non-ASCII characters and replace special chars with underscore
+      return name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
+        .replace(/[^\x00-\x7F]/g, '') // Remove all non-ASCII
+        .replace(/[^a-zA-Z0-9._-]/g, '_') // Replace special chars
+        .substring(0, 100); // Limit length
+    };
+    
+    const safeFileName = sanitizeFilename(fileName) || 'converted.pdf';
 
     // Return PDF as blob - convert Uint8Array to Buffer
-    return new NextResponse(Buffer.from(pdfBytes), {
+    // Use only ASCII filename in header to avoid ByteString error
+    const response = new NextResponse(Buffer.from(pdfBytes), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${fileName}"`,
+        "Content-Disposition": `attachment; filename="${safeFileName}"`,
       },
     });
+    
+    
+    return response;
 
   } catch (error) {
     console.error("Word to PDF conversion error:", error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorStack = error instanceof Error ? error.stack : undefined;
+    console.error("Error details:", { errorMessage, errorStack });
     return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : "Conversion failed" },
+      { 
+        success: false, 
+        error: errorMessage || "Conversion failed",
+        details: process.env.NODE_ENV === 'development' ? errorStack : undefined
+      },
       { status: 500 }
     );
   }
