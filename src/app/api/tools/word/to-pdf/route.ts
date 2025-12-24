@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import mammoth from "mammoth";
 
+// Vercel serverless function config - required for Buffer and Node.js APIs
+export const runtime = 'nodejs';
+export const maxDuration = 30;
+
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
