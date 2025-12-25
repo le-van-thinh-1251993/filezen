@@ -320,8 +320,8 @@ export function Footer() {
               {/* Language Selector - Smaller */}
               <div className="relative group w-48">           
                 {/* Dropdown menu */}
-                <div className="absolute bottom-full left-0 w-full pb-2 hidden group-hover:block z-50">
-                  <div className="bg-white text-slate-800 rounded-lg shadow-xl overflow-hidden p-4 w-96">
+                <div className="absolute bottom-full right-0 w-96 max-w-[calc(100vw-2rem)] pb-2 hidden group-hover:block z-50">
+                  <div className="bg-white text-slate-800 rounded-lg shadow-xl overflow-hidden p-4 w-full">
                     <div className="grid grid-cols-3 gap-2">
                       {languages.map((lng) => {
                         const isEnabled = ['en', 'vi'].includes(lng.code);
