@@ -2,6 +2,7 @@
 
 import { ActionState } from "@/types/actions";
 import { imageToPdfAction } from "./image-to-pdf-actions";
+import { extractTextFromImageBuffer } from "./ocr-space-helper";
 
 /**
  * Extract text from PDF using pdf2json
@@ -92,8 +93,48 @@ export async function imageToExcelAction(
     const pdfBuffer = Buffer.from(base64Data, "base64");
     
     // Extract text from PDF
-    const pageTexts = await extractTextFromPdf(pdfBuffer);
-    const fullText = pageTexts.join('\n');
+    let pageTexts: string[] = [];
+    let fullText = "";
+    
+    try {
+      pageTexts = await extractTextFromPdf(pdfBuffer);
+      fullText = pageTexts.join('\n');
+    } catch (error) {
+      console.error("pdf2json extraction failed:", error);
+    }
+    
+    // If pdf2json fails or returns no text, try OCR.space fallback (for scanned PDF)
+    if (!fullText.trim()) {
+      try {
+        console.log("Attempting OCR.space fallback for image extraction...");
+        // Extract text from original images using OCR.space
+        const ocrTexts: string[] = [];
+        
+        for (const file of files) {
+          const imageBytes = await file.arrayBuffer();
+          const imageBuffer = Buffer.from(imageBytes);
+          
+          const ocrResult = await extractTextFromImageBuffer(
+            imageBuffer,
+            file.type,
+            "vie"
+          );
+          
+          if (ocrResult.success && ocrResult.text.trim()) {
+            ocrTexts.push(ocrResult.text);
+          } else {
+            ocrTexts.push(""); // Empty if OCR fails
+          }
+        }
+        
+        if (ocrTexts.some(text => text.trim())) {
+          pageTexts = ocrTexts;
+          fullText = ocrTexts.join('\n');
+        }
+      } catch (ocrError) {
+        console.error("OCR.space fallback also failed:", ocrError);
+      }
+    }
     
     if (!fullText.trim()) {
       // If no text extracted (images only), create Excel with image info

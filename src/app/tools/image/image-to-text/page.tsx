@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+// Select components removed - no longer needed
 import { Progress } from "@/components/ui/progress";
 import { useState, useRef, useEffect } from "react";
 import { useLanguage } from "@/components/language-context";
@@ -13,6 +13,7 @@ import { Upload, Download, Copy, Check, Image as ImageIcon } from "lucide-react"
 import { toast } from "sonner";
 import { createWorker } from "tesseract.js";
 
+// Language codes kept for Tesseract fallback
 const SUPPORTED_LANGUAGES_CODES = [
   "eng", "vie", "chi_sim", "chi_tra", "jpn", "kor", "fra", "deu", "spa", "por", "rus", "ara", "tha"
 ];
@@ -24,7 +25,8 @@ export default function ImageToTextPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [progressStatus, setProgressStatus] = useState("");
-  const [selectedLanguage, setSelectedLanguage] = useState("eng");
+  // Default language for Tesseract fallback (English)
+  const [selectedLanguage] = useState("eng");
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { t } = useLanguage();
@@ -62,33 +64,93 @@ export default function ImageToTextPage() {
     let progressInterval: NodeJS.Timeout | null = null;
 
     try {
-      const worker = await createWorker(selectedLanguage);
+      // Try OCR.space first (auto-detect language)
+      let useTesseract = false;
       
-      setProgressStatus(t["tools.image.imageToText.status.processing"] || "Processing image...");
-      setProgress(30);
+      try {
+        setProgressStatus(t["tools.image.imageToText.status.callingOCRspace"] || "Calling OCR.space API (auto-detecting language)...");
+        setProgress(30);
 
-      // Use a simple progress interval since logger callback can't be cloned
-      progressInterval = setInterval(() => {
-        setProgress((prev) => {
-          if (prev < 90) {
-            return prev + 5;
-          }
-          return prev;
+        progressInterval = setInterval(() => {
+          setProgress((prev) => {
+            if (prev < 90) {
+              return prev + 5;
+            }
+            return prev;
+          });
+        }, 500);
+
+        const formData = new FormData();
+        formData.append('file', file);
+        // Don't send language parameter - OCR.space will auto-detect
+
+        const response = await fetch('/api/tools/image/ocr-space', {
+          method: 'POST',
+          body: formData,
         });
-      }, 500);
 
-      const { data } = await worker.recognize(file);
+        const data = await response.json();
 
-      if (progressInterval) {
-        clearInterval(progressInterval);
-        progressInterval = null;
+        if (progressInterval) {
+          clearInterval(progressInterval);
+          progressInterval = null;
+        }
+
+        if (data.success && data.text) {
+          setProgress(100);
+          setProgressStatus(t["tools.image.imageToText.status.complete"] || "Complete!");
+          setExtractedText(data.text);
+          toast.success(t["tools.image.imageToText.messages.success"] || "Text extracted successfully!");
+          return; // Success with OCR.space
+        } else {
+          // OCR.space failed, fallback to Tesseract
+          console.log("OCR.space failed, falling back to Tesseract.js...");
+          useTesseract = true;
+        }
+      } catch (ocrError) {
+        // OCR.space error, fallback to Tesseract
+        console.log("OCR.space error, falling back to Tesseract.js:", ocrError);
+        useTesseract = true;
       }
-      setProgress(100);
-      setProgressStatus(t["tools.image.imageToText.status.complete"] || "Complete!");
-      setExtractedText(data.text);
 
-      await worker.terminate();
-      toast.success(t["tools.image.imageToText.messages.success"] || "Text extracted successfully!");
+      // Fallback to Tesseract.js if OCR.space failed
+      if (useTesseract) {
+        if (progressInterval) {
+          clearInterval(progressInterval);
+          progressInterval = null;
+        }
+
+        setProgressStatus(t["tools.image.imageToText.status.usingTesseract"] || "Using Tesseract.js (fallback)...");
+        setProgress(20);
+
+        const worker = await createWorker(selectedLanguage);
+        
+        setProgressStatus(t["tools.image.imageToText.status.processing"] || "Processing image...");
+        setProgress(40);
+
+        // Use a simple progress interval since logger callback can't be cloned
+        progressInterval = setInterval(() => {
+          setProgress((prev) => {
+            if (prev < 90) {
+              return prev + 5;
+            }
+            return prev;
+          });
+        }, 500);
+
+        const { data } = await worker.recognize(file);
+
+        if (progressInterval) {
+          clearInterval(progressInterval);
+          progressInterval = null;
+        }
+        setProgress(100);
+        setProgressStatus(t["tools.image.imageToText.status.complete"] || "Complete!");
+        setExtractedText(data.text);
+
+        await worker.terminate();
+        toast.success(t["tools.image.imageToText.messages.success"] || "Text extracted successfully!");
+      }
     } catch (error: any) {
       console.error("OCR Error:", error);
       if (progressInterval) {
@@ -166,25 +228,8 @@ export default function ImageToTextPage() {
 
         <Card>
           <CardContent className="pt-6 space-y-6">
-            {/* Language Selection */}
-            <div className="space-y-2">
-              <Label htmlFor="language">{t["tools.image.imageToText.labels.language"] || "Language"}</Label>
-              <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
-                <SelectTrigger id="language">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SUPPORTED_LANGUAGES_CODES.map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {t[`tools.image.imageToText.languages.${code}`] || code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                {t["tools.image.imageToText.hints.language"] || "Select the language of the text in your image for better accuracy"}
-              </p>
-            </div>
+            {/* Hidden - Auto-select OCR.space first, fallback to Tesseract */}
+            {/* Language and Engine selection are now automatic */}
 
             {/* File Upload */}
             <div className="space-y-2">
@@ -311,7 +356,7 @@ export default function ImageToTextPage() {
                 <ul className="text-sm text-blue-800 dark:text-blue-200 space-y-1 list-disc list-inside">
                   <li>{t["tools.image.imageToText.tips.item1"] || "Use clear, high-resolution images"}</li>
                   <li>{t["tools.image.imageToText.tips.item2"] || "Ensure good contrast between text and background"}</li>
-                  <li>{t["tools.image.imageToText.tips.item3"] || "Select the correct language for better accuracy"}</li>
+                  <li>{t["tools.image.imageToText.tips.item3"] || "Language is automatically detected"}</li>
                   <li>{t["tools.image.imageToText.tips.item4"] || "Processing may take 10-30 seconds depending on image size"}</li>
                 </ul>
               </div>
@@ -322,5 +367,6 @@ export default function ImageToTextPage() {
     </div>
   );
 }
+
 
 

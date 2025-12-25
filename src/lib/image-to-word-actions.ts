@@ -2,6 +2,7 @@
 
 import { ActionState } from "@/types/actions";
 import { imageToPdfAction } from "./image-to-pdf-actions";
+import { extractTextFromImageBuffer } from "./ocr-space-helper";
 import type { Paragraph } from "docx";
 
 /**
@@ -58,46 +59,84 @@ export async function imageToWordAction(
     }
 
     // Extract text from PDF using pdf2json
-    const PDFParser = (await import("pdf2json")).default;
-    const pageTexts = await new Promise<string[]>((resolve, reject) => {
-      const pdfParser = new PDFParser();
-      
-      pdfParser.on("pdfParser_dataError", (errData: any) => {
-        reject(new Error(errData.parserError));
-      });
-      
-      pdfParser.on("pdfParser_dataReady", (pdfData: any) => {
-        try {
-          const pages: string[] = [];
-          
-          if (pdfData.Pages && Array.isArray(pdfData.Pages)) {
-            for (const page of pdfData.Pages) {
-              let pageText = "";
-              
-              if (page.Texts && Array.isArray(page.Texts)) {
-                for (const text of page.Texts) {
-                  if (text.R && Array.isArray(text.R)) {
-                    for (const run of text.R) {
-                      if (run.T) {
-                        pageText += decodeURIComponent(run.T) + " ";
+    let pageTexts: string[] = [];
+    
+    try {
+      const PDFParser = (await import("pdf2json")).default;
+      pageTexts = await new Promise<string[]>((resolve, reject) => {
+        const pdfParser = new PDFParser();
+        
+        pdfParser.on("pdfParser_dataError", (errData: any) => {
+          reject(new Error(errData.parserError));
+        });
+        
+        pdfParser.on("pdfParser_dataReady", (pdfData: any) => {
+          try {
+            const pages: string[] = [];
+            
+            if (pdfData.Pages && Array.isArray(pdfData.Pages)) {
+              for (const page of pdfData.Pages) {
+                let pageText = "";
+                
+                if (page.Texts && Array.isArray(page.Texts)) {
+                  for (const text of page.Texts) {
+                    if (text.R && Array.isArray(text.R)) {
+                      for (const run of text.R) {
+                        if (run.T) {
+                          pageText += decodeURIComponent(run.T) + " ";
+                        }
                       }
                     }
                   }
                 }
+                
+                pages.push(pageText.trim());
               }
-              
-              pages.push(pageText.trim());
             }
+            
+            resolve(pages);
+          } catch (error) {
+            reject(error);
           }
-          
-          resolve(pages);
-        } catch (error) {
-          reject(error);
-        }
+        });
+        
+        pdfParser.parseBuffer(pdfBuffer);
       });
-      
-      pdfParser.parseBuffer(pdfBuffer);
-    });
+    } catch (error) {
+      console.error("pdf2json extraction failed:", error);
+    }
+    
+    // If pdf2json fails or returns no text, try OCR.space fallback (for scanned PDF)
+    if (pageTexts.length === 0 || pageTexts.every(text => !text.trim())) {
+      try {
+        console.log("Attempting OCR.space fallback for image extraction...");
+        // Extract text from original images using OCR.space
+        const ocrTexts: string[] = [];
+        
+        for (const file of files) {
+          const imageBytes = await file.arrayBuffer();
+          const imageBuffer = Buffer.from(imageBytes);
+          
+          const ocrResult = await extractTextFromImageBuffer(
+            imageBuffer,
+            file.type,
+            "vie"
+          );
+          
+          if (ocrResult.success && ocrResult.text.trim()) {
+            ocrTexts.push(ocrResult.text);
+          } else {
+            ocrTexts.push(""); // Empty if OCR fails
+          }
+        }
+        
+        if (ocrTexts.some(text => text.trim())) {
+          pageTexts = ocrTexts;
+        }
+      } catch (ocrError) {
+        console.error("OCR.space fallback also failed:", ocrError);
+      }
+    }
     
     if (pageTexts.length === 0 || pageTexts.every(text => !text.trim())) {
       return { 

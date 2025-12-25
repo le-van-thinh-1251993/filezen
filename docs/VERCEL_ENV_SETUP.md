@@ -25,6 +25,7 @@ Thêm các biến sau (tick ✅ Production, ✅ Preview, ✅ Development):
 | `SESSION_SECRET` | `t65dIV7b4xWERcljMNiQefKLGHO3szny` |
 | `NEXT_PUBLIC_BASE_URL` | `https://filezen-io.vercel.app` (thay bằng URL thực tế) |
 | `ALLOWED_ORIGINS` | `https://filezen-io.vercel.app` (thay bằng URL thực tế) |
+| `OCR_SPACE_API_KEY` | `K88154587388957` |
 
 ### 3. Redeploy
 Vào **Deployments** → Click **"..."** → **"Redeploy"**
