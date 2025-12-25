@@ -71,3 +71,11 @@ const TEMP_DIR = process.env.RAILWAY_ENVIRONMENT || process.env.VERCEL
 - Code đã handle cleanup temp files tự động
 - OCR.space API key đã được set mặc định, nhưng nên thêm vào env vars để dễ quản lý
 
+### 4. Package Lock File Sync
+**Vấn đề:** `npm ci` yêu cầu package-lock.json phải sync hoàn toàn với package.json.
+
+**Giải pháp:** Đã thay `npm ci` bằng `npm install` trong `nixpacks.toml` để tránh lỗi sync.
+
+**File đã fix:**
+- `nixpacks.toml` - Changed from `npm ci` to `npm install`
+

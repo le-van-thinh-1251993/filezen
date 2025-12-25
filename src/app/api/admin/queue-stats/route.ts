@@ -8,7 +8,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withLogging, createErrorResponse } from '@/lib/middleware';
 import { requireSuperAdminApi } from '@/lib/admin-auth';
-import { getQueueLength } from '@/lib/queue';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: NextRequest) {
@@ -20,13 +19,7 @@ export async function GET(req: NextRequest) {
     }
 
     try {
-      // Get queue lengths
-      const [highQueueLength, lowQueueLength] = await Promise.all([
-        getQueueLength('high'),
-        getQueueLength('low'),
-      ]);
-
-      // Get job statistics from database
+      // Get job statistics from database (real data, not Redis queue)
       const now = new Date();
       const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
       const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -39,6 +32,9 @@ export async function GET(req: NextRequest) {
         failedJobs,
         jobsLastHour,
         jobsLastDay,
+        // Get queue lengths from database (jobs with status 'queued' or 'processing')
+        highPriorityQueued,
+        lowPriorityQueued,
       ] = await Promise.all([
         // Total jobs
         prisma.job.count(),
@@ -54,18 +50,69 @@ export async function GET(req: NextRequest) {
 
         // Jobs last 24 hours
         prisma.job.count({ where: { createdAt: { gte: oneDayAgo } } }),
+
+        // High priority queue (PDF tools)
+        prisma.job.count({ 
+          where: { 
+            status: { in: ['queued', 'processing'] },
+            tool: { startsWith: 'pdf' }
+          } 
+        }),
+
+        // Low priority queue (non-PDF tools)
+        prisma.job.count({ 
+          where: { 
+            status: { in: ['queued', 'processing'] },
+            tool: { not: { startsWith: 'pdf' } }
+          } 
+        }),
       ]);
 
-      // Get average processing time with raw query
-      const avgTimeResult = await prisma.$queryRaw<{ avg: number | null }[]>`
-        SELECT AVG(EXTRACT(EPOCH FROM (finished_at - started_at)) * 1000) as avg
-        FROM jobs
-        WHERE status = 'success' 
-        AND finished_at >= ${oneDayAgo}
-        AND started_at IS NOT NULL
-      `;
+      // Queue lengths from database (real data)
+      const highQueueLength = highPriorityQueued;
+      const lowQueueLength = lowPriorityQueued;
 
-      const avgProcessingTimeMs = avgTimeResult[0]?.avg ? Number(avgTimeResult[0].avg) : 0;
+      logger.info('Queue stats from database', {
+        totalJobs,
+        queuedJobs,
+        processingJobs,
+        successJobs,
+        failedJobs,
+        highQueueLength,
+        lowQueueLength,
+        jobsLastHour,
+        jobsLastDay,
+      });
+
+      // Get average processing time - use findMany to avoid raw query issues
+      let avgProcessingTimeMs = 0;
+      try {
+        const successfulJobs = await prisma.job.findMany({
+          where: {
+            status: 'success',
+            startedAt: { not: null },
+            finishedAt: { not: null, gte: oneDayAgo },
+          },
+          select: {
+            startedAt: true,
+            finishedAt: true,
+          },
+        });
+
+        if (successfulJobs.length > 0) {
+          const totalTime = successfulJobs.reduce((sum, job) => {
+            if (job.startedAt && job.finishedAt) {
+              return sum + (job.finishedAt.getTime() - job.startedAt.getTime());
+            }
+            return sum;
+          }, 0);
+          avgProcessingTimeMs = Math.round(totalTime / successfulJobs.length);
+        }
+      } catch (avgTimeError: unknown) {
+        const errorMessage = avgTimeError instanceof Error ? avgTimeError.message : 'Unknown error';
+        logger.warn('Failed to calculate average processing time', { error: errorMessage });
+        avgProcessingTimeMs = 0;
+      }
 
       // Calculate fail rate
       const completedJobs = successJobs + failedJobs;

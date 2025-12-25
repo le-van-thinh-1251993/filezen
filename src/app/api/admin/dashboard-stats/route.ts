@@ -23,27 +23,33 @@ export async function GET(req: NextRequest) {
         processingJobs,
       ] = await Promise.all([
         prisma.user.count(),
+        // Get all sessions from last 24 hours, then count unique userIds
         prisma.session.findMany({
           where: {
             createdAt: {
               gte: new Date(Date.now() - 24 * 60 * 60 * 1000),
             },
-          },
-          select: {
-            userId: true,
-          },
-          distinct: ["userId"],
-        }),
-        prisma.session.findMany({
-          where: {
-            createdAt: {
-              gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+            userId: {
+              not: null, // Only count sessions with userId (exclude null)
             },
           },
           select: {
             userId: true,
           },
-          distinct: ["userId"],
+        }),
+        // Get all sessions from last 7 days, then count unique userIds
+        prisma.session.findMany({
+          where: {
+            createdAt: {
+              gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
+            },
+            userId: {
+              not: null, // Only count sessions with userId (exclude null)
+            },
+          },
+          select: {
+            userId: true,
+          },
         }),
         prisma.file.count(),
         prisma.job.count(),
@@ -53,8 +59,17 @@ export async function GET(req: NextRequest) {
         prisma.job.count({ where: { status: "processing" } }),
       ]);
 
-      const activeUsersToday = sessionsToday.length;
-      const activeUsersWeek = sessionsWeek.length;
+      // Count unique userIds (filter out null and duplicates)
+      const activeUsersToday = new Set(
+        sessionsToday
+          .map((s) => s.userId)
+          .filter((id): id is string => id !== null)
+      ).size;
+      const activeUsersWeek = new Set(
+        sessionsWeek
+          .map((s) => s.userId)
+          .filter((id): id is string => id !== null)
+      ).size;
 
       const errorRate =
         totalJobs > 0 ? ((failedJobs / totalJobs) * 100).toFixed(2) : "0.00";
@@ -90,6 +105,7 @@ export async function GET(req: NextRequest) {
     }
   });
 }
+
 
 
 

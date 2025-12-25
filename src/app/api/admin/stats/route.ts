@@ -11,71 +11,161 @@ export async function GET(req: NextRequest) {
     }
 
     try {
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const searchParams = request.nextUrl.searchParams;
+      const startDate = searchParams.get("startDate");
+      const endDate = searchParams.get("endDate");
+      const userRole = searchParams.get("userRole"); // 'user', 'premium', 'admin', 'super_admin', or null for all
       
-      // Get tool usage statistics with groupBy
+      // Build date filter - only if dates are provided
+      const dateFilter: { gte?: Date; lte?: Date } = {};
+      if (startDate) {
+        dateFilter.gte = new Date(startDate);
+      }
+      if (endDate) {
+        dateFilter.lte = new Date(endDate);
+      }
+
+      // Build user role filter
+      const userRoleFilter: { role?: string } = {};
+      if (userRole && ['user', 'premium', 'admin', 'super_admin'].includes(userRole)) {
+        userRoleFilter.role = userRole;
+      }
+      
+      // Get tool usage statistics - count successful jobs (downloads) with resultKey
+      // This represents actual file downloads, not just job creation
+      const baseWhere = {
+        status: 'success',
+        resultKey: { not: null }, // Only count jobs that have downloadable results
+        ...(Object.keys(dateFilter).length > 0 ? { finishedAt: dateFilter } : {}),
+        ...(Object.keys(userRoleFilter).length > 0 ? {
+          user: userRoleFilter
+        } : {}),
+      };
+
       const toolStats = await prisma.job.groupBy({
         by: ['tool'],
         _count: {
           id: true,
         },
-        where: {
-          createdAt: {
-            gte: thirtyDaysAgo,
-          },
-        },
+        where: baseWhere,
+      });
+
+      logger.info('Tool stats query', { 
+        toolCount: toolStats.length, 
+        hasDateFilter: Object.keys(dateFilter).length > 0,
+        dateFilter 
       });
 
       // Get success/failed counts and average processing time per tool
+      // Also get breakdown by user role
       const toolStatsWithStatus = await Promise.all(
         toolStats.map(async (stat) => {
-          const [success, failed, avgTimeResult] = await Promise.all([
+          const toolWhere = {
+            tool: stat.tool,
+            ...(Object.keys(dateFilter).length > 0 ? { finishedAt: dateFilter } : {}),
+            ...(Object.keys(userRoleFilter).length > 0 ? {
+              user: userRoleFilter
+            } : {}),
+          };
+
+          const [success, failed, avgTimeResult, roleBreakdown] = await Promise.all([
+            // Count successful downloads (jobs with resultKey)
             prisma.job.count({
               where: {
-                tool: stat.tool,
+                ...toolWhere,
                 status: 'success',
-                createdAt: {
-                  gte: thirtyDaysAgo,
-                },
+                resultKey: { not: null },
               },
             }),
+            // Count failed jobs
             prisma.job.count({
               where: {
-                tool: stat.tool,
+                ...toolWhere,
                 status: 'failed',
-                createdAt: {
-                  gte: thirtyDaysAgo,
-                },
               },
             }),
             // Calculate average processing time from startedAt and finishedAt
-            prisma.$queryRaw<{ avg: number | null }[]>`
-              SELECT AVG(EXTRACT(EPOCH FROM (finished_at - started_at)) * 1000) as avg
-              FROM jobs
-              WHERE tool = ${stat.tool}
-              AND status = 'success'
-              AND started_at IS NOT NULL
-              AND finished_at IS NOT NULL
-              AND created_at >= ${thirtyDaysAgo}
-            `,
+            prisma.job.findMany({
+              where: {
+                ...toolWhere,
+                status: 'success',
+                resultKey: { not: null },
+                startedAt: { not: null },
+                finishedAt: { not: null },
+              },
+              select: {
+                startedAt: true,
+                finishedAt: true,
+              },
+            }),
+            // Get breakdown by user role
+            prisma.job.groupBy({
+              by: ['userId'],
+              _count: {
+                id: true,
+              },
+              where: {
+                ...toolWhere,
+                status: 'success',
+                resultKey: { not: null },
+              },
+            }),
           ]);
 
-          const avgProcessingTime = avgTimeResult[0]?.avg 
-            ? Math.round(avgTimeResult[0].avg)
-            : 0;
+          // Get user roles for breakdown
+          const roleStats: Record<string, number> = {};
+          if (roleBreakdown.length > 0) {
+            const userIds = roleBreakdown.map(r => r.userId).filter(Boolean) as string[];
+            if (userIds.length > 0) {
+              const users = await prisma.user.findMany({
+                where: { id: { in: userIds } },
+                select: { id: true, role: true },
+              });
+              
+              const userRoleMap = new Map(users.map(u => [u.id, u.role]));
+              
+              roleBreakdown.forEach(stat => {
+                if (stat.userId) {
+                  const role = userRoleMap.get(stat.userId) || 'user';
+                  roleStats[role] = (roleStats[role] || 0) + stat._count.id;
+                } else {
+                  // Anonymous users
+                  roleStats['anonymous'] = (roleStats['anonymous'] || 0) + stat._count.id;
+                }
+              });
+            }
+          }
+
+          // Calculate average processing time
+          let avgProcessingTime = 0;
+          if (avgTimeResult.length > 0) {
+            const totalTime = avgTimeResult.reduce((sum, job) => {
+              if (job.startedAt && job.finishedAt) {
+                return sum + (job.finishedAt.getTime() - job.startedAt.getTime());
+              }
+              return sum;
+            }, 0);
+            avgProcessingTime = Math.round(totalTime / avgTimeResult.length);
+          }
 
           return {
             tool: stat.tool || 'unknown',
-            count: stat._count.id,
+            count: stat._count.id, // Total successful downloads
             success,
             failed,
             avgProcessingTime,
+            byRole: roleStats, // Breakdown by user role
           };
         })
       );
 
       // Sort by count descending
       toolStatsWithStatus.sort((a, b) => b.count - a.count);
+
+      logger.info('Tool stats result', { 
+        statsCount: toolStatsWithStatus.length,
+        tools: toolStatsWithStatus.map(s => ({ tool: s.tool, count: s.count }))
+      });
 
       return NextResponse.json({
         success: true,
@@ -91,6 +181,7 @@ export async function GET(req: NextRequest) {
     }
   });
 }
+
 
 
 

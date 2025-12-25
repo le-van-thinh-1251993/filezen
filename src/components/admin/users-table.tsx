@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Shield, User, Crown, Download } from "lucide-react";
+import { Loader2, Shield, User, Crown, Download, Search, Calendar, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/components/language-context";
 import { exportToCSV, exportToXLSX, formatDateForExport } from "@/lib/export-utils";
 
@@ -49,18 +50,83 @@ interface User {
   };
 }
 
+type DateRange = "today" | "week" | "month" | "year" | "all";
+type RoleFilter = "all" | "user" | "premium" | "admin" | "super_admin";
+
 export function UsersTable() {
   const { t } = useLanguage();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searching, setSearching] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
+  const [dateRange, setDateRange] = useState<DateRange>("all");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchUsers = async () => {
-    setLoading(true);
+  const getDateRangeFilter = (range: DateRange): { start?: Date; end?: Date } => {
+    const now = new Date();
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    
+    switch (range) {
+      case "today":
+        return {
+          start: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0),
+          end,
+        };
+      case "week":
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() - now.getDay());
+        weekStart.setHours(0, 0, 0, 0);
+        return { start: weekStart, end };
+      case "month":
+        return {
+          start: new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0),
+          end,
+        };
+      case "year":
+        return {
+          start: new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0),
+          end,
+        };
+      default:
+        return {};
+    }
+  };
+
+  const fetchUsers = async (isSearch = false) => {
+    if (isSearch) {
+      setSearching(true);
+    } else {
+      setLoading(true);
+    }
     try {
-      const res = await fetch(`/api/admin/users?page=${page}&limit=50`, {
+      const params = new URLSearchParams();
+      params.append("page", page.toString());
+      params.append("limit", "50");
+      
+      if (roleFilter !== "all") {
+        params.append("role", roleFilter);
+      }
+      
+      if (debouncedSearchQuery.trim()) {
+        params.append("search", debouncedSearchQuery.trim());
+      }
+      
+      if (dateRange !== "all") {
+        const dateFilter = getDateRangeFilter(dateRange);
+        if (dateFilter.start) {
+          params.append("startDate", dateFilter.start.toISOString());
+        }
+        if (dateFilter.end) {
+          params.append("endDate", dateFilter.end.toISOString());
+        }
+      }
+      
+      const res = await fetch(`/api/admin/users?${params.toString()}`, {
         credentials: "include",
       });
       
@@ -100,13 +166,46 @@ export function UsersTable() {
       setTotalPages(1);
     } finally {
       setLoading(false);
+      setSearching(false);
+      // Keep focus on search input after search completes
+      if (isSearch && searchInputRef.current) {
+        setTimeout(() => {
+          searchInputRef.current?.focus();
+        }, 100);
+      }
     }
   };
 
+  // Debounce search query - longer delay to avoid flickering
   useEffect(() => {
-    fetchUsers();
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 800); // Wait 800ms after user stops typing
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setPage(1); // Reset to first page when filters change
+  }, [roleFilter, debouncedSearchQuery, dateRange]);
+
+  // Track previous values to detect what changed
+  const prevFiltersRef = useRef<{ page: number; roleFilter: RoleFilter; debouncedSearchQuery: string; dateRange: DateRange } | null>(null);
+  
+  useEffect(() => {
+    // Check if only search query changed (not page/role/date)
+    const isSearchChange = prevFiltersRef.current !== null &&
+      prevFiltersRef.current.debouncedSearchQuery !== debouncedSearchQuery &&
+      prevFiltersRef.current.page === page &&
+      prevFiltersRef.current.roleFilter === roleFilter &&
+      prevFiltersRef.current.dateRange === dateRange;
+    
+    // Update ref
+    prevFiltersRef.current = { page, roleFilter, debouncedSearchQuery, dateRange };
+    
+    fetchUsers(isSearchChange);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+  }, [page, roleFilter, debouncedSearchQuery, dateRange]);
 
   const handleRoleChange = async (userId: string, newRole: string) => {
     try {
@@ -154,8 +253,30 @@ export function UsersTable() {
   const handleExportCSV = async () => {
     setExporting(true);
     try {
-      // Fetch all users for export
-      const res = await fetch(`/api/admin/users?page=1&limit=10000`, {
+      // Build export params with current filters
+      const params = new URLSearchParams();
+      params.append("page", "1");
+      params.append("limit", "10000");
+      
+      if (roleFilter !== "all") {
+        params.append("role", roleFilter);
+      }
+      
+      if (debouncedSearchQuery.trim()) {
+        params.append("search", debouncedSearchQuery.trim());
+      }
+      
+      if (dateRange !== "all") {
+        const dateFilter = getDateRangeFilter(dateRange);
+        if (dateFilter.start) {
+          params.append("startDate", dateFilter.start.toISOString());
+        }
+        if (dateFilter.end) {
+          params.append("endDate", dateFilter.end.toISOString());
+        }
+      }
+      
+      const res = await fetch(`/api/admin/users?${params.toString()}`, {
         credentials: "include",
       });
       const data = await res.json();
@@ -190,8 +311,30 @@ export function UsersTable() {
   const handleExportXLSX = async () => {
     setExporting(true);
     try {
-      // Fetch all users for export
-      const res = await fetch(`/api/admin/users?page=1&limit=10000`, {
+      // Build export params with current filters
+      const params = new URLSearchParams();
+      params.append("page", "1");
+      params.append("limit", "10000");
+      
+      if (roleFilter !== "all") {
+        params.append("role", roleFilter);
+      }
+      
+      if (debouncedSearchQuery.trim()) {
+        params.append("search", debouncedSearchQuery.trim());
+      }
+      
+      if (dateRange !== "all") {
+        const dateFilter = getDateRangeFilter(dateRange);
+        if (dateFilter.start) {
+          params.append("startDate", dateFilter.start.toISOString());
+        }
+        if (dateFilter.end) {
+          params.append("endDate", dateFilter.end.toISOString());
+        }
+      }
+      
+      const res = await fetch(`/api/admin/users?${params.toString()}`, {
         credentials: "include",
       });
       const data = await res.json();
@@ -236,7 +379,7 @@ export function UsersTable() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between mb-4">
           <CardTitle>{t["admin.users.title"] || "All Users"}</CardTitle>
           <div className="flex gap-2">
             <Button
@@ -259,6 +402,65 @@ export function UsersTable() {
               <Download className="h-4 w-4" />
               {exporting ? t["admin.export.exporting"] || "Exporting..." : t["admin.export.xlsx"] || "Export XLSX"}
             </Button>
+          </div>
+        </div>
+        {/* Filters */}
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex-1 min-w-[200px]">
+            <div className="relative">
+              <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                ref={searchInputRef}
+                placeholder={t["admin.users.searchPlaceholder"] || "Search by email or name..."}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8 pr-8"
+                disabled={loading && !searching}
+              />
+              {searching && (
+                <Loader2 className="absolute right-8 top-1/2 transform -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+              )}
+              {searchQuery && !searching && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-1 top-1/2 transform -translate-y-1/2 h-6 w-6 p-0"
+                  onClick={() => {
+                    setSearchQuery("");
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </div>
+          <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as RoleFilter)}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t["admin.users.filter.allRoles"] || "All Roles"}</SelectItem>
+              <SelectItem value="user">{t["admin.users.filter.user"] || "User"}</SelectItem>
+              <SelectItem value="premium">{t["admin.users.filter.premium"] || "Premium"}</SelectItem>
+              <SelectItem value="admin">{t["admin.users.filter.admin"] || "Admin"}</SelectItem>
+              <SelectItem value="super_admin">{t["admin.users.filter.superAdmin"] || "Super Admin"}</SelectItem>
+            </SelectContent>
+          </Select>
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <Select value={dateRange} onValueChange={(v) => setDateRange(v as DateRange)}>
+              <SelectTrigger className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t["admin.dashboard.filter.all"] || "All Time"}</SelectItem>
+                <SelectItem value="today">{t["admin.dashboard.filter.today"] || "Today"}</SelectItem>
+                <SelectItem value="week">{t["admin.dashboard.filter.week"] || "This Week"}</SelectItem>
+                <SelectItem value="month">{t["admin.dashboard.filter.month"] || "This Month"}</SelectItem>
+                <SelectItem value="year">{t["admin.dashboard.filter.year"] || "This Year"}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </CardHeader>
@@ -366,6 +568,7 @@ export function UsersTable() {
     </Card>
   );
 }
+
 
 
 

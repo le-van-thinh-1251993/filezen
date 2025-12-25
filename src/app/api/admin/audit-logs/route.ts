@@ -17,16 +17,31 @@ export async function GET(req: NextRequest) {
       const skip = (page - 1) * limit;
       const action = searchParams.get("action");
       const userId = searchParams.get("userId");
+      const startDate = searchParams.get("startDate");
+      const endDate = searchParams.get("endDate");
 
       const where: {
         action?: string;
         userId?: string;
+        createdAt?: {
+          gte?: Date;
+          lte?: Date;
+        };
       } = {};
       if (action) {
         where.action = action;
       }
       if (userId) {
         where.userId = userId;
+      }
+      if (startDate || endDate) {
+        where.createdAt = {};
+        if (startDate) {
+          where.createdAt.gte = new Date(startDate);
+        }
+        if (endDate) {
+          where.createdAt.lte = new Date(endDate);
+        }
       }
 
       const [logs, total] = await Promise.all([
@@ -79,6 +94,7 @@ export async function GET(req: NextRequest) {
     }
   });
 }
+
 
 
 

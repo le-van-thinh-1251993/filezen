@@ -1,18 +1,27 @@
 "use client";
 
 import { StatsCard } from "@/components/admin/stats-card";
-import { Users, Activity, FileText, AlertCircle, CheckCircle2, Clock, Download } from "lucide-react";
+import { Users, Activity, FileText, AlertCircle, CheckCircle2, Clock, Download, Calendar } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/language-context";
 import { exportToCSV, exportToXLSX } from "@/lib/export-utils";
 import { toast } from "sonner";
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface DashboardStats {
   totalUsers: number;
   activeUsersToday: number;
   activeUsersWeek: number;
+  activeUsersInRange: number;
   totalFiles: number;
   totalJobs: number;
   successJobs: number;
@@ -21,15 +30,33 @@ interface DashboardStats {
   processingJobs: number;
   errorRate: string;
   systemStatus: "ok" | "warning" | "critical";
+  dateRange: string;
 }
+
+type DateRange = "today" | "week" | "month" | "year" | "all";
 
 interface AdminDashboardContentProps {
   stats: DashboardStats;
+  dateRange?: DateRange;
 }
 
-export function AdminDashboardContent({ stats }: AdminDashboardContentProps) {
+export function AdminDashboardContent({ stats, dateRange: initialDateRange = "all" }: AdminDashboardContentProps) {
   const { t } = useLanguage();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [exporting, setExporting] = useState(false);
+  const [dateRange, setDateRange] = useState<DateRange>(initialDateRange);
+
+  const handleDateRangeChange = (value: DateRange) => {
+    setDateRange(value);
+    const params = new URLSearchParams(searchParams.toString());
+    if (value === "all") {
+      params.delete("dateRange");
+    } else {
+      params.set("dateRange", value);
+    }
+    router.push(`/admin?${params.toString()}`);
+  };
 
   const handleExportCSV = () => {
     setExporting(true);
@@ -117,8 +144,24 @@ export function AdminDashboardContent({ stats }: AdminDashboardContentProps) {
 
   return (
     <>
-      {/* Export Buttons */}
-      <div className="flex justify-end gap-2 mb-4">
+      {/* Date Filter and Export Buttons */}
+      <div className="flex items-center justify-between gap-4 mb-4">
+        <div className="flex items-center gap-2">
+          <Calendar className="h-4 w-4 text-muted-foreground" />
+          <Select value={dateRange} onValueChange={handleDateRangeChange}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t["admin.dashboard.filter.all"] || "All Time"}</SelectItem>
+              <SelectItem value="today">{t["admin.dashboard.filter.today"] || "Today"}</SelectItem>
+              <SelectItem value="week">{t["admin.dashboard.filter.week"] || "This Week"}</SelectItem>
+              <SelectItem value="month">{t["admin.dashboard.filter.month"] || "This Month"}</SelectItem>
+              <SelectItem value="year">{t["admin.dashboard.filter.year"] || "This Year"}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex gap-2">
         <Button
           variant="outline"
           size="sm"
@@ -139,6 +182,7 @@ export function AdminDashboardContent({ stats }: AdminDashboardContentProps) {
           <Download className="h-4 w-4" />
           {exporting ? t["admin.export.exporting"] || "Exporting..." : t["admin.export.xlsx"] || "Export XLSX"}
         </Button>
+        </div>
       </div>
 
       {/* Stats Grid */}
@@ -164,13 +208,21 @@ export function AdminDashboardContent({ stats }: AdminDashboardContentProps) {
         <StatsCard
           title={t["admin.dashboard.filesProcessed"] || "Files Processed"}
           value={stats.totalFiles}
-          description={t["admin.dashboard.filesProcessedDesc"] || "Total files uploaded"}
+          description={
+            stats.dateRange === "all"
+              ? t["admin.dashboard.filesProcessedDesc"] || "Total files uploaded"
+              : `${t["admin.dashboard.filesProcessedDesc"] || "Files uploaded"} (${t[`admin.dashboard.filter.${stats.dateRange}`] || stats.dateRange})`
+          }
           icon={FileText}
         />
         <StatsCard
           title={t["admin.dashboard.totalJobs"] || "Total Jobs"}
           value={stats.totalJobs}
-          description={t["admin.dashboard.totalJobsDesc"] || "All processing jobs"}
+          description={
+            stats.dateRange === "all"
+              ? t["admin.dashboard.totalJobsDesc"] || "All processing jobs"
+              : `${t["admin.dashboard.totalJobsDesc"] || "Processing jobs"} (${t[`admin.dashboard.filter.${stats.dateRange}`] || stats.dateRange})`
+          }
           icon={FileText}
         />
         <StatsCard
@@ -259,6 +311,7 @@ export function AdminDashboardContent({ stats }: AdminDashboardContentProps) {
     </>
   );
 }
+
 
 
 

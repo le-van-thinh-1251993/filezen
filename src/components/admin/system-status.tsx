@@ -14,9 +14,13 @@ export function SystemStatus() {
   const [exporting, setExporting] = useState(false);
   const [systemHealth, setSystemHealth] = useState<{
     database: "healthy" | "warning" | "critical";
+    databaseMessage?: string;
     queue: "healthy" | "warning" | "critical";
+    queueMessage?: string;
     storage: "healthy" | "warning" | "critical";
+    storageMessage?: string;
     api: "healthy" | "warning" | "critical";
+    apiMessage?: string;
   }>({
     database: "healthy",
     queue: "healthy",
@@ -175,7 +179,7 @@ export function SystemStatus() {
         <CardContent className="flex flex-col items-center justify-center py-12">
           <p className="text-red-500 mb-4">{error}</p>
           <Button variant="outline" onClick={fetchSystemStatus}>
-            Retry
+            {t["admin.common.retry"] || "Retry"}
           </Button>
         </CardContent>
       </Card>
@@ -209,42 +213,87 @@ export function SystemStatus() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-        <CardHeader>
-          <CardTitle>{t["admin.system.database"] || "Database"}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {getStatusBadge(systemHealth.database)}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t["admin.system.queueWorkers"] || "Queue Workers"}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {getStatusBadge(systemHealth.queue)}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t["admin.system.storage"] || "Storage"}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {getStatusBadge(systemHealth.storage)}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t["admin.system.apiResponse"] || "API Response"}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {getStatusBadge(systemHealth.api)}
-        </CardContent>
-      </Card>
+        <Card className={systemHealth.database !== "healthy" ? "border-yellow-300 dark:border-yellow-700" : ""}>
+          <CardHeader>
+            <CardTitle>{t["admin.system.database"] || "Database"}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {getStatusBadge(systemHealth.database)}
+            {systemHealth.databaseMessage && (
+              <p className={`text-sm ${
+                systemHealth.database === "critical" 
+                  ? "text-red-600 dark:text-red-400" 
+                  : systemHealth.database === "warning"
+                  ? "text-yellow-600 dark:text-yellow-400"
+                  : "text-muted-foreground"
+              }`}>
+                {systemHealth.databaseMessage}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+        <Card className={systemHealth.queue !== "healthy" ? "border-yellow-300 dark:border-yellow-700" : ""}>
+          <CardHeader>
+            <CardTitle>{t["admin.system.queueWorkers"] || "Queue Workers"}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {getStatusBadge(systemHealth.queue)}
+            {systemHealth.queueMessage && (
+              <p className={`text-sm ${
+                systemHealth.queue === "critical" 
+                  ? "text-red-600 dark:text-red-400" 
+                  : systemHealth.queue === "warning"
+                  ? "text-yellow-600 dark:text-yellow-400"
+                  : "text-muted-foreground"
+              }`}>
+                {systemHealth.queueMessage}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+        <Card className={systemHealth.storage !== "healthy" ? "border-yellow-300 dark:border-yellow-700" : ""}>
+          <CardHeader>
+            <CardTitle>{t["admin.system.storage"] || "Storage"}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {getStatusBadge(systemHealth.storage)}
+            {systemHealth.storageMessage && (
+              <p className={`text-sm ${
+                systemHealth.storage === "critical" 
+                  ? "text-red-600 dark:text-red-400" 
+                  : systemHealth.storage === "warning"
+                  ? "text-yellow-600 dark:text-yellow-400"
+                  : "text-muted-foreground"
+              }`}>
+                {systemHealth.storageMessage}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+        <Card className={systemHealth.api !== "healthy" ? "border-yellow-300 dark:border-yellow-700" : ""}>
+          <CardHeader>
+            <CardTitle>{t["admin.system.apiResponse"] || "API Response"}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {getStatusBadge(systemHealth.api)}
+            {systemHealth.apiMessage && (
+              <p className={`text-sm ${
+                systemHealth.api === "critical" 
+                  ? "text-red-600 dark:text-red-400" 
+                  : systemHealth.api === "warning"
+                  ? "text-yellow-600 dark:text-yellow-400"
+                  : "text-muted-foreground"
+              }`}>
+                {systemHealth.apiMessage}
+              </p>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
 }
+
 
 
 

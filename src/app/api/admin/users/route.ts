@@ -28,8 +28,21 @@ export async function GET(req: NextRequest) {
       const page = parseInt(searchParams.get("page") || "1");
       const limit = parseInt(searchParams.get("limit") || "50");
       const skip = (page - 1) * limit;
+      const roleFilter = searchParams.get("role");
+      const searchQuery = searchParams.get("search");
+      const startDate = searchParams.get("startDate");
+      const endDate = searchParams.get("endDate");
 
-      logger.info("Query params parsed", { page, limit, skip, requestId });
+      logger.info("Query params parsed", { 
+        page, 
+        limit, 
+        skip, 
+        roleFilter, 
+        searchQuery, 
+        startDate, 
+        endDate,
+        requestId 
+      });
 
       // Step 3: Fetch users from database
       try {
@@ -44,11 +57,44 @@ export async function GET(req: NextRequest) {
         
         logger.info("Count query successful", { total, requestId });
         
+        // Build where clause for filters
+        const whereClause: any = {};
+        
+        // Role filter
+        if (roleFilter && ["user", "premium", "admin", "super_admin"].includes(roleFilter)) {
+          whereClause.role = roleFilter;
+        }
+        
+        // Search filter (email or name)
+        // Note: email uses CITEXT so it's already case-insensitive
+        if (searchQuery && searchQuery.trim()) {
+          whereClause.OR = [
+            { email: { contains: searchQuery.trim() } },
+            { name: { contains: searchQuery.trim(), mode: "insensitive" } },
+            { lastName: { contains: searchQuery.trim(), mode: "insensitive" } },
+          ];
+        }
+        
+        // Date range filter
+        if (startDate || endDate) {
+          whereClause.createdAt = {};
+          if (startDate) {
+            whereClause.createdAt.gte = new Date(startDate);
+          }
+          if (endDate) {
+            whereClause.createdAt.lte = new Date(endDate);
+          }
+        }
+        
+        // Count with filters
+        const totalWithFilters = await prisma.user.count({ where: whereClause });
+        
         // Then fetch users (simplified query first)
-        logger.info("Fetching users list", { skip, take: limit, requestId });
+        logger.info("Fetching users list", { skip, take: limit, where: whereClause, requestId });
         const usersRaw = await prisma.user.findMany({
           skip,
           take: limit,
+          where: whereClause,
           orderBy: { createdAt: "desc" },
           select: {
             id: true,
@@ -139,8 +185,8 @@ export async function GET(req: NextRequest) {
             pagination: {
               page,
               limit,
-              total: typeof total === "number" ? total : 0,
-              totalPages: Math.ceil((typeof total === "number" ? total : 0) / limit),
+              total: typeof totalWithFilters === "number" ? totalWithFilters : 0,
+              totalPages: Math.ceil((typeof totalWithFilters === "number" ? totalWithFilters : 0) / limit),
             },
           },
           requestId,
@@ -268,6 +314,7 @@ export async function PATCH(req: NextRequest) {
     }
   });
 }
+
 
 
 

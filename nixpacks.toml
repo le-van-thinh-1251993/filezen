@@ -12,10 +12,10 @@ aptPkgs = [
 ]
 
 [phases.install]
-# Install dependencies - Puppeteer has been completely removed from package.json
+# Install dependencies - Use npm install instead of npm ci to handle lock file sync issues
 # --ignore-scripts prevents any postinstall scripts from running
 cmds = [
-  "npm ci --ignore-scripts",
+  "npm install --ignore-scripts",
   "npx prisma generate"
 ]
 

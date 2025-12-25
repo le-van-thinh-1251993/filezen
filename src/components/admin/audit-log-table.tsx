@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Loader2, Download } from "lucide-react";
+import { Loader2, Download, Calendar } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -22,6 +22,8 @@ import {
 import { useLanguage } from "@/components/language-context";
 import { exportToCSV, exportToXLSX, formatDateForExport } from "@/lib/export-utils";
 import { toast } from "sonner";
+
+type DateRange = "today" | "week" | "month" | "year" | "all";
 
 interface AuditLog {
   id: string;
@@ -37,13 +39,46 @@ export function AuditLogTable() {
   const { t } = useLanguage();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [filterAction, setFilterAction] = useState<string>("all");
+  const [dateRange, setDateRange] = useState<DateRange>("all");
   const [exporting, setExporting] = useState(false);
+  
+  const getDateRangeFilter = (range: DateRange): { start?: Date; end?: Date } => {
+    const now = new Date();
+    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    
+    switch (range) {
+      case "today":
+        return {
+          start: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0),
+          end,
+        };
+      case "week":
+        const weekStart = new Date(now);
+        weekStart.setDate(now.getDate() - now.getDay());
+        weekStart.setHours(0, 0, 0, 0);
+        return { start: weekStart, end };
+      case "month":
+        return {
+          start: new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0),
+          end,
+        };
+      case "year":
+        return {
+          start: new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0),
+          end,
+        };
+      default:
+        return {};
+    }
+  };
 
   const fetchLogs = async () => {
     setLoading(true);
+    setError(null);
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
@@ -55,6 +90,15 @@ export function AuditLogTable() {
       if (filterAction !== "all") {
         params.append("action", filterAction);
       }
+      if (dateRange !== "all") {
+        const dateFilter = getDateRangeFilter(dateRange);
+        if (dateFilter.start) {
+          params.append("startDate", dateFilter.start.toISOString());
+        }
+        if (dateFilter.end) {
+          params.append("endDate", dateFilter.end.toISOString());
+        }
+      }
 
       const res = await fetch(`/api/admin/audit-logs?${params}`, {
         credentials: "include",
@@ -65,7 +109,7 @@ export function AuditLogTable() {
       
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) {
-          // Unauthorized - silently handle
+          setError('Unauthorized. Please login again.');
           return;
         }
         throw new Error(`Failed to fetch audit logs: ${res.status}`);
@@ -75,13 +119,26 @@ export function AuditLogTable() {
       if (data.success) {
         setLogs(data.data.logs || []);
         setTotalPages(data.data.pagination?.totalPages || 1);
+        setError(null);
+      } else {
+        setError(data.error || 'Failed to fetch audit logs');
+        setLogs([]);
+        setTotalPages(1);
       }
-      // Silently handle unsuccessful responses
     } catch (err: unknown) {
-      // Silently handle AbortError and other network errors
-      if (err instanceof Error && err.name !== 'AbortError') {
-        // Error already handled by UI state
+      if (err instanceof Error) {
+        if (err.name === 'AbortError') {
+          setError('Request timeout. Please try again.');
+        } else if (err.name === 'TypeError' || err.message === 'Failed to fetch') {
+          setError('Network error. Please check your connection.');
+        } else {
+          setError(err.message || 'Failed to fetch audit logs');
+        }
+      } else {
+        setError('Failed to fetch audit logs');
       }
+      setLogs([]);
+      setTotalPages(1);
     } finally {
       setLoading(false);
     }
@@ -90,7 +147,7 @@ export function AuditLogTable() {
   useEffect(() => {
     fetchLogs();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, filterAction]);
+  }, [page, filterAction, dateRange]);
 
   const handleExportCSV = async () => {
     setExporting(true);
@@ -101,6 +158,15 @@ export function AuditLogTable() {
       });
       if (filterAction !== "all") {
         params.append("action", filterAction);
+      }
+      if (dateRange !== "all") {
+        const dateFilter = getDateRangeFilter(dateRange);
+        if (dateFilter.start) {
+          params.append("startDate", dateFilter.start.toISOString());
+        }
+        if (dateFilter.end) {
+          params.append("endDate", dateFilter.end.toISOString());
+        }
       }
 
       const res = await fetch(`/api/admin/audit-logs?${params}`, {
@@ -166,24 +232,54 @@ export function AuditLogTable() {
     );
   }
 
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-12">
+          <p className="text-red-500 mb-4">{error}</p>
+          <Button variant="outline" onClick={fetchLogs}>
+            {t["admin.common.retry"] || "Retry"}
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between mb-4">
           <CardTitle>{t["admin.audit.title"] || "Audit Logs"}</CardTitle>
-          <Select value={filterAction} onValueChange={setFilterAction}>
-            <SelectTrigger className="w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t["admin.audit.allActions"] || "All Actions"}</SelectItem>
-              <SelectItem value="LOGIN">Login</SelectItem>
-              <SelectItem value="LOGOUT">Logout</SelectItem>
-              <SelectItem value="CHANGE_ROLE">Change Role</SelectItem>
-              <SelectItem value="UPLOAD_FILE">Upload File</SelectItem>
-              <SelectItem value="PROCESS_FILE">Process File</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex gap-2">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <Select value={dateRange} onValueChange={(v) => setDateRange(v as DateRange)}>
+                <SelectTrigger className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t["admin.dashboard.filter.all"] || "All Time"}</SelectItem>
+                  <SelectItem value="today">{t["admin.dashboard.filter.today"] || "Today"}</SelectItem>
+                  <SelectItem value="week">{t["admin.dashboard.filter.week"] || "This Week"}</SelectItem>
+                  <SelectItem value="month">{t["admin.dashboard.filter.month"] || "This Month"}</SelectItem>
+                  <SelectItem value="year">{t["admin.dashboard.filter.year"] || "This Year"}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Select value={filterAction} onValueChange={setFilterAction}>
+              <SelectTrigger className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t["admin.audit.allActions"] || "All Actions"}</SelectItem>
+                <SelectItem value="LOGIN">Login</SelectItem>
+                <SelectItem value="LOGOUT">Logout</SelectItem>
+                <SelectItem value="CHANGE_ROLE">Change Role</SelectItem>
+                <SelectItem value="UPLOAD_FILE">Upload File</SelectItem>
+                <SelectItem value="PROCESS_FILE">Process File</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <div className="flex gap-2">
           <Button
@@ -275,6 +371,7 @@ export function AuditLogTable() {
     </Card>
   );
 }
+
 
 
 
