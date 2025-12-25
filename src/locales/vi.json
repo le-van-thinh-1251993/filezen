@@ -165,6 +165,7 @@
   "tools.image.imageToText.buttons.extract": "Trích xuất Văn bản",
   "tools.image.imageToText.buttons.processing": "Đang xử lý...",
   "tools.image.imageToText.buttons.clear": "Xóa",
+  "tools.image.imageToText.buttons.selectFile": "Chọn Tệp",
   "tools.image.imageToText.status.initializing": "Đang khởi tạo OCR...",
   "tools.image.imageToText.status.processing": "Đang xử lý ảnh...",
   "tools.image.imageToText.status.recognizing": "Đang nhận dạng văn bản... {percent}%",

@@ -122,6 +122,7 @@
   "tools.image.imageToText.buttons.extract": "Extract Text",
   "tools.image.imageToText.buttons.processing": "Processing...",
   "tools.image.imageToText.buttons.clear": "Clear",
+  "tools.image.imageToText.buttons.selectFile": "Select File",
   "tools.image.imageToText.status.initializing": "Initializing OCR...",
   "tools.image.imageToText.status.processing": "Processing image...",
   "tools.image.imageToText.status.recognizing": "Recognizing text... {percent}%",

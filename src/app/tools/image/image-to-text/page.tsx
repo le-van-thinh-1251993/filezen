@@ -13,10 +13,7 @@ import { Upload, Download, Copy, Check, Image as ImageIcon } from "lucide-react"
 import { toast } from "sonner";
 import { createWorker } from "tesseract.js";
 
-// Language codes kept for Tesseract fallback
-const SUPPORTED_LANGUAGES_CODES = [
-  "eng", "vie", "chi_sim", "chi_tra", "jpn", "kor", "fra", "deu", "spa", "por", "rus", "ara", "tha"
-];
+// Language code for Tesseract fallback (default: English)
 
 export default function ImageToTextPage() {
   const [file, setFile] = useState<File | null>(null);
