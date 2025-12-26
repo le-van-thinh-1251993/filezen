@@ -193,12 +193,15 @@ export function ToolLayout({
     };
 
     xhr.onload = () => {
-      console.log("XHR onload, status:", xhr.status, "response type:", xhr.response?.type);
+      console.log("XHR onload, status:", xhr.status, "response type:", xhr.response?.type, "content-type:", xhr.getResponseHeader("Content-Type"));
       setIsUploading(false);
       
       const blob = xhr.response;
+      const contentType = xhr.getResponseHeader("Content-Type") || blob.type || "";
 
-      if (blob.type === "application/json") {
+      // Check if response is JSON (error or success with JSON data)
+      if (contentType.includes("application/json") || contentType.includes("text/json") || 
+          (blob.type && blob.type.includes("json"))) {
         const reader = new FileReader();
         reader.onload = () => {
            try {
@@ -232,19 +235,54 @@ export function ToolLayout({
         return;
       }
 
+      // Handle binary files (PDF, images, etc.)
       if (xhr.status >= 200 && xhr.status < 300) {
         const url = window.URL.createObjectURL(blob);
         
         let fileName = "downloaded-file";
         const disposition = xhr.getResponseHeader("Content-Disposition");
-        if (disposition && disposition.indexOf("filename=") !== -1) {
-             const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
-             if (matches != null && matches[1]) fileName = matches[1].replace(/['"]/g, "");
+        if (disposition) {
+          // Try to extract filename from Content-Disposition header
+          // Handle both quoted and unquoted filenames, and URL-encoded filenames
+          const filenameMatch = disposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+          if (filenameMatch && filenameMatch[1]) {
+            fileName = filenameMatch[1]
+              .replace(/['"]/g, "") // Remove quotes
+              .replace(/^UTF-8''/, "") // Remove UTF-8'' prefix if present
+              .replace(/%([0-9A-F]{2})/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16))); // Decode URL encoding
+          }
         }
 
+        // Also check Content-Type to determine file extension if needed
+        if (!fileName.includes('.') && contentType) {
+          if (contentType.includes('pdf')) fileName += '.pdf';
+          else if (contentType.includes('zip')) fileName += '.zip';
+          else if (contentType.includes('image/png')) fileName += '.png';
+          else if (contentType.includes('image/jpeg')) fileName += '.jpg';
+        }
+
+        console.log("Binary file received, creating download URL:", { fileName, blobType: blob.type, contentType, url });
         setState({ success: true, error: null, downloadUrl: url, newFileName: fileName });
+        
+        if (onSuccess) {
+          onSuccess({ success: true, downloadUrl: url, newFileName: fileName });
+        }
       } else {
-        setState({ success: false, error: "Upload failed.", downloadUrl: null });
+        // Try to parse error response
+        if (contentType.includes("json") || blob.type === "" || !blob.type) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const errorResult = JSON.parse(reader.result as string);
+              setState({ success: false, error: errorResult.error || errorResult.message || "Upload failed.", downloadUrl: null });
+            } catch {
+              setState({ success: false, error: `Upload failed (${xhr.status}).`, downloadUrl: null });
+            }
+          };
+          reader.readAsText(blob);
+        } else {
+          setState({ success: false, error: `Upload failed (${xhr.status}).`, downloadUrl: null });
+        }
       }
     };
 
@@ -309,10 +347,21 @@ export function ToolLayout({
             <div className="mt-8 p-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl text-center animate-in fade-in zoom-in duration-300">
               <h3 className="text-xl font-bold text-green-800 dark:text-green-400 mb-2">Success!</h3>
               <p className="text-green-700 dark:text-green-300 mb-6">Your document has been processed successfully.</p>
-              <Button size="lg" className="h-14 px-8 text-lg shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto">
-                <a href={state.downloadUrl} download={state.newFileName || "download"}>
-                  <Download className="mr-2 h-6 w-6" /> Download Now
-                </a>
+              <Button 
+                size="lg" 
+                className="h-14 px-8 text-lg shadow-xl bg-green-600 hover:bg-green-700 text-white w-full sm:w-auto"
+                onClick={() => {
+                  if (state.downloadUrl) {
+                    const link = document.createElement('a');
+                    link.href = state.downloadUrl;
+                    link.download = state.newFileName || "download";
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                  }
+                }}
+              >
+                <Download className="mr-2 h-6 w-6" /> Download Now
               </Button>
             </div>
           )}
