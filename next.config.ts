@@ -11,10 +11,20 @@ const nextConfig: NextConfig = {
   // Webpack configuration - merge all webpack settings
   webpack: (config, { isServer }) => {
     if (!isServer) {
-      // Client-side: ignore Puppeteer
+      // Client-side: ignore Puppeteer and configure transformers
       config.resolve.fallback = {
         ...config.resolve.fallback,
         puppeteer: false,
+        fs: false,
+        path: false,
+        crypto: false,
+      };
+      
+      // Handle @xenova/transformers for client-side
+      // Make it external or handle it properly
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        '@xenova/transformers': require.resolve('@xenova/transformers'),
       };
     } else {
       // Server-side: make Puppeteer optional and ignore pdfjs-dist worker files

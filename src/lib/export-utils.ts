@@ -9,7 +9,11 @@ export function exportToCSV(data: any[], filename: string) {
   }
 
   // Get headers from first object
-  const headers = Object.keys(data[0]);
+  const firstRow = data[0];
+  if (!firstRow || typeof firstRow !== 'object') {
+    return;
+  }
+  const headers = Object.keys(firstRow);
   
   // Create CSV content
   const csvContent = [
@@ -71,6 +75,7 @@ export function formatDateForExport(date: string | Date): string {
   const d = typeof date === "string" ? new Date(date) : date;
   return d.toLocaleString();
 }
+
 
 
 

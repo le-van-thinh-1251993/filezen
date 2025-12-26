@@ -33,9 +33,12 @@ export async function GET(req: NextRequest) {
       
       // Get tool usage statistics - count ALL jobs created (all statuses)
       // This represents total button clicks/actions, not just successful downloads
+      const hasDateFilter = dateFilter && typeof dateFilter === 'object' && Object.keys(dateFilter).length > 0;
+      const hasUserRoleFilter = userRoleFilter && typeof userRoleFilter === 'object' && Object.keys(userRoleFilter).length > 0;
+      
       const baseWhere = {
-        ...(Object.keys(dateFilter).length > 0 ? { createdAt: dateFilter } : {}),
-        ...(Object.keys(userRoleFilter).length > 0 ? {
+        ...(hasDateFilter ? { createdAt: dateFilter } : {}),
+        ...(hasUserRoleFilter ? {
           user: userRoleFilter
         } : {}),
       };
@@ -51,7 +54,7 @@ export async function GET(req: NextRequest) {
 
       logger.info('Tool stats query', { 
         toolCount: toolStats.length, 
-        hasDateFilter: Object.keys(dateFilter).length > 0,
+        hasDateFilter: hasDateFilter,
         dateFilter 
       });
 
@@ -61,8 +64,8 @@ export async function GET(req: NextRequest) {
         toolStats.map(async (stat) => {
           const toolWhere = {
             tool: stat.tool,
-            ...(Object.keys(dateFilter).length > 0 ? { createdAt: dateFilter } : {}),
-            ...(Object.keys(userRoleFilter).length > 0 ? {
+            ...(hasDateFilter ? { createdAt: dateFilter } : {}),
+            ...(hasUserRoleFilter ? {
               user: userRoleFilter
             } : {}),
           };

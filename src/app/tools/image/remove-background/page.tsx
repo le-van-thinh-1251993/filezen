@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useState, useRef } from "react";
+import type { ChangeEvent, DragEvent } from "react";
 import { useLanguage } from "@/components/language-context";
 import { Upload, Download, Image as ImageIcon, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
@@ -20,7 +21,10 @@ export default function RemoveBackgroundPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { t } = useLanguage();
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Don't check API config on mount - let it work naturally
+  // setApiConfigured will be set when user tries to use the tool
+
+  const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
       if (!selectedFile.type.startsWith("image/")) {
@@ -39,7 +43,7 @@ export default function RemoveBackgroundPage() {
     }
   };
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = (e: DragEvent) => {
     e.preventDefault();
     const droppedFile = e.dataTransfer.files[0];
     if (droppedFile && droppedFile.type.startsWith("image/")) {
@@ -55,11 +59,32 @@ export default function RemoveBackgroundPage() {
   };
 
   /**
-   * Remove background using client-side Transformers.js
+   * Check if we're in a browser environment
    */
+  const isBrowser = (): boolean => {
+    return typeof window !== 'undefined' && 
+           typeof document !== 'undefined' && 
+           typeof URL !== 'undefined' &&
+           typeof Image !== 'undefined' &&
+           typeof HTMLCanvasElement !== 'undefined';
+  };
+
+  /**
+   * Remove background using client-side Transformers.js
+   * DISABLED: @xenova/transformers has compatibility issues with Next.js 16 Turbopack
+   * The library's internal isEmpty function calls Object.keys() on undefined/null values
+   * This causes TypeError that we cannot fix from our code
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const removeBackgroundClientSide = async (imageFile: File): Promise<string> => {
-    // Check if we're in browser
-    if (typeof window === 'undefined' || typeof document === 'undefined') {
+    // Client-side processing is disabled due to library compatibility issues
+    // @xenova/transformers has internal errors with Next.js 16 Turbopack
+    // The library's isEmpty function calls Object.keys() on undefined/null values
+    throw new Error("Client-side AI processing is not available. Please configure Replicate API or Remove.bg API.");
+    
+    /* DISABLED CODE - Keep for reference
+    // Check if we're in browser with all required APIs
+    if (!isBrowser()) {
       throw new Error("Client-side processing only available in browser");
     }
 
@@ -68,7 +93,18 @@ export default function RemoveBackgroundPage() {
 
     try {
       // Dynamic import to avoid SSR issues - only load when needed
-      const transformersModule = await import("@xenova/transformers");
+      let transformersModule;
+      try {
+        transformersModule = await import("@xenova/transformers");
+      } catch (importError: any) {
+        console.error('Failed to import @xenova/transformers:', importError);
+        throw new Error("Client-side AI processing is not available. Please configure Replicate API or Remove.bg API.");
+      }
+
+      if (!transformersModule || !transformersModule.pipeline) {
+        throw new Error("Transformers.js module is not properly loaded");
+      }
+
       const { pipeline, env } = transformersModule;
       
       // Configure transformers safely
@@ -212,9 +248,25 @@ export default function RemoveBackgroundPage() {
       return resultDataUrl;
     } catch (error: any) {
       console.error('Transformers.js error:', error);
-      // Fallback: return original image with simple edge-based removal
-      throw new Error("AI processing failed. Please try again or use a different image.");
+      
+      // Clean up any resources (only if in browser)
+      if (isBrowser() && imageFile) {
+        try {
+          const imageUrl = URL.createObjectURL(imageFile);
+          URL.revokeObjectURL(imageUrl);
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+      
+      // Provide more specific error messages
+      if (error?.message?.includes("Cannot find module") || error?.message?.includes("Module not found")) {
+        throw new Error("AI processing module is not available. Please configure Replicate API or Remove.bg API in your environment.");
+      }
+      
+      throw new Error(error?.message || "AI processing failed. Please try again or use a different image.");
     }
+    */ // END DISABLED CODE
   };
 
   const removeBackground = async () => {
@@ -228,6 +280,8 @@ export default function RemoveBackgroundPage() {
     setResultImage(null);
     setProgressStatus("");
 
+    let progressInterval: NodeJS.Timeout | null = null;
+
     try {
       // Try API first (Replicate)
       setProgress(5);
@@ -237,22 +291,44 @@ export default function RemoveBackgroundPage() {
       formData.append('file', file);
 
       // Real-time progress: simulate gradual increase while waiting
+      // Replicate API can take 10-120 seconds, so we estimate longer
       const startTime = Date.now();
-      const estimatedTime = 30000; // 30 seconds estimate
-      const progressInterval = setInterval(() => {
+      const estimatedTime = 120000; // 120 seconds estimate (max for Replicate API)
+      progressInterval = setInterval(() => {
         const elapsed = Date.now() - startTime;
-        const estimatedProgress = Math.min(5 + (elapsed / estimatedTime) * 85, 90); // 5% to 90%
-        setProgress(Math.floor(estimatedProgress));
-      }, 500);
+        // Progress from 5% to 95% over estimated time (120 seconds)
+        // If it takes longer, continue slowly increasing to 99% to show it's still working
+        let estimatedProgress: number;
+        if (elapsed <= estimatedTime) {
+          // Normal progress: 5% to 95% over 120 seconds
+          estimatedProgress = 5 + (elapsed / estimatedTime) * 90;
+        } else {
+          // After 120 seconds, slowly increase from 95% to 99%
+          const extraTime = elapsed - estimatedTime;
+          const extraProgress = Math.min(extraTime / 60000, 1) * 4; // Max 4% more over 60 seconds
+          estimatedProgress = 95 + extraProgress;
+        }
+        setProgress(Math.min(Math.floor(estimatedProgress), 99)); // Cap at 99% until API returns
+      }, 1000); // Update every 1 second
 
+      console.log('[Remove Background] Sending request to API...');
       const response = await fetch('/api/image/remove-background', {
         method: 'POST',
         body: formData,
       });
 
-      clearInterval(progressInterval);
+      if (progressInterval) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+      }
+      
+      // Update progress to 99% while parsing response
+      setProgress(99);
+      setProgressStatus(t["tools.image.removeBackground.status.processing"] || "Processing result...");
 
+      console.log('[Remove Background] API response status:', response.status);
       const data = await response.json();
+      console.log('[Remove Background] API response data:', { success: data.success, hasImage: !!data.image, error: data.error });
 
       // If API succeeded
       if (data.success && data.image) {
@@ -263,39 +339,75 @@ export default function RemoveBackgroundPage() {
         return;
       }
 
-      // If API failed but suggests client-side fallback
-      if (data.useClientSide) {
-        // Try client-side processing only if in browser
-        if (typeof window !== 'undefined') {
-          try {
-            toast.info(t["tools.image.removeBackground.messages.switchingToClient"] || "Switching to local processing (this may take longer)...");
-            setProgress(10);
-            
-            // Use client-side processing
-            const result = await removeBackgroundClientSide(file);
-            setProgress(100);
-            setProgressStatus(t["tools.image.removeBackground.status.complete"] || "Complete!");
-            setResultImage(result);
-            toast.success(t["tools.image.removeBackground.messages.success"] || "Background removed successfully!");
-            return;
-          } catch (clientError: any) {
-            console.error('Client-side processing failed:', clientError);
-            // Fall through to show API error
-          }
+      // If API failed but suggests client-side fallback (and client-side is actually available)
+      // DISABLED: @xenova/transformers has compatibility issues with Next.js 16 Turbopack
+      // Only use API processing for now
+      if (false && data.useClientSide && isBrowser() && file) {
+        try {
+          toast.info(t["tools.image.removeBackground.messages.switchingToClient"] || "Switching to local processing (this may take longer)...");
+          setProgress(10);
+          
+          // Use client-side processing
+          const result = await removeBackgroundClientSide(file!);
+          setProgress(100);
+          setProgressStatus(t["tools.image.removeBackground.status.complete"] || "Complete!");
+          setResultImage(result);
+          toast.success(t["tools.image.removeBackground.messages.success"] || "Background removed successfully!");
+          return;
+        } catch (clientError: any) {
+          console.error('Client-side processing failed:', clientError);
+          // Don't fall through - show the client-side error instead
+          throw new Error(clientError?.message || "Client-side processing failed. Please configure API keys.");
         }
       }
 
       // If API failed without fallback option
-      throw new Error(data.error || "Failed to remove background");
+      // Don't throw error, just show user-friendly message
+      const errorMessage = data.error || "Failed to remove background";
+      console.error('[Remove Background] API failed:', errorMessage);
+      
+      // Make error message more user-friendly (hide technical details)
+      let userFriendlyMessage = errorMessage;
+      
+      if (errorMessage.includes("not configured") || 
+          errorMessage.includes("API service is not configured") ||
+          errorMessage.includes("Replicate API not configured") ||
+          errorMessage.includes("Remove.bg API not configured")) {
+        userFriendlyMessage = "Background removal service is not configured. Please configure Replicate API or Remove.bg API.";
+      } else if (errorMessage.includes("timeout") || errorMessage.includes("took too long")) {
+        userFriendlyMessage = "Processing took too long. Please try again with a smaller image.";
+      } else if (errorMessage.includes("REPLICATE_API_TOKEN") || errorMessage.includes("environment variable")) {
+        userFriendlyMessage = "Background removal service is currently unavailable. Please try again later.";
+      }
+      
+      toast.error(userFriendlyMessage);
+      setProgress(0);
+      setProgressStatus("");
+      setIsProcessing(false);
+      return;
     } catch (error: any) {
+      // Clear interval if still running
+      if (progressInterval) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+      }
       console.error('Remove background error:', error);
       
+      // DISABLED: Client-side processing has compatibility issues with Next.js 16 Turbopack
+      // Only use API processing - do not fallback to client-side
       // If API error, try client-side as last resort (only in browser)
-      if (error.message && !error.message.includes("select") && typeof window !== 'undefined') {
+      // Only try if error is not about missing configuration
+      if (false && error.message && 
+        !error.message.includes("select") && 
+        !error.message.includes("not configured") &&
+        !error.message.includes("API key") &&
+        isBrowser() &&
+        file
+      ) {
         try {
           toast.info(t["tools.image.removeBackground.messages.tryingLocal"] || "Using local AI processing (please wait)...");
           setProgress(10);
-          const result = await removeBackgroundClientSide(file);
+          const result = await removeBackgroundClientSide(file!);
           setProgress(100);
           setProgressStatus(t["tools.image.removeBackground.status.complete"] || "Complete!");
           setResultImage(result);
@@ -303,13 +415,27 @@ export default function RemoveBackgroundPage() {
           return;
         } catch (clientError: any) {
           console.error('Client-side processing error:', clientError);
-          // Show original API error
+          // Show the more specific error message
+          if (clientError?.message?.includes("not available") || clientError?.message?.includes("not properly loaded")) {
+            throw new Error("Both API and client-side processing are unavailable. Please configure Replicate API or Remove.bg API.");
+          }
+          // Otherwise show original API error
         }
       }
 
-      toast.error(error.message || t["tools.image.removeBackground.messages.error"] || "Failed to remove background");
+      // Show user-friendly error message (hide technical details)
+      const errorMessage = error?.message || t["tools.image.removeBackground.messages.error"] || "Failed to remove background";
+      const userFriendlyMessage = errorMessage.includes("REPLICATE_API_TOKEN") || errorMessage.includes("not configured") || errorMessage.includes("environment variable")
+        ? "Background removal service is currently unavailable. Please try again later."
+        : errorMessage;
+      toast.error(userFriendlyMessage);
       setProgress(0);
     } finally {
+      // Clear interval if still running
+      if (progressInterval) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+      }
       setIsProcessing(false);
       setProgressStatus("");
       setTimeout(() => {
@@ -322,6 +448,12 @@ export default function RemoveBackgroundPage() {
 
   const handleDownload = () => {
     if (!resultImage) return;
+    
+    // Check browser environment
+    if (!isBrowser()) {
+      toast.error("Download is only available in browser");
+      return;
+    }
     
     const link = document.createElement('a');
     link.href = resultImage;

@@ -96,7 +96,7 @@ export async function PATCH(req: NextRequest) {
       }
 
       // If no fields to update, return error
-      if (Object.keys(updateData).length === 0) {
+      if (!updateData || typeof updateData !== 'object' || Object.keys(updateData).length === 0) {
         logger.warn('Update profile - no fields to update', { parsedData: parsed.data });
         return createErrorResponse("AUTH_002", "No fields to update", 400, requestId);
       }
@@ -125,7 +125,7 @@ export async function PATCH(req: NextRequest) {
         }
       }
 
-      if (Object.keys(sanitizedUpdateData).length === 0) {
+      if (!sanitizedUpdateData || typeof sanitizedUpdateData !== 'object' || Object.keys(sanitizedUpdateData).length === 0) {
         logger.warn('Update profile - no valid fields to update after sanitization', { 
           originalUpdateData: updateData,
           parsedData: parsed.data 
@@ -221,7 +221,7 @@ export async function PATCH(req: NextRequest) {
           userId: updatedUser.id, 
           email: updatedUser.email,
           ip: getClientIp(req),
-          fields: Object.keys(updateData)
+          fields: updateData && typeof updateData === 'object' ? Object.keys(updateData) : []
         });
 
         return NextResponse.json({
@@ -270,7 +270,7 @@ export async function PATCH(req: NextRequest) {
           // 2. Prisma client is out of sync with database
           // 3. Type mismatch
           if (errorMessage === 'Invalid' || errorMessage.includes('Unknown arg')) {
-            const attemptedFields = Object.keys(prismaUpdateData);
+            const attemptedFields = prismaUpdateData && typeof prismaUpdateData === 'object' ? Object.keys(prismaUpdateData) : [];
             errorMessage = `Invalid field(s) in update request. This usually means:
 1. Database migration not run - please run: npx prisma migrate deploy
 2. Prisma client out of sync - please run: npx prisma generate
@@ -295,7 +295,7 @@ Original error: ${prismaError.message}`;
           { 
             code: prismaError.code,
             meta: prismaError.meta,
-            attemptedFields: Object.keys(prismaUpdateData),
+            attemptedFields: prismaUpdateData && typeof prismaUpdateData === 'object' ? Object.keys(prismaUpdateData) : [],
             suggestion: errorMessage.includes('migration') 
               ? 'Run: npx prisma migrate deploy && npx prisma generate'
               : 'Check server logs for details'

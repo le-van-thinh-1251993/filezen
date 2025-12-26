@@ -85,7 +85,7 @@ export function LanguageProvider({ children, initialLanguage }: { children: Reac
   useEffect(() => {
     try {
       const saved = localStorage.getItem('language');
-      if (saved && Object.keys(translations).includes(saved)) {
+      if (saved && translations && typeof translations === 'object' && Object.keys(translations).includes(saved)) {
         setLanguage(saved as Language);
       }
     } catch {

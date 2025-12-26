@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PDFDocument, degrees } from "pdf-lib";
 import { withLogging, createErrorResponse } from "@/lib/middleware";
+import { requireSession } from "@/lib/role-guard";
+import { createJobTracker, updateJobSuccess, updateJobFailed, uploadJobResult } from "@/lib/job-tracker";
 
 export async function POST(req: NextRequest) {
-  return withLogging<any>(req, async (req, { requestId, logger }) => {
+  return withLogging<any>(req, async (request, { requestId, logger }) => {
+    const auth = await requireSession(request);
+    const userId = auth.ok ? (auth.session.userId || auth.session.user?.id) : null;
+    let jobTracker: Awaited<ReturnType<typeof createJobTracker>> | null = null;
+
     try {
-      // 2. Lấy dữ liệu từ Frontend
-      const formData = await req.formData();
+      const formData = await request.formData();
       const files = formData.getAll("files") as File[];
-      // Lấy góc xoay từ input name="rotation" (90, 180, 270)
       const rotationStr = formData.get("rotation") as string; 
       const rotationAngle = rotationStr ? parseInt(rotationStr) : 90;
 
@@ -16,28 +20,35 @@ export async function POST(req: NextRequest) {
         return createErrorResponse("PDF_EDIT_001", "Please upload a PDF file", 400, requestId);
       }
 
-      // 3. Đọc file PDF gốc
       const file = files[0];
+      jobTracker = await createJobTracker({
+        userId: userId ?? null,
+        tool: "pdf-edit",
+        file,
+        params: { rotation: rotationAngle },
+      });
+
       const arrayBuffer = await file.arrayBuffer();
       const pdfDoc = await PDFDocument.load(arrayBuffer);
       
-      // 4. Thực hiện Xoay tất cả các trang
       const pages = pdfDoc.getPages();
       pages.forEach((page) => {
         const currentRotation = page.getRotation().angle;
-        // Xoay thêm một góc tương ứng (cộng dồn vào góc hiện tại)
         page.setRotation(degrees(currentRotation + rotationAngle));
       });
 
-      // 5. Save PDF
       const pdfBytes = await pdfDoc.save();
+      const pdfBuffer = Buffer.from(pdfBytes);
 
-      // 6. Return file directly instead of saving to temp (Vercel serverless doesn't persist temp files)
+      // Upload result to S3
+      let resultKey: string | null = null;
+      if (jobTracker) {
+        resultKey = await uploadJobResult(jobTracker.jobId, pdfBuffer, "application/pdf");
+        await updateJobSuccess(jobTracker.jobId, resultKey);
+      }
+
       const baseFileName = file.name.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9_-]/g, '_');
       const fileName = `${baseFileName}_rotated_${rotationAngle}deg.pdf`;
-
-      // Convert Uint8Array to Buffer for NextResponse
-      const pdfBuffer = Buffer.from(pdfBytes);
 
       return new NextResponse(pdfBuffer, {
         status: 200,
@@ -48,8 +59,14 @@ export async function POST(req: NextRequest) {
       });
 
     } catch (error: any) {
-      logger.error("Rotate PDF Error", { error: error.message, stack: error.stack });
-      return createErrorResponse("PDF_EDIT_500", "Failed to rotate PDF", 500, requestId);
+      const errorMessage = error instanceof Error ? error.message : "Failed to rotate PDF";
+      logger.error("Rotate PDF Error", { error: errorMessage, stack: error.stack });
+      
+      if (jobTracker) {
+        await updateJobFailed(jobTracker.jobId, errorMessage);
+      }
+
+      return createErrorResponse("PDF_EDIT_500", errorMessage, 500, requestId);
     }
   });
 }

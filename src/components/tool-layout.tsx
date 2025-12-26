@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Download } from "lucide-react"; // ⬅️ ĐÃ XÓA Loader2
 import { toast } from "sonner";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { Progress } from "@/components/ui/progress";
 
 type ActionState = {
@@ -20,7 +20,7 @@ interface ToolLayoutProps {
   description: string;
   action?: (state: any, formData: FormData) => Promise<ActionState>;
   actionEndpoint?: string;
-  accept: Record<string, string[]>;
+  accept?: Record<string, string[]>;
   multiple?: boolean;
   children?: React.ReactNode;
   submitButtonText?: string;
@@ -34,7 +34,7 @@ export function ToolLayout({
   description,
   action,
   actionEndpoint,
-  accept,
+  accept = {},
   multiple = false,
   children,
   submitButtonText = "Process File",
@@ -51,6 +51,18 @@ export function ToolLayout({
   const [selectedFiles, setSelectedFiles] = useState<Set<FileWithId>>(new Set());
 
   const usePresigned = process.env.NEXT_PUBLIC_USE_PRESIGNED === "true";
+  
+  // Calculate acceptKeys safely with useMemo to avoid recalculation
+  const acceptKeys = useMemo(() => {
+    if (!accept || typeof accept !== 'object' || Array.isArray(accept)) {
+      return [];
+    }
+    try {
+      return Object.keys(accept);
+    } catch {
+      return [];
+    }
+  }, [accept]);
 
   useEffect(() => {
     if (state.success === false && state.error) {
@@ -63,14 +75,14 @@ export function ToolLayout({
 
   const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    console.log("Form submitted - files:", files.length, "accept:", Object.keys(accept).length);
+    console.log("Form submitted - files:", files.length, "accept:", acceptKeys.length);
     
     if (isUploading) {
       console.log("Already uploading, ignoring submission");
       return;
     }
     
-    if (files.length === 0 && Object.keys(accept).length > 0) {
+    if (files.length === 0 && acceptKeys.length > 0) {
       toast.error("Please upload at least one file.");
       return;
     }
@@ -135,7 +147,7 @@ export function ToolLayout({
     console.log("Endpoint:", endpoint, "Multiple:", multiple);
 
     // If no files are involved, use fetch for simpler handling (cover-letter, text tools)
-    if (!multiple && filesToProcess.length === 0 && Object.keys(accept).length === 0) {
+    if (!multiple && filesToProcess.length === 0 && acceptKeys.length === 0) {
       if (!actionEndpoint && action) {
         formData.append("__actionName", action.name);
       }
@@ -254,7 +266,7 @@ export function ToolLayout({
       <Card className="border shadow-lg overflow-hidden">
         <CardContent className="p-8">
           <form ref={formRef} onSubmit={handleFormSubmit} className="space-y-8">
-            {Object.keys(accept).length > 0 && (
+            {acceptKeys.length > 0 && (
               <div className="bg-muted/30 p-2 rounded-xl border border-dashed border-border hover:bg-muted/50 transition-colors">
                 <FileUploader 
                     name={multiple ? "files" : "file"} 
@@ -269,7 +281,7 @@ export function ToolLayout({
               </div>
             )}
 
-            {(files.length > 0 || Object.keys(accept).length === 0) && (
+            {(files.length > 0 || acceptKeys.length === 0) && (
               passImageDimensions && React.isValidElement<{ imageDimensions?: typeof imageDimensions }>(children)
                 ? React.cloneElement(children, { imageDimensions }) 
                 : children
@@ -281,7 +293,7 @@ export function ToolLayout({
                 <p className="text-sm text-center text-muted-foreground">Uploading... {Math.round(uploadProgress)}%</p>
               </div>
             ) : (
-              (files.length > 0 || Object.keys(accept).length === 0) && (
+              (files.length > 0 || acceptKeys.length === 0) && (
                   <Button type="submit" disabled={isUploading} className="w-full h-12 text-lg font-medium bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-md active:scale-[0.98]">
                     {submitButtonIcon && React.createElement(submitButtonIcon, { className: "mr-2 h-5 w-5" })}
                     {submitButtonText}
