@@ -9,6 +9,7 @@ import { useLanguage } from '@/components/language-context';
 import Link from 'next/link';
 import { FilezenLogo } from '@/components/filezen-logo';
 import { useAlertModal } from '@/components/alert-modal';
+import { Eye, EyeOff } from 'lucide-react';
 
 interface LoginForm {
   email: string;
@@ -22,6 +23,7 @@ const LoginPage: React.FC = () => {
     email: '',
     password: ''
   });
+  const [showPassword, setShowPassword] = useState(false);
 
   // Get returnUrl from query params (for redirect after login)
   const [returnUrl, setReturnUrl] = useState<string>('/');
@@ -179,14 +181,43 @@ const LoginPage: React.FC = () => {
           
           <div className="login-form-group">
             <label htmlFor="password">{t['auth.password'] || 'Password'}</label>
-            <input 
-              type="password" 
-              id="password" 
-              placeholder={t['auth.enterPassword'] || 'Enter your password'} 
-              value={formData.password}
-              onChange={handleInputChange}
-              required 
-            />
+            <div style={{ position: 'relative' }}>
+              <input 
+                type={showPassword ? "text" : "password"} 
+                id="password" 
+                placeholder={t['auth.enterPassword'] || 'Enter your password'} 
+                value={formData.password}
+                onChange={handleInputChange}
+                required 
+                style={{ paddingRight: '40px' }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                style={{
+                  position: 'absolute',
+                  right: '12px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: '#666',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '4px'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.color = '#333'}
+                onMouseLeave={(e) => e.currentTarget.style.color = '#666'}
+              >
+                {showPassword ? (
+                  <EyeOff size={18} />
+                ) : (
+                  <Eye size={18} />
+                )}
+              </button>
+            </div>
           </div>
           
           <button type="submit" className="login-btn">{t['auth.logIn'] || 'Log in'}</button>

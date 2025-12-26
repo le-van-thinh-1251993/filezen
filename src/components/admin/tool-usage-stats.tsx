@@ -138,14 +138,14 @@ export function ToolUsageStats() {
       // Mock data for export
       const exportData = stats.length > 0 ? stats.map((stat) => ({
         Tool: stat.tool,
-        "Total Requests": stat.count,
+        "Total Actions": stat.count,
         "Success": stat.success,
         "Failed": stat.failed,
         "Avg Processing Time (ms)": stat.avgProcessingTime,
       })) : [
         {
           Tool: "No data available",
-          "Total Requests": 0,
+          "Total Actions": 0,
           "Success": 0,
           "Failed": 0,
           "Avg Processing Time (ms)": 0,
@@ -166,14 +166,14 @@ export function ToolUsageStats() {
       // Mock data for export
       const exportData = stats.length > 0 ? stats.map((stat) => ({
         Tool: stat.tool,
-        "Total Requests": stat.count,
+        "Total Actions": stat.count,
         "Success": stat.success,
         "Failed": stat.failed,
         "Avg Processing Time (ms)": stat.avgProcessingTime,
       })) : [
         {
           Tool: "No data available",
-          "Total Requests": 0,
+          "Total Actions": 0,
           "Success": 0,
           "Failed": 0,
           "Avg Processing Time (ms)": 0,
@@ -276,7 +276,7 @@ export function ToolUsageStats() {
                   <thead>
                     <tr className="border-b">
                       <th className="text-left p-2">{t["admin.stats.table.tool"] || "Tool"}</th>
-                      <th className="text-right p-2">{t["admin.stats.table.downloads"] || "Downloads"}</th>
+                      <th className="text-right p-2">{t["admin.stats.table.totalActions"] || "Total Actions"}</th>
                       <th className="text-right p-2">{t["admin.stats.table.success"] || "Success"}</th>
                       <th className="text-right p-2">{t["admin.stats.table.failed"] || "Failed"}</th>
                       <th className="text-right p-2">{t["admin.stats.table.avgTime"] || "Avg Time (ms)"}</th>

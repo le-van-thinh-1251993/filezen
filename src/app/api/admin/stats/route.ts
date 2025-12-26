@@ -31,17 +31,16 @@ export async function GET(req: NextRequest) {
         userRoleFilter.role = userRole;
       }
       
-      // Get tool usage statistics - count successful jobs (downloads) with resultKey
-      // This represents actual file downloads, not just job creation
+      // Get tool usage statistics - count ALL jobs created (all statuses)
+      // This represents total button clicks/actions, not just successful downloads
       const baseWhere = {
-        status: 'success',
-        resultKey: { not: null }, // Only count jobs that have downloadable results
-        ...(Object.keys(dateFilter).length > 0 ? { finishedAt: dateFilter } : {}),
+        ...(Object.keys(dateFilter).length > 0 ? { createdAt: dateFilter } : {}),
         ...(Object.keys(userRoleFilter).length > 0 ? {
           user: userRoleFilter
         } : {}),
       };
 
+      // Count ALL jobs created (total button clicks/actions)
       const toolStats = await prisma.job.groupBy({
         by: ['tool'],
         _count: {
@@ -62,7 +61,7 @@ export async function GET(req: NextRequest) {
         toolStats.map(async (stat) => {
           const toolWhere = {
             tool: stat.tool,
-            ...(Object.keys(dateFilter).length > 0 ? { finishedAt: dateFilter } : {}),
+            ...(Object.keys(dateFilter).length > 0 ? { createdAt: dateFilter } : {}),
             ...(Object.keys(userRoleFilter).length > 0 ? {
               user: userRoleFilter
             } : {}),
@@ -98,17 +97,13 @@ export async function GET(req: NextRequest) {
                 finishedAt: true,
               },
             }),
-            // Get breakdown by user role
+            // Get breakdown by user role (all jobs, not just success)
             prisma.job.groupBy({
               by: ['userId'],
               _count: {
                 id: true,
               },
-              where: {
-                ...toolWhere,
-                status: 'success',
-                resultKey: { not: null },
-              },
+              where: toolWhere,
             }),
           ]);
 
@@ -150,7 +145,7 @@ export async function GET(req: NextRequest) {
 
           return {
             tool: stat.tool || 'unknown',
-            count: stat._count.id, // Total successful downloads
+            count: stat._count.id, // Total jobs created (total button clicks/actions)
             success,
             failed,
             avgProcessingTime,
