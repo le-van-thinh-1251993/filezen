@@ -27,6 +27,7 @@ interface ToolLayoutProps {
   passImageDimensions?: boolean;
   submitButtonIcon?: React.ElementType;
   onSuccess?: (data: any) => void;
+  alwaysRenderChildren?: boolean; // If true, always render children even without files
 }
 
 export function ToolLayout({
@@ -41,6 +42,7 @@ export function ToolLayout({
   passImageDimensions = false,
   submitButtonIcon,
   onSuccess,
+  alwaysRenderChildren = false,
 }: ToolLayoutProps) {
   const [files, setFiles] = useState<FileWithId[]>([]);
   const [state, setState] = useState<ActionState>({ success: false, error: null, downloadUrl: null });
@@ -281,8 +283,8 @@ export function ToolLayout({
               </div>
             )}
 
-            {/* Always render children, but conditionally pass imageDimensions */}
-            {children && (
+            {/* Render children when files are uploaded OR when no file acceptance is required OR alwaysRenderChildren is true */}
+            {((files.length > 0 || acceptKeys.length === 0 || alwaysRenderChildren) && children) && (
               passImageDimensions && React.isValidElement(children)
                 ? React.cloneElement(children as React.ReactElement<any>, { imageDimensions }) 
                 : children

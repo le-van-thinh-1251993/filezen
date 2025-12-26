@@ -20,6 +20,7 @@ export default function MergePdfPage() {
       submitButtonText={t['tools.pdf.merge.submit'] || 'Merge PDFs'}
       submitButtonIcon={MergeIcon}
       actionEndpoint={endpoint}
+      alwaysRenderChildren={true} // Always show controls even before file upload
     >
       {/* Preview (will render when a file is available) */}
       <PdfPreview />
