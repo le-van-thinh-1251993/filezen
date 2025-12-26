@@ -1,4 +1,4 @@
-import { Copy } from "lucide-react";
+import { Copy, Scissors } from "lucide-react";
 import type { ToolCategory } from "./types";
 
 export * from "./types";
@@ -134,6 +134,15 @@ export const toolCategories: ToolCategory[] = [
         icon: ImageToTextIcon,
         description: "Extract text from images using OCR technology.",
         descriptionKey: "tools.image.imageToText.description",
+        isNew: true,
+      },
+      {
+        name: "Remove Background",
+        nameKey: "tools.image.removeBackground.title",
+        href: "/tools/image/remove-background",
+        icon: Scissors,
+        description: "Remove background from images using AI technology.",
+        descriptionKey: "tools.image.removeBackground.description",
         isNew: true,
       },
     ],
