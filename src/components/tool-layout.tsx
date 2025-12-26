@@ -281,9 +281,10 @@ export function ToolLayout({
               </div>
             )}
 
-            {(files.length > 0 || acceptKeys.length === 0) && (
-              passImageDimensions && React.isValidElement<{ imageDimensions?: typeof imageDimensions }>(children)
-                ? React.cloneElement(children, { imageDimensions }) 
+            {/* Always render children, but conditionally pass imageDimensions */}
+            {children && (
+              passImageDimensions && React.isValidElement(children)
+                ? React.cloneElement(children as React.ReactElement<any>, { imageDimensions }) 
                 : children
             )}
 
