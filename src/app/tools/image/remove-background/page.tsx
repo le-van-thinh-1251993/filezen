@@ -327,14 +327,38 @@ export default function RemoveBackgroundPage() {
       setProgressStatus(t["tools.image.removeBackground.status.processing"] || "Processing result...");
 
       console.log('[Remove Background] API response status:', response.status);
-      const data = await response.json();
+      
+      // Parse response with error handling
+      let data: any;
+      try {
+        const responseText = await response.text();
+        console.log('[Remove Background] API response text (first 500 chars):', responseText.substring(0, 500));
+        data = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error('[Remove Background] Failed to parse response:', parseError);
+        throw new Error("Invalid response from server. Please try again.");
+      }
+      
       console.log('[Remove Background] API response data:', { success: data.success, hasImage: !!data.image, error: data.error });
 
       // If API succeeded
       if (data.success && data.image) {
+        // Ensure progress reaches 100%
         setProgress(100);
         setProgressStatus(t["tools.image.removeBackground.status.complete"] || "Complete!");
         setResultImage(data.image);
+        setIsProcessing(false);
+        toast.success(t["tools.image.removeBackground.messages.success"] || "Background removed successfully!");
+        return;
+      }
+      
+      // If API succeeded but image format is different (e.g., downloadUrl)
+      if (data.success && (data.downloadUrl || data.resultUrl)) {
+        const imageUrl = data.downloadUrl || data.resultUrl;
+        setProgress(100);
+        setProgressStatus(t["tools.image.removeBackground.status.complete"] || "Complete!");
+        setResultImage(imageUrl);
+        setIsProcessing(false);
         toast.success(t["tools.image.removeBackground.messages.success"] || "Background removed successfully!");
         return;
       }
@@ -365,6 +389,7 @@ export default function RemoveBackgroundPage() {
       // Don't throw error, just show user-friendly message
       const errorMessage = data.error || "Failed to remove background";
       console.error('[Remove Background] API failed:', errorMessage);
+      console.error('[Remove Background] Full response data:', data);
       
       // Make error message more user-friendly (hide technical details)
       let userFriendlyMessage = errorMessage;
@@ -436,13 +461,12 @@ export default function RemoveBackgroundPage() {
         clearInterval(progressInterval);
         progressInterval = null;
       }
-      setIsProcessing(false);
-      setProgressStatus("");
-      setTimeout(() => {
-        if (resultImage) {
-          setProgress(0);
-        }
-      }, 2000);
+      // Only reset progress if there's no result image (i.e., processing failed)
+      if (!resultImage) {
+        setIsProcessing(false);
+        setProgressStatus("");
+      }
+      // Don't reset progress to 0 if we have a result - keep it at 100% to show success
     }
   };
 
