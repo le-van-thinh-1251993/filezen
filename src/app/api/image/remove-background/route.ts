@@ -13,9 +13,16 @@ export const maxDuration = 120; // Replicate API can take up to 120 seconds (60 
  * Remove background using Remove.bg API
  */
 async function removeBackgroundWithRemoveBg(imageBuffer: Buffer): Promise<{ success: boolean; image?: string; error?: string }> {
-  const REMOVE_BG_API_KEY = process.env.REMOVE_BG_API_KEY;
+  const REMOVE_BG_API_KEY = process.env.REMOVE_BG_API_KEY?.trim();
   
-  if (!REMOVE_BG_API_KEY) {
+  console.log('[Remove Background] Remove.bg API check:', {
+    hasKey: !!REMOVE_BG_API_KEY,
+    keyLength: REMOVE_BG_API_KEY?.length || 0,
+    keyPrefix: REMOVE_BG_API_KEY?.substring(0, 5) || 'none',
+  });
+  
+  if (!REMOVE_BG_API_KEY || REMOVE_BG_API_KEY.length === 0) {
+    console.warn('[Remove Background] REMOVE_BG_API_KEY is missing or empty');
     return { 
       success: false, 
       error: "Remove.bg API not configured"
@@ -95,9 +102,16 @@ async function removeBackgroundWithRemoveBg(imageBuffer: Buffer): Promise<{ succ
  * Falls back to client-side processing if quota exceeded
  */
 async function removeBackgroundWithReplicate(imageBase64: string): Promise<{ success: boolean; image?: string; error?: string; useClientSide?: boolean }> {
-  const REPLICATE_API_TOKEN = process.env.REPLICATE_API_TOKEN;
+  const REPLICATE_API_TOKEN = process.env.REPLICATE_API_TOKEN?.trim();
   
-  if (!REPLICATE_API_TOKEN) {
+  console.log('[Remove Background] Replicate API check:', {
+    hasToken: !!REPLICATE_API_TOKEN,
+    tokenLength: REPLICATE_API_TOKEN?.length || 0,
+    tokenPrefix: REPLICATE_API_TOKEN?.substring(0, 5) || 'none',
+  });
+  
+  if (!REPLICATE_API_TOKEN || REPLICATE_API_TOKEN.length === 0) {
+    console.warn('[Remove Background] REPLICATE_API_TOKEN is missing or empty');
     // Return a user-friendly error without throwing
     return { 
       success: false, 
@@ -243,9 +257,15 @@ export async function POST(req: NextRequest) {
       const userId = auth.ok ? (auth.session.userId || auth.session.user?.id) : null;
 
       console.log('[Remove Background API] Request received');
+      const hasReplicate = !!process.env.REPLICATE_API_TOKEN;
+      const hasRemoveBg = !!process.env.REMOVE_BG_API_KEY;
       console.log('[Remove Background API] Environment check:', {
-        hasReplicate: !!process.env.REPLICATE_API_TOKEN,
-        hasRemoveBg: !!process.env.REMOVE_BG_API_KEY,
+        hasReplicate,
+        hasRemoveBg,
+        replicateLength: process.env.REPLICATE_API_TOKEN?.length || 0,
+        removeBgLength: process.env.REMOVE_BG_API_KEY?.length || 0,
+        replicatePrefix: process.env.REPLICATE_API_TOKEN?.substring(0, 5) || 'none',
+        removeBgPrefix: process.env.REMOVE_BG_API_KEY?.substring(0, 5) || 'none',
       });
       
       const formData = await request.formData();
