@@ -58,146 +58,163 @@ export default function RemoveBackgroundPage() {
    * Remove background using client-side Transformers.js
    */
   const removeBackgroundClientSide = async (imageFile: File): Promise<string> => {
+    // Check if we're in browser
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      throw new Error("Client-side processing only available in browser");
+    }
+
     setProgressStatus(t["tools.image.removeBackground.status.loadingModel"] || "Loading AI model (first time only)...");
     setProgress(10);
 
-    // Dynamic import to avoid SSR issues
-    const { pipeline, env } = await import("@xenova/transformers");
-    
-    // Disable local model files (use CDN)
-    env.allowLocalModels = false;
-
-    // Load model (cached after first load)
-    const segmenter = await pipeline(
-      "image-segmentation",
-      "Xenova/u2net", // Lightweight model for background removal
-      { progress_callback: (progress: any) => {
-        if (progress.status === "progress") {
-          const percent = Math.round((progress.loaded / progress.total) * 100);
-          setProgress(10 + Math.round(percent * 0.3)); // 10-40% for loading
-        }
-      }}
-    );
-
-    setProgressStatus(t["tools.image.removeBackground.status.processing"] || "Processing image...");
-    setProgress(40);
-
-    // Read image as base64/data URL
-    const imageUrl = URL.createObjectURL(imageFile);
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.src = imageUrl;
-
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
-    });
-
-    // Convert to data URL for transformers.js
-    const tempCanvas = document.createElement('canvas');
-    tempCanvas.width = img.width;
-    tempCanvas.height = img.height;
-    const tempCtx = tempCanvas.getContext('2d')!;
-    tempCtx.drawImage(img, 0, 0);
-    const imageDataUrl = tempCanvas.toDataURL('image/png');
-
-    // Process image (use data URL string)
-    setProgress(50);
-    const output = await segmenter(imageDataUrl);
-
-    setProgress(70);
-
-    // Create canvas to extract result
-    const canvas = document.createElement('canvas');
-    canvas.width = img.width;
-    canvas.height = img.height;
-    const ctx = canvas.getContext('2d')!;
-
-    // Draw original image
-    ctx.drawImage(img, 0, 0);
-
-    // Apply mask (remove background)
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const data = imageData.data;
-
-    // Use the mask from segmentation
-    if (output && Array.isArray(output) && output.length > 0) {
-      const segmentation = output[0];
-      const mask = segmentation.mask;
+    try {
+      // Dynamic import to avoid SSR issues - only load when needed
+      const transformersModule = await import("@xenova/transformers");
+      const { pipeline, env } = transformersModule;
       
-      // Convert RawImage mask to canvas if needed
-      if (mask && typeof mask === 'object' && 'data' in mask) {
-        // mask is RawImage - extract pixel data
-        const maskWidth = mask.width || canvas.width;
-        const maskHeight = mask.height || canvas.height;
-        const maskData = mask.data; // Uint8Array or similar
+      // Configure transformers safely
+      if (env && typeof env === 'object') {
+        (env as any).allowLocalModels = false;
+        (env as any).allowRemoteModels = true;
+      }
 
-        // Apply mask to image (set alpha to 0 for background)
-        const scaleX = maskWidth / canvas.width;
-        const scaleY = maskHeight / canvas.height;
-
-        for (let y = 0; y < canvas.height; y++) {
-          for (let x = 0; x < canvas.width; x++) {
-            const idx = (y * canvas.width + x) * 4;
-            const maskX = Math.floor(x * scaleX);
-            const maskY = Math.floor(y * scaleY);
-            const maskIdx = maskY * maskWidth + maskX;
-            
-            // Get mask value (assuming grayscale, use first channel)
-            const maskValue = maskData[maskIdx] || 0;
-            
-            if (maskValue < 128) {
-              data[idx + 3] = 0; // Set alpha to 0 (transparent)
+      // Load model (cached after first load)
+      const segmenter = await pipeline(
+        "image-segmentation",
+        "Xenova/u2net", // Lightweight model for background removal
+        { 
+          progress_callback: (progress: any) => {
+            if (progress && typeof progress === 'object' && progress.status === "progress" && progress.loaded && progress.total) {
+              const percent = Math.round((progress.loaded / progress.total) * 100);
+              setProgress(10 + Math.round(percent * 0.3)); // 10-40% for loading
             }
           }
         }
-      } else if (typeof mask === 'string') {
-        // mask is a data URL or image URL
-        const maskImg = new Image();
-        maskImg.src = mask;
-        await new Promise((resolve) => {
-          maskImg.onload = () => {
-            const maskCanvas = document.createElement('canvas');
-            maskCanvas.width = maskImg.width;
-            maskCanvas.height = maskImg.height;
-            const maskCtx = maskCanvas.getContext('2d')!;
-            maskCtx.drawImage(maskImg, 0, 0);
-            
-            const maskImageData = maskCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height);
-            const maskData = maskImageData.data;
-            
-            const scaleX = maskCanvas.width / canvas.width;
-            const scaleY = maskCanvas.height / canvas.height;
+      );
 
-            for (let y = 0; y < canvas.height; y++) {
-              for (let x = 0; x < canvas.width; x++) {
-                const idx = (y * canvas.width + x) * 4;
-                const maskX = Math.floor(x * scaleX);
-                const maskY = Math.floor(y * scaleY);
-                const maskIdx = (maskY * maskCanvas.width + maskX) * 4;
-                const maskValue = maskData[maskIdx] || 0;
-                
-                if (maskValue < 128) {
-                  data[idx + 3] = 0;
-                }
+      setProgressStatus(t["tools.image.removeBackground.status.processing"] || "Processing image...");
+      setProgress(40);
+
+      // Read image as base64/data URL
+      const imageUrl = URL.createObjectURL(imageFile);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.src = imageUrl;
+
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+      });
+
+      // Convert to data URL for transformers.js
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = img.width;
+      tempCanvas.height = img.height;
+      const tempCtx = tempCanvas.getContext('2d')!;
+      tempCtx.drawImage(img, 0, 0);
+      const imageDataUrl = tempCanvas.toDataURL('image/png');
+
+      // Process image (use data URL string)
+      setProgress(50);
+      const output = await segmenter(imageDataUrl);
+
+      setProgress(70);
+
+      // Create canvas to extract result
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d')!;
+
+      // Draw original image
+      ctx.drawImage(img, 0, 0);
+
+      // Apply mask (remove background)
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imageData.data;
+
+      // Use the mask from segmentation
+      if (output && Array.isArray(output) && output.length > 0) {
+        const segmentation = output[0];
+        const mask = segmentation?.mask;
+        
+        // Convert RawImage mask to canvas if needed
+        if (mask && typeof mask === 'object' && 'data' in mask) {
+          // mask is RawImage - extract pixel data
+          const maskWidth = (mask as any).width || canvas.width;
+          const maskHeight = (mask as any).height || canvas.height;
+          const maskData = (mask as any).data; // Uint8Array or similar
+
+          // Apply mask to image (set alpha to 0 for background)
+          const scaleX = maskWidth / canvas.width;
+          const scaleY = maskHeight / canvas.height;
+
+          for (let y = 0; y < canvas.height; y++) {
+            for (let x = 0; x < canvas.width; x++) {
+              const idx = (y * canvas.width + x) * 4;
+              const maskX = Math.floor(x * scaleX);
+              const maskY = Math.floor(y * scaleY);
+              const maskIdx = maskY * maskWidth + maskX;
+              
+              // Get mask value (assuming grayscale, use first channel)
+              const maskValue = maskData?.[maskIdx] || 0;
+              
+              if (maskValue < 128) {
+                data[idx + 3] = 0; // Set alpha to 0 (transparent)
               }
             }
-            resolve(null);
-          };
-        });
+          }
+        } else if (typeof mask === 'string') {
+          // mask is a data URL or image URL
+          const maskImg = new Image();
+          maskImg.src = mask;
+          await new Promise((resolve) => {
+            maskImg.onload = () => {
+              const maskCanvas = document.createElement('canvas');
+              maskCanvas.width = maskImg.width;
+              maskCanvas.height = maskImg.height;
+              const maskCtx = maskCanvas.getContext('2d')!;
+              maskCtx.drawImage(maskImg, 0, 0);
+              
+              const maskImageData = maskCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height);
+              const maskData = maskImageData.data;
+              
+              const scaleX = maskCanvas.width / canvas.width;
+              const scaleY = maskCanvas.height / canvas.height;
+
+              for (let y = 0; y < canvas.height; y++) {
+                for (let x = 0; x < canvas.width; x++) {
+                  const idx = (y * canvas.width + x) * 4;
+                  const maskX = Math.floor(x * scaleX);
+                  const maskY = Math.floor(y * scaleY);
+                  const maskIdx = (maskY * maskCanvas.width + maskX) * 4;
+                  const maskValue = maskData[maskIdx] || 0;
+                  
+                  if (maskValue < 128) {
+                    data[idx + 3] = 0;
+                  }
+                }
+              }
+              resolve(null);
+            };
+          });
+        }
       }
+
+      ctx.putImageData(imageData, 0, 0);
+      URL.revokeObjectURL(imageUrl);
+
+      setProgress(90);
+
+      // Convert to data URL
+      const resultDataUrl = canvas.toDataURL('image/png');
+      setProgress(100);
+
+      return resultDataUrl;
+    } catch (error: any) {
+      console.error('Transformers.js error:', error);
+      // Fallback: return original image with simple edge-based removal
+      throw new Error("AI processing failed. Please try again or use a different image.");
     }
-
-    ctx.putImageData(imageData, 0, 0);
-    URL.revokeObjectURL(imageUrl);
-
-    setProgress(90);
-
-    // Convert to data URL
-    const resultDataUrl = canvas.toDataURL('image/png');
-    setProgress(100);
-
-    return resultDataUrl;
   };
 
   const removeBackground = async () => {
@@ -248,16 +265,24 @@ export default function RemoveBackgroundPage() {
 
       // If API failed but suggests client-side fallback
       if (data.useClientSide) {
-        toast.info(t["tools.image.removeBackground.messages.switchingToClient"] || "Switching to local processing (this may take longer)...");
-        setProgress(10);
-        
-        // Use client-side processing
-        const result = await removeBackgroundClientSide(file);
-        setProgress(100);
-        setProgressStatus(t["tools.image.removeBackground.status.complete"] || "Complete!");
-        setResultImage(result);
-        toast.success(t["tools.image.removeBackground.messages.success"] || "Background removed successfully!");
-        return;
+        // Try client-side processing only if in browser
+        if (typeof window !== 'undefined') {
+          try {
+            toast.info(t["tools.image.removeBackground.messages.switchingToClient"] || "Switching to local processing (this may take longer)...");
+            setProgress(10);
+            
+            // Use client-side processing
+            const result = await removeBackgroundClientSide(file);
+            setProgress(100);
+            setProgressStatus(t["tools.image.removeBackground.status.complete"] || "Complete!");
+            setResultImage(result);
+            toast.success(t["tools.image.removeBackground.messages.success"] || "Background removed successfully!");
+            return;
+          } catch (clientError: any) {
+            console.error('Client-side processing failed:', clientError);
+            // Fall through to show API error
+          }
+        }
       }
 
       // If API failed without fallback option
@@ -265,8 +290,8 @@ export default function RemoveBackgroundPage() {
     } catch (error: any) {
       console.error('Remove background error:', error);
       
-      // If API error, try client-side as last resort
-      if (error.message && !error.message.includes("select")) {
+      // If API error, try client-side as last resort (only in browser)
+      if (error.message && !error.message.includes("select") && typeof window !== 'undefined') {
         try {
           toast.info(t["tools.image.removeBackground.messages.tryingLocal"] || "Using local AI processing (please wait)...");
           setProgress(10);
@@ -278,6 +303,7 @@ export default function RemoveBackgroundPage() {
           return;
         } catch (clientError: any) {
           console.error('Client-side processing error:', clientError);
+          // Show original API error
         }
       }
 
