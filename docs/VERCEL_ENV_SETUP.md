@@ -26,6 +26,8 @@ Thêm các biến sau (tick ✅ Production, ✅ Preview, ✅ Development):
 | `NEXT_PUBLIC_BASE_URL` | `https://filezen-io.vercel.app` (thay bằng URL thực tế) |
 | `ALLOWED_ORIGINS` | `https://filezen-io.vercel.app` (thay bằng URL thực tế) |
 | `OCR_SPACE_API_KEY` | `K88154587388957` |
+| `REPLICATE_API_TOKEN` | `r8_your_token_here` (tùy chọn - cho Remove Background) |
+| `REMOVE_BG_API_KEY` | `your_api_key_here` (tùy chọn - cho Remove Background) |
 
 ### 3. Redeploy
 Vào **Deployments** → Click **"..."** → **"Redeploy"**
@@ -37,8 +39,22 @@ Vào **Deployments** → Click **"..."** → **"Redeploy"**
 - **Redis error?** Kiểm tra `REDIS_URL` bắt đầu bằng `rediss://` (2 chữ s)
 - **Session error?** Đảm bảo `SESSION_SECRET` đã được set
 
+## ⚠️ Lưu Ý Quan Trọng
+
+### Remove Background Tool
+Nếu bạn muốn sử dụng tool Remove Background, cần thêm **ít nhất 1 trong 2** API keys sau:
+- `REPLICATE_API_TOKEN` - Khuyến nghị (miễn phí $5/tháng)
+- `REMOVE_BG_API_KEY` - Alternative (50 requests/tháng miễn phí)
+
+**Nếu không thêm**, tool sẽ báo lỗi: "Background removal service is not configured"
+
+Xem hướng dẫn chi tiết:
+- [REPLICATE_API_SETUP.md](./REPLICATE_API_SETUP.md)
+- [REMOVE_BG_API_SETUP.md](./REMOVE_BG_API_SETUP.md)
+
 ## ✅ Checklist
-- [ ] 10 environment variables đã được thêm
+- [ ] 10-12 environment variables đã được thêm (tùy chọn: thêm REPLICATE_API_TOKEN hoặc REMOVE_BG_API_KEY)
 - [ ] Đã redeploy project
 - [ ] Login hoạt động bình thường
 - [ ] Không còn lỗi "Internal server error"
+- [ ] Remove Background tool hoạt động (nếu đã thêm API keys)
