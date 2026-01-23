@@ -61,18 +61,18 @@ function AllToolsButton({ t }: { t: any }) {
             e.stopPropagation();
             setIsOpen(!isOpen);
           }}
-          className="flex items-center justify-center gap-1 px-3 py-2 text-sm font-bold text-foreground bg-transparent hover:bg-accent/60 rounded-lg transition-all active:scale-95 touch-manipulation min-h-[44px] min-w-[44px] h-11 w-auto sm:w-auto sm:h-auto cursor-pointer"
+          className="flex items-center justify-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 text-sm font-bold text-foreground bg-transparent hover:bg-accent/60 rounded-lg transition-all active:scale-95 touch-manipulation min-h-[40px] sm:min-h-[44px] min-w-[40px] sm:min-w-[44px] h-9 sm:h-11 w-auto cursor-pointer"
           style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
         >
-          <span className="whitespace-nowrap text-base font-extrabold">{t['ui.allTools'] || 'EXPLORE TOOLS'}</span>
-          <ChevronDown className="h-4 w-4 flex-shrink-0" />
+          <span className="whitespace-nowrap text-xs sm:text-base font-extrabold">{t['ui.allTools'] || 'EXPLORE TOOLS'}</span>
+          <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
         </button>
       </div>
 
       {isOpen && (
         <div className="fixed inset-0 z-[500] flex items-start justify-center px-3 sm:px-6 py-4 pointer-events-auto">
-          <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+          <div
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setIsOpen(false)}
             onTouchStart={() => setIsOpen(false)}
           />
@@ -258,7 +258,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-[100] w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm transition-colors duration-300">
       <div className="container flex h-20 items-center px-4 md:px-8 relative justify-between">
-        
+
         {/* MOBILE/IPAD LAYOUT: Logo (left) | AllToolsButton (center) | Buttons (right) */}
         <div className="flex-1 flex items-center justify-between xl:hidden">
           {/* Logo - Bên trái trên mobile */}
@@ -271,20 +271,20 @@ export function Header() {
                 if (typeof window !== 'undefined') window.location.href = '/';
               }}
             >
-              <FilezenLogo 
-                className="h-auto max-h-12 w-[100px]" 
+              <FilezenLogo
+                className="h-auto max-h-8 w-[60px] sm:max-h-12 sm:w-[100px]"
                 animated={false}
               />
             </Link>
           </div>
 
-          {/* Nút All Tools - Ở giữa trên mobile */}
-          <div className="flex-1 flex items-center justify-center">
+          {/* Nút All Tools - Ở giữa, thu nhỏ trên mobile */}
+          <div className="flex flex-1 items-center justify-center px-1 sm:px-2">
             <AllToolsButton t={t} />
           </div>
 
-          {/* PHẢI - Buttons trên mobile */}
-          <div className="flex items-center gap-1 flex-shrink-0">
+          {/* PHẢI - Buttons trên mobile - giảm gap xuống 0.5 (2px) cho mobile nhỏ */}
+          <div className="flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
             <ModeToggle />
             {!userLoading && (
               <>
@@ -331,7 +331,7 @@ export function Header() {
                           <Link href="/settings">
                             <Button variant="ghost" className="w-full justify-start text-sm">
                               <Settings className="h-4 w-4 mr-2" />
-                              {t['settings'] || 'Settings'}
+                              {t['settings'] || 'Cài đặt'}
                             </Button>
                           </Link>
                           <Button
@@ -343,7 +343,7 @@ export function Header() {
                             }}
                           >
                             <LogOut className="h-4 w-4 mr-2" />
-                            {t['logout'] || 'Logout'}
+                            {t['logout'] || 'Đăng xuất'}
                           </Button>
                         </div>
                       </div>
@@ -392,8 +392,8 @@ export function Header() {
                   sideOffset={0}
                 >
                   <div className="p-5 pb-2 border-b border-border bg-background rounded-t-xl flex justify-center">
-                    <FilezenLogo 
-                      className="h-auto max-h-10 w-[110px] sm:w-[150px]" 
+                    <FilezenLogo
+                      className="h-auto max-h-10 w-[110px] sm:w-[150px]"
                       animated={false}
                     />
                   </div>
@@ -496,8 +496,8 @@ export function Header() {
                 >
                   <div className="flex items-center justify-between p-4 border-b border-border">
                     <div className="flex items-center gap-3">
-                      <FilezenLogo 
-                        className="h-8 w-auto" 
+                      <FilezenLogo
+                        className="h-8 w-auto"
                         animated={false}
                       />
                     </div>
@@ -530,7 +530,7 @@ export function Header() {
           <div className="flex items-center gap-1.5 md:gap-3 ml-auto flex-shrink-0 relative z-20">
             {/* NÚT DARK/LIGHT MODE - ĐÃ THÊM */}
             <ModeToggle />
-            
+
             {!userLoading && (
               <>
                 {user ? (
@@ -623,8 +623,8 @@ export function Header() {
               if (typeof window !== 'undefined') window.location.href = '/';
             }}
           >
-            <FilezenLogo 
-              className="h-auto max-h-16 md:max-h-20 lg:max-h-[72px] w-[140px] md:w-[180px] lg:w-[260px]" 
+            <FilezenLogo
+              className="h-auto max-h-16 md:max-h-20 lg:max-h-[72px] w-[140px] md:w-[180px] lg:w-[260px]"
               animated={true}
             />
           </Link>

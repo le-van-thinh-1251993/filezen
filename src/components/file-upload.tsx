@@ -76,7 +76,7 @@ export function FileUpload({
       toast.error("Please upload at least one file.");
       return;
     }
-    
+
     files.forEach((file) => {
       formData.append("files", file);
     });
@@ -132,10 +132,13 @@ export function FileUpload({
             <div
               {...getRootProps()}
               className={cn(
-                "flex flex-col items-center justify-center text-center p-10 rounded-lg cursor-pointer",
-                isDragActive ? "bg-primary/10 border-primary" : "bg-secondary/50"
-              )}
-            >
+                "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-all",
+                "hover:border-primary hover:bg-primary/5",
+                isDragActive
+                  ? "border-primary bg-primary/10 scale-[1.02]"
+                  : "border-border bg-background",
+                className
+              )}    >
               <input {...getInputProps()} />
               <UploadCloud className="h-12 w-12 text-muted-foreground mb-4" />
               <p className="font-semibold">{t.dragDrop}</p>
@@ -145,8 +148,8 @@ export function FileUpload({
             </div>
           ) : (
             <div className="space-y-4">
-                {files.map((file) => (
-                  <div key={file.preview} className="flex items-center justify-between p-2 bg-muted/50 rounded-lg">
+              {files.map((file) => (
+                <div key={file.preview} className="flex items-center justify-between p-2 bg-muted/50 rounded-lg">
                   <div className="flex items-center gap-3">
                     <FileIcon className="h-6 w-6 text-muted-foreground" />
                     <span className="font-medium text-sm truncate max-w-xs">{file.name}</span>

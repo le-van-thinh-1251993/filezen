@@ -73,8 +73,7 @@
   "successTitle": "Thành công!",
   "successDescription": "Tệp của bạn đã sẵn sàng để tải xuống.",
   "downloadFile": "Tải tệp",
-  "processAnother": "Xử lý tệp khác"
-  ,
+  "processAnother": "Xử lý tệp khác",
   "ui.use_tool": "Sử dụng công cụ",
   "tools.pdf.merge.title": "Gộp PDF",
   "tools.pdf.merge.description": "Gộp nhiều tệp PDF thành một tài liệu duy nhất.",
@@ -94,8 +93,7 @@
   "tools.pdf.edit.submit": "Áp dụng thay đổi",
   "noToolsFoundTitle": "Không tìm thấy công cụ",
   "noToolsFoundDescription": "Chúng tôi không tìm thấy công cụ nào phù hợp với tìm kiếm của bạn.",
-  "clearSearch": "Xóa tìm kiếm"
-  ,
+  "clearSearch": "Xóa tìm kiếm",
   "ui.search_placeholder": "Tìm công cụ (ví dụ: 'Nén PDF', 'Thay đổi kích thước')",
   "ui.found_results_in": "Tìm thấy kết quả trong {count} danh mục",
   "category.pdf": "Công cụ PDF",
@@ -505,8 +503,7 @@
   "ui.placeholder.selectQuality": "Chọn chất lượng",
   "ui.option.encode": "Mã hóa (Văn bản → Base64)",
   "ui.option.decode": "Giải mã (Base64 → Văn bản)",
-  "ui.default_tool_description": "Xử lý tệp của bạn hiệu quả với công cụ chuyên dụng của chúng tôi."
-  ,
+  "ui.default_tool_description": "Xử lý tệp của bạn hiệu quả với công cụ chuyên dụng của chúng tôi.",
   "login": "Đăng nhập",
   "signup": "Đăng ký",
   "ui.new": "Mới",
@@ -516,7 +513,7 @@
   "ui.words": "từ",
   "ui.file": "tệp",
   "ui.kb": "KB",
-  "auth.loginTitle": "Đăng nhập vào tài khoản của bạn",
+  "auth.loginTitle": "Đăng nhập tài khoản",
   "auth.signupTitle": "Tạo tài khoản của bạn",
   "auth.dontHaveAccount": "Chưa có tài khoản?",
   "auth.haveAccount": "Đã có tài khoản?",
@@ -587,8 +584,7 @@
   "settings.passwordChangeError": "Có lỗi xảy ra khi đổi mật khẩu",
   "settings.changing": "Đang đổi...",
   "settings.passwordHint": "Mật khẩu phải có ít nhất 8 ký tự",
-  "settings.oauthOnlyMessage": "Bạn đang sử dụng đăng nhập OAuth. Không thể đổi mật khẩu cho tài khoản chỉ dùng OAuth."
-  ,
+  "settings.oauthOnlyMessage": "Bạn đang sử dụng đăng nhập OAuth. Không thể đổi mật khẩu cho tài khoản chỉ dùng OAuth.",
   "all_tools_title": "Tất cả công cụ",
   "all_tools_description": "Tìm kiếm và duyệt bộ sưu tập đầy đủ các tiện ích PDF, Ảnh và Văn bản.",
   "home.hero_title": "Mọi công cụ bạn cần để làm việc với tệp",

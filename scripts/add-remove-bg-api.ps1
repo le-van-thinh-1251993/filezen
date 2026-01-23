@@ -66,3 +66,8 @@ Write-Host "1. Restart dev server (Ctrl+C then npm run dev)" -ForegroundColor Wh
 Write-Host "2. Test tool at: /tools/image/remove-background" -ForegroundColor White
 Write-Host "========================================" -ForegroundColor Cyan
 
+
+
+
+
+

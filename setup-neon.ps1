@@ -82,3 +82,8 @@ Write-Host "   2. Add DATABASE_URL vào Vercel/Railway env vars"
 Write-Host ""
 
 
+
+
+
+
+

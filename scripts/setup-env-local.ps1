@@ -58,3 +58,8 @@ if ($response -eq "Y" -or $response -eq "y") {
     Start-Process $editor .env.local
 }
 
+
+
+
+
+
