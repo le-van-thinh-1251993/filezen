@@ -1,81 +1,74 @@
 "use client";
 
-import { ToolLayout } from "@/components/tool-layout";
-import { Scissors } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { useRef, useEffect, useState } from "react";
+import { Split } from "lucide-react";
+import { ClientToolLayout } from "@/components/client-tool-layout";
+import { useLanguage } from "@/components/language-context";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
 
 export default function SplitExcelPage() {
-  const [splitMode, setSplitMode] = useState("bySheet");
-  const [rowsPerFile, setRowsPerFile] = useState("100");
+  const { t } = useLanguage();
+  const processorRef = useRef<any>(null);
+  const [splitType, setSplitType] = useState<"sheets" | "rows">("sheets");
+  const [rowsPerFile, setRowsPerFile] = useState(1000);
+
+  useEffect(() => {
+    import('@/lib/client-processing/processors/excel').then(({ ExcelSplitProcessor }) => {
+      processorRef.current = new ExcelSplitProcessor();
+    });
+  }, []);
+
+  if (!processorRef.current) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
-    <ToolLayout
-      title="Split Excel File"
-      description="Split Excel files by sheets or by number of rows"
-      actionEndpoint="/api/tools/excel/split-excel"
-          accept={{
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-            "application/vnd.ms-excel": [".xls"],
-          }}
-          multiple={false}
-          submitButtonText="Split Excel File"
-          submitButtonIcon={Scissors}
-        >
-          <Card>
-            <CardContent className="p-6 space-y-6">
-              <div className="space-y-3">
-                <Label className="text-base font-semibold">Split Mode</Label>
-                <RadioGroup
-                  value={splitMode}
-                  onValueChange={setSplitMode}
-                  name="splitMode"
-                  className="flex flex-col gap-3"
-                >
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="bySheet" id="bySheet" />
-                    <Label htmlFor="bySheet" className="cursor-pointer font-normal">
-                      By Sheet (one file per sheet)
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="byRows" id="byRows" />
-                    <Label htmlFor="byRows" className="cursor-pointer font-normal">
-                      By Rows (split large sheets into smaller files)
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </div>
+    <ClientToolLayout
+      title={t['tools.excel.split.title'] || 'Split Excel'}
+      description={t['tools.excel.split.description'] || 'Split Excel files by sheets or row count.'}
+      processor={processorRef.current}
+      accept={{
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+        "application/vnd.ms-excel": [".xls"]
+      }}
+      multiple={false}
+      submitButtonText={t['tools.excel.split.submit'] || 'Split File'}
+      submitButtonIcon={Split}
+      downloadFilename="split-result"
+      processOptions={{ splitType, rowsPerFile }}
+    >
+      <div className="space-y-4 border-t pt-4">
+        <Label className="text-base">Split Method</Label>
+        <RadioGroup value={splitType} onValueChange={(v) => setSplitType(v as any)} className="space-y-3">
+          <div className="flex items-start space-x-3 space-y-0">
+            <RadioGroupItem value="sheets" id="s-sheets" className="mt-1" />
+            <div className="grid gap-1.5 leading-none">
+              <Label htmlFor="s-sheets" className="font-semibold cursor-pointer">Split by Sheets</Label>
+              <p className="text-sm text-muted-foreground">Save every sheet as a separate Excel file.</p>
+            </div>
+          </div>
+          <div className="flex items-start space-x-3 space-y-0">
+            <RadioGroupItem value="rows" id="s-rows" className="mt-1" />
+            <div className="grid gap-1.5 leading-none">
+              <Label htmlFor="s-rows" className="font-semibold cursor-pointer">Split by Rows</Label>
+              <p className="text-sm text-muted-foreground">Break data into multiple files with specific row count.</p>
+            </div>
+          </div>
+        </RadioGroup>
 
-              {splitMode === "byRows" && (
-                <div className="space-y-2">
-                  <Label htmlFor="rowsPerFile">Rows per file</Label>
-                  <Input
-                    id="rowsPerFile"
-                    name="rowsPerFile"
-                    type="number"
-                    min="10"
-                    max="10000"
-                    value={rowsPerFile}
-                    onChange={(e) => setRowsPerFile(e.target.value)}
-                    placeholder="100"
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    Number of rows to include in each file (10-10000)
-                  </p>
-                </div>
-              )}
-
-              {/* Hidden inputs to pass mode and rowsPerFile values */}
-              <input type="hidden" name="mode" value={splitMode} />
-              {splitMode === "byRows" && (
-                <input type="hidden" name="rowsPerFile" value={rowsPerFile} />
-              )}
-            </CardContent>
-          </Card>
-        </ToolLayout>
+        {splitType === 'rows' && (
+          <div className="pl-7 max-w-xs">
+            <Label>Rows per file</Label>
+            <Input
+              type="number"
+              min={1}
+              value={rowsPerFile}
+              onChange={e => setRowsPerFile(parseInt(e.target.value) || 1000)}
+              className="mt-1"
+            />
+          </div>
+        )}
+      </div>
+    </ClientToolLayout>
   );
 }

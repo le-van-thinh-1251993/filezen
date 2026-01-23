@@ -1,99 +1,36 @@
 "use client";
 
-import { useState } from "react";
-import { ToolLayout } from "@/components/tool-layout";
+import { useRef, useEffect } from "react";
+import { FileType } from "lucide-react";
+import { ClientToolLayout } from "@/components/client-tool-layout";
 import { useLanguage } from "@/components/language-context";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Card, CardContent } from "@/components/ui/card";
 
-export default function ExcelToPdfPage() {
+export default function ExcelToPDFPage() {
   const { t } = useLanguage();
-  const [outputFormat, setOutputFormat] = useState("pdf");
+  const processorRef = useRef<any>(null);
 
-  const getActionEndpoint = () => {
-    switch (outputFormat) {
-      case "pdf":
-        return "/api/excel/to-pdf";
-      case "word":
-        return "/api/excel/to-word";
-      case "html":
-        return "/api/tools/excel/to-html";
-      case "csv":
-        return "/api/excel/convert";
-      case "json":
-        return "/api/excel/to-json";
-      case "text":
-        return "/api/word/convert"; // Reuse word convert endpoint
-      default:
-        return "/api/excel/to-pdf";
-    }
-  };
+  useEffect(() => {
+    import('@/lib/client-processing/processors/excel').then(({ ExcelToPDFProcessor }) => {
+      processorRef.current = new ExcelToPDFProcessor();
+    });
+  }, []);
 
-  const getSubmitButtonText = () => {
-    const formatNames: Record<string, string> = {
-      pdf: "PDF",
-      word: "Word",
-      html: "HTML",
-      csv: "CSV",
-      json: "JSON",
-      text: "Text",
-    };
-    return `Convert to ${formatNames[outputFormat]}`;
-  };
+  if (!processorRef.current) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
-    <ToolLayout
-      title={t['tools.excel.toPdf.title'] || 'Excel Converter'}
-      description={t['tools.excel.toPdf.description'] || 'Convert Excel spreadsheets (.xlsx, .xls, .csv) to PDF, Word, HTML, CSV, JSON, or Text format.'}
+    <ClientToolLayout
+      title={t['tools.excel.toPdf.title'] || 'Excel to PDF'}
+      description={t['tools.excel.toPdf.description'] || 'Convert Excel spreadsheets to professional PDF documents.'}
+      processor={processorRef.current}
       accept={{
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-        "application/vnd.ms-excel": [".xls"],
-        "text/csv": [".csv"],
+        "application/vnd.ms-excel": [".xls"]
       }}
-      actionEndpoint={getActionEndpoint()}
       multiple={false}
-      submitButtonText={getSubmitButtonText()}
-    >
-      <Card>
-        <CardContent className="p-6 space-y-4">
-          <div className="space-y-3">
-            <Label className="text-base font-semibold">Output Format</Label>
-            <RadioGroup
-              value={outputFormat}
-              onValueChange={setOutputFormat}
-              name="outputFormat"
-              className="flex flex-wrap gap-x-6 gap-y-3"
-            >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="pdf" id="pdf" />
-                <Label htmlFor="pdf" className="cursor-pointer">PDF (.pdf)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="word" id="word" />
-                <Label htmlFor="word" className="cursor-pointer">Word (.docx)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="html" id="html" />
-                <Label htmlFor="html" className="cursor-pointer">HTML (.html)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="csv" id="csv" />
-                <Label htmlFor="csv" className="cursor-pointer">CSV (.csv)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="json" id="json" />
-                <Label htmlFor="json" className="cursor-pointer">JSON (.json)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="text" id="text" />
-                <Label htmlFor="text" className="cursor-pointer">Text (.txt)</Label>
-              </div>
-            </RadioGroup>
-            <input type="hidden" name="outputFormat" value={outputFormat} />
-          </div>
-        </CardContent>
-      </Card>
-    </ToolLayout>
+      submitButtonText={t['tools.excel.toPdf.submit'] || 'Convert to PDF'}
+      submitButtonIcon={FileType}
+      downloadFilename="converted-spreadsheet"
+      processOptions={{ orientation: 'portrait', pageSize: 'a4' }}
+    />
   );
 }

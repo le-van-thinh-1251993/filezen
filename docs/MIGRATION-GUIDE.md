@@ -58,10 +58,12 @@ npm install --save \
   jspdf-autotable@3.8.2 \
   xlsx@0.20.3 \
   mammoth@1.7.2 \
-  browser-image-compression@2.0.2 \
-  papaparse@5.4.1 \
-  diff@5.2.0 \
   qrcode@1.5.3
+
+# Removed/Replaced dependencies (Custom implementations used for performance):
+# - browser-image-compression (replaced with Canvas API)
+# - papaparse (replaced with custom CSV parser)
+# - diff (replaced with Myers diff algorithm)
 
 # Dev dependencies
 npm install --save-dev \
