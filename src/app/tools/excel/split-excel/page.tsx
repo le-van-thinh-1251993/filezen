@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Split } from "lucide-react";
 import { ClientToolLayout } from "@/components/client-tool-layout";
 import { useLanguage } from "@/components/language-context";
@@ -10,23 +10,23 @@ import { Input } from "@/components/ui/input";
 
 export default function SplitExcelPage() {
   const { t } = useLanguage();
-  const processorRef = useRef<any>(null);
+  const [processor, setProcessor] = useState<any>(null);
   const [splitType, setSplitType] = useState<"sheets" | "rows">("sheets");
   const [rowsPerFile, setRowsPerFile] = useState(1000);
 
   useEffect(() => {
     import('@/lib/client-processing/processors/excel').then(({ ExcelSplitProcessor }) => {
-      processorRef.current = new ExcelSplitProcessor();
+      setProcessor(new ExcelSplitProcessor());
     });
   }, []);
 
-  if (!processorRef.current) return <div className="p-10 text-center">Loading processor...</div>;
+  if (!processor) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
     <ClientToolLayout
       title={t['tools.excel.split.title'] || 'Split Excel'}
       description={t['tools.excel.split.description'] || 'Split Excel files by sheets or row count.'}
-      processor={processorRef.current}
+      processor={processor}
       accept={{
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
         "application/vnd.ms-excel": [".xls"]

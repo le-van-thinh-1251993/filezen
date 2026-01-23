@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Merge } from "lucide-react";
 import { ClientToolLayout } from "@/components/client-tool-layout";
 import { useLanguage } from "@/components/language-context";
@@ -9,22 +9,22 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 export default function MergeExcelPage() {
   const { t } = useLanguage();
-  const processorRef = useRef<any>(null);
+  const [processor, setProcessor] = useState<any>(null);
   const [mergeType, setMergeType] = useState<"sheets" | "rows">("sheets");
 
   useEffect(() => {
     import('@/lib/client-processing/processors/excel').then(({ ExcelMergeProcessor }) => {
-      processorRef.current = new ExcelMergeProcessor();
+      setProcessor(new ExcelMergeProcessor());
     });
   }, []);
 
-  if (!processorRef.current) return <div className="p-10 text-center">Loading processor...</div>;
+  if (!processor) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
     <ClientToolLayout
       title={t['tools.excel.merge.title'] || 'Merge Excel'}
       description={t['tools.excel.merge.description'] || 'Combine multiple Excel files into one workbook.'}
-      processor={processorRef.current}
+      processor={processor}
       accept={{
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
         "application/vnd.ms-excel": [".xls"]

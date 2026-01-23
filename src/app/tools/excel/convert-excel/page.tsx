@@ -1,100 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { ToolLayout } from "@/components/tool-layout";
-import { FileSpreadsheet } from "lucide-react";
-import ExcelPreview from "@/features/excel/components/ExcelPreview";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Card, CardContent } from "@/components/ui/card";
+import { useState, useEffect } from "react";
+import { Copy } from "lucide-react";
+import { ClientToolLayout } from "@/components/client-tool-layout";
+import { useLanguage } from "@/components/language-context";
 
-export default function ExcelToCsvPage() {
-  const [outputFormat, setOutputFormat] = useState("csv");
+export default function ExcelToCSVPage() {
+  const { t } = useLanguage();
+  const [processor, setProcessor] = useState<any>(null);
 
-  const getActionEndpoint = () => {
-    switch (outputFormat) {
-      case "csv":
-        return "/api/excel/convert";
-      case "json":
-        return "/api/excel/to-json";
-      case "pdf":
-        return "/api/excel/to-pdf";
-      case "html":
-        return "/api/tools/excel/to-html";
-      case "word":
-        return "/api/excel/to-word";
-      case "text":
-        return "/api/word/convert";
-      default:
-        return "/api/excel/convert";
-    }
-  };
+  useEffect(() => {
+    import('@/lib/client-processing/processors/excel').then(({ ExcelToCSVProcessor }) => {
+      setProcessor(new ExcelToCSVProcessor());
+    });
+  }, []);
 
-  const getSubmitButtonText = () => {
-    const formatNames: Record<string, string> = {
-      csv: "CSV",
-      json: "JSON",
-      pdf: "PDF",
-      html: "HTML",
-      word: "Word",
-      text: "Text",
-    };
-    return `Convert to ${formatNames[outputFormat]}`;
-  };
+  if (!processor) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
-    <ToolLayout
-      title="Excel Converter"
-      description="Convert your spreadsheet (.xlsx, .xls) files to CSV, JSON, PDF, HTML, Word, or Text format."
-      actionEndpoint={getActionEndpoint()}
-      accept={{ 
+    <ClientToolLayout
+      title={t['tools.excel.csv.title'] || 'Excel to CSV'}
+      description={t['tools.excel.csv.description'] || 'Convert Excel spreadsheets to CSV format.'}
+      processor={processor}
+      accept={{
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
         "application/vnd.ms-excel": [".xls"]
       }}
       multiple={false}
-      submitButtonText={getSubmitButtonText()}
-      submitButtonIcon={FileSpreadsheet}
-    >
-      <Card>
-        <CardContent className="p-6 space-y-4">
-          <div className="space-y-3">
-            <Label className="text-base font-semibold">Output Format</Label>
-            <RadioGroup
-              value={outputFormat}
-              onValueChange={setOutputFormat}
-              name="outputFormat"
-              className="flex flex-wrap gap-x-6 gap-y-3"
-            >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="csv" id="csv" />
-                <Label htmlFor="csv" className="cursor-pointer">CSV (.csv)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="json" id="json" />
-                <Label htmlFor="json" className="cursor-pointer">JSON (.json)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="pdf" id="pdf" />
-                <Label htmlFor="pdf" className="cursor-pointer">PDF (.pdf)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="html" id="html" />
-                <Label htmlFor="html" className="cursor-pointer">HTML (.html)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="word" id="word" />
-                <Label htmlFor="word" className="cursor-pointer">Word (.docx)</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="text" id="text" />
-                <Label htmlFor="text" className="cursor-pointer">Text (.txt)</Label>
-              </div>
-            </RadioGroup>
-            <input type="hidden" name="outputFormat" value={outputFormat} />
-          </div>
-        </CardContent>
-      </Card>
-      <ExcelPreview fileUrl={undefined} />
-    </ToolLayout>
+      submitButtonText={t['tools.excel.csv.submit'] || 'Convert to CSV'}
+      submitButtonIcon={Copy}
+      downloadFilename="converted"
+    />
   );
 }

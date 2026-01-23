@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Wand2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -14,12 +14,12 @@ export default function EditImagePage() {
   const [flip, setFlip] = useState("none");
   const [brightness, setBrightness] = useState(0);
   const [contrast, setContrast] = useState(0);
-  const processorRef = useRef<any>(null);
+  const [processor, setProcessor] = useState<any>(null);
 
   useEffect(() => {
     // Dynamic import the processor
     import('@/lib/client-processing/processors/image').then(({ ImageEditProcessor }) => {
-      processorRef.current = new ImageEditProcessor();
+      setProcessor(new ImageEditProcessor());
     });
   }, []);
 
@@ -32,13 +32,13 @@ export default function EditImagePage() {
     return ops;
   };
 
-  if (!processorRef.current) return <div className="p-10 text-center">Loading processor...</div>;
+  if (!processor) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
     <ClientToolLayout
       title={t['tools.image.edit.title'] || 'Edit Image'}
       description={t['tools.image.edit.description'] || 'Rotate, flip, and apply filters to your images.'}
-      processor={processorRef.current}
+      processor={processor}
       accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
       multiple={false}
       submitButtonText={t['tools.image.edit.submit'] || 'Apply Changes'}

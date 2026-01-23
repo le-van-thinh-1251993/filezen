@@ -1,39 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { ToolLayout } from "@/components/tool-layout";
-import { FileText } from "lucide-react";
-import WordPreview from "@/features/word/components/WordPreview";
-import { useLanguage } from "@/components/language-context"; 
+import { useState, useEffect } from "react";
+import { Copy } from "lucide-react";
+import { ClientToolLayout } from "@/components/client-tool-layout";
+import { useLanguage } from "@/components/language-context";
 
 export default function WordToTextPage() {
   const { t } = useLanguage();
-  const [extractedText, setExtractedText] = useState<string | undefined>(undefined);
+  const [processor, setProcessor] = useState<any>(null);
 
-  const handleSuccess = (result: any) => {
-    if (result.text) {
-      setExtractedText(result.text);
-    }
-  };
+  useEffect(() => {
+    import('@/lib/client-processing/processors/word').then(({ WordToTextProcessor }) => {
+      setProcessor(new WordToTextProcessor());
+    });
+  }, []);
+
+  if (!processor) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
-    <ToolLayout
-      title={t['tools.word.extract.title'] || 'Document to Text'}
-      description={t['tools.word.extract.description'] || 'Extract text content from Word (.docx), PDF, Excel (.xlsx, .xls), and Text (.txt) files.'}
-      actionEndpoint="/api/word/convert"
+    <ClientToolLayout
+      title={t['tools.word.extract.title'] || 'Word to Text'}
+      description={t['tools.word.extract.description'] || 'Extract plain text from Word documents.'}
+      processor={processor}
       accept={{
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
-        "application/pdf": [".pdf"],
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-        "application/vnd.ms-excel": [".xls"],
-        "text/plain": [".txt"]
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
       }}
       multiple={false}
-      submitButtonText={t['tools.word.convert.submit'] || 'Extract Text'}
-      submitButtonIcon={FileText}
-      onSuccess={handleSuccess}
-    >
-      <WordPreview text={extractedText} />
-    </ToolLayout>
+      submitButtonText={t['tools.word.extract.submit'] || 'Extract Text'}
+      submitButtonIcon={Copy}
+      downloadFilename="extracted-text"
+    />
   );
 }

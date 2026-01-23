@@ -1,105 +1,35 @@
 "use client";
 
-import { useState } from "react";
-import { ToolLayout } from "@/components/tool-layout";
+import { useState, useEffect } from "react";
+import { Copy } from "lucide-react";
+import { ClientToolLayout } from "@/components/client-tool-layout";
 import { useLanguage } from "@/components/language-context";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Card, CardContent } from "@/components/ui/card";
 
-export default function ExcelToJsonPage() {
+export default function ExcelToJSONPage() {
   const { t } = useLanguage();
-  const [outputFormat, setOutputFormat] = useState("json");
+  const [processor, setProcessor] = useState<any>(null);
 
-  const getActionEndpoint = () => {
-    switch (outputFormat) {
-      case "json":
-        return "/api/excel/to-json";
-      case "csv":
-        return "/api/excel/convert";
-      case "pdf":
-        return "/api/excel/to-pdf";
-      case "html":
-        return "/api/tools/excel/to-html";
-      case "word":
-        return "/api/excel/to-word";
-      case "text":
-        return "/api/word/convert";
-      default:
-        return "/api/excel/to-json";
-    }
-  };
+  useEffect(() => {
+    import('@/lib/client-processing/processors/excel').then(({ ExcelToJSONProcessor }) => {
+      setProcessor(new ExcelToJSONProcessor());
+    });
+  }, []);
 
-  const getSubmitButtonText = () => {
-    const formatNames: Record<string, string> = {
-      json: "JSON",
-      csv: "CSV",
-      pdf: "PDF",
-      html: "HTML",
-      word: "Word",
-      text: "Text",
-    };
-    return `Convert to ${formatNames[outputFormat]}`;
-  };
+  if (!processor) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
-    <div className="container mx-auto py-6 px-4">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">{t['tools.excel.toJson.title'] || 'Excel Converter'}</h1>
-
-        <ToolLayout
-          title=""
-          description=""
-          accept={{
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-            "application/vnd.ms-excel": [".xls"],
-            "text/csv": [".csv"],
-          }}
-          actionEndpoint={getActionEndpoint()}
-          multiple={false}
-          submitButtonText={getSubmitButtonText()}
-        >
-          <Card>
-            <CardContent className="p-6 space-y-4">
-              <div className="space-y-3">
-                <Label className="text-base font-semibold">Output Format</Label>
-                <RadioGroup
-                  value={outputFormat}
-                  onValueChange={setOutputFormat}
-                  name="outputFormat"
-                  className="flex flex-wrap gap-x-6 gap-y-3"
-                >
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="json" id="json" />
-                    <Label htmlFor="json" className="cursor-pointer">JSON (.json)</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="csv" id="csv" />
-                    <Label htmlFor="csv" className="cursor-pointer">CSV (.csv)</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="pdf" id="pdf" />
-                    <Label htmlFor="pdf" className="cursor-pointer">PDF (.pdf)</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="html" id="html" />
-                    <Label htmlFor="html" className="cursor-pointer">HTML (.html)</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="word" id="word" />
-                    <Label htmlFor="word" className="cursor-pointer">Word (.docx)</Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="text" id="text" />
-                    <Label htmlFor="text" className="cursor-pointer">Text (.txt)</Label>
-                  </div>
-                </RadioGroup>
-                <input type="hidden" name="outputFormat" value={outputFormat} />
-              </div>
-            </CardContent>
-          </Card>
-        </ToolLayout>
-      </div>
-    </div>
+    <ClientToolLayout
+      title={t['tools.excel.toJson.title'] || 'Excel to JSON'}
+      description={t['tools.excel.toJson.description'] || 'Convert Excel spreadsheets to JSON format.'}
+      processor={processor}
+      accept={{
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+        "application/vnd.ms-excel": [".xls"]
+      }}
+      multiple={false}
+      submitButtonText={t['tools.excel.toJson.submit'] || 'Convert to JSON'}
+      submitButtonIcon={Copy}
+      downloadFilename="converted"
+    />
   );
 }

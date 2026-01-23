@@ -1,27 +1,27 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Image } from "lucide-react";
 import { ClientToolLayout } from "@/components/client-tool-layout";
 import { useLanguage } from "@/components/language-context";
 
 export default function PDFToImagePage() {
   const { t } = useLanguage();
-  const processorRef = useRef<any>(null);
+  const [processor, setProcessor] = useState<any>(null);
 
   useEffect(() => {
     import('@/lib/client-processing/processors/pdf').then(({ PDFToImageProcessor }) => {
-      processorRef.current = new PDFToImageProcessor();
+      setProcessor(new PDFToImageProcessor());
     });
   }, []);
 
-  if (!processorRef.current) return <div className="p-10 text-center">Loading processor...</div>;
+  if (!processor) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
     <ClientToolLayout
       title={t['tools.pdf.toImage.title'] || 'PDF to Image'}
       description={t['tools.pdf.toImage.description'] || 'Convert PDF pages to high-quality images.'}
-      processor={processorRef.current}
+      processor={processor}
       accept={{ "application/pdf": [".pdf"] }}
       multiple={false}
       submitButtonText={t['tools.pdf.toImage.submit'] || 'Convert to Images'}

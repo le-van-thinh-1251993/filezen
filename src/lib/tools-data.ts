@@ -4,8 +4,8 @@ import type { ToolCategory } from "./types";
 export * from "./types";
 
 // Import đủ bộ icon
-import { 
-  PdfIcon, WordIcon, ExcelIcon, ImageIcon, TextIcon, GeneratorIcon, 
+import {
+  PdfIcon, WordIcon, ExcelIcon, ImageIcon, TextIcon, GeneratorIcon,
   MergeIcon, SplitIcon, CompressIcon, EditIcon, ResizeIcon,
   CsvIcon, LetterIcon, Base64Icon, JsonIcon, LinkIcon,
   PdfToImageIcon, ImageToPdfIcon, ConvertImageIcon, BeautifyScreenshotIcon,
@@ -19,7 +19,7 @@ export const toolCategories: ToolCategory[] = [
     name: "PDF Tools",
     nameKey: "category.pdf",
     icon: PdfIcon,
-    color: "#e53e3e", 
+    color: "#e53e3e",
     tools: [
       {
         name: "PDF to Word",
@@ -184,6 +184,7 @@ export const toolCategories: ToolCategory[] = [
         icon: Copy,
         description: "Find duplicate text lines in Word documents.",
         descriptionKey: "tools.word.duplicate.description",
+        isNew: true,
       },
     ],
   },

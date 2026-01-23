@@ -1,46 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { ToolLayout } from "@/components/tool-layout";
-import { FileText } from "lucide-react";
-import DuplicatePreview from "@/features/word/components/DuplicatePreview";
-
-interface DuplicateInfo {
-  text: string;
-  lines: number[];
-  count: number;
-}
+import { useState, useEffect } from "react";
+import { Copy } from "lucide-react";
+import { ClientToolLayout } from "@/components/client-tool-layout";
+import { useLanguage } from "@/components/language-context";
 
 export default function TextDuplicatePage() {
-  const [duplicates, setDuplicates] = useState<DuplicateInfo[] | undefined>(undefined);
+  const { t } = useLanguage();
+  const [processor, setProcessor] = useState<any>(null);
 
-  const handleSuccess = (result: any) => {
-    console.log("Duplicate result:", result);
-    if (result.duplicates) {
-      setDuplicates(result.duplicates);
-    } else {
-      setDuplicates([]);
-    }
-  };
+  useEffect(() => {
+    import('@/lib/client-processing/processors/word').then(({ TextDuplicateProcessor }) => {
+      setProcessor(new TextDuplicateProcessor());
+    });
+  }, []);
+
+  if (!processor) return <div className="p-10 text-center">Loading processor...</div>;
 
   return (
-    <ToolLayout
-      title="Text Duplicate Finder"
-      description="Find duplicate text lines in documents (.txt, .docx, .xlsx, .pdf)."
-      actionEndpoint="/api/word/duplicates"
+    <ClientToolLayout
+      title={t['tools.word.duplicate.title'] || 'Text Duplicate Finder'}
+      description={t['tools.word.duplicate.description'] || 'Find duplicate lines in a Word document.'}
+      processor={processor}
       accept={{
-        "text/plain": [".txt"],
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-        "application/vnd.ms-excel": [".xls"],
-        "application/pdf": [".pdf"],
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"]
       }}
       multiple={false}
-      submitButtonText="Find Duplicates"
-      submitButtonIcon={FileText}
-      onSuccess={handleSuccess}
-    >
-      <DuplicatePreview duplicates={duplicates} />
-    </ToolLayout>
+      submitButtonText={t['tools.word.duplicate.submit'] || 'Find Duplicates'}
+      submitButtonIcon={Copy}
+      downloadFilename="duplicates"
+    />
   );
 }
