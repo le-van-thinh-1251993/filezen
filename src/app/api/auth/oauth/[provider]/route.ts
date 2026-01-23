@@ -5,10 +5,10 @@ import { generateRequestId } from "@/lib/logger";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: Promise<{ provider: string }> | { provider: string } }
+  { params }: { params: Promise<{ provider: string }> }
 ) {
   try {
-    const resolvedParams = params instanceof Promise ? await params : params;
+    const resolvedParams = await params;
     const provider = resolvedParams.provider.toLowerCase() as OAuthProvider;
 
     // Validate provider
@@ -25,12 +25,12 @@ export async function GET(
     // Check if OAuth credentials are configured
     const config = getOAuthConfig(provider);
     if (!config.clientId || !config.clientSecret) {
-      const envVarName = provider === "google" 
+      const envVarName = provider === "google"
         ? "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"
         : provider === "facebook"
-        ? "FACEBOOK_CLIENT_ID and FACEBOOK_CLIENT_SECRET"
-        : "MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET";
-      
+          ? "FACEBOOK_CLIENT_ID and FACEBOOK_CLIENT_SECRET"
+          : "MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET";
+
       const requestId = generateRequestId();
       return createErrorResponse(
         "OAUTH_002",

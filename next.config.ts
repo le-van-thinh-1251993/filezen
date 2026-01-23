@@ -2,16 +2,17 @@
 import path from "path";
 import type { NextConfig } from "next";
 
+const withBundleAnalyzer = require('@next/bundle-analyzer')({
+  enabled: process.env.ANALYZE === 'true',
+});
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  // Pin Turbopack root to this project to avoid picking parent lockfiles
   turbopack: {
     root: path.join(__dirname),
   },
-  // Webpack configuration - merge all webpack settings
   webpack: (config, { isServer }) => {
     if (!isServer) {
-      // Client-side: ignore Puppeteer and configure transformers
       config.resolve.fallback = {
         ...config.resolve.fallback,
         puppeteer: false,
@@ -19,21 +20,57 @@ const nextConfig: NextConfig = {
         path: false,
         crypto: false,
       };
-      
-      // Handle @xenova/transformers for client-side
-      // Make it external or handle it properly
+
       config.resolve.alias = {
         ...config.resolve.alias,
         '@xenova/transformers': require.resolve('@xenova/transformers'),
       };
+
+      // Bundle Optimization for Week 3 Migration
+      config.optimization.splitChunks = {
+        chunks: 'all',
+        cacheGroups: {
+          default: false,
+          vendors: false,
+          pdfProcessing: {
+            test: /[\\/]node_modules[\\/](pdf-lib|pdfjs-dist)[\\/]/,
+            name: 'pdf-processing',
+            priority: 20,
+            chunks: 'all',
+          },
+          excelProcessing: {
+            test: /[\\/]node_modules[\\/](xlsx)[\\/]/,
+            name: 'excel-processing',
+            priority: 20,
+            chunks: 'all',
+          },
+          wordProcessing: {
+            test: /[\\/]node_modules[\\/](mammoth|docx)[\\/]/,
+            name: 'word-processing',
+            priority: 20,
+            chunks: 'all',
+          },
+          imageProcessing: {
+            test: /[\\/]node_modules[\\/](browser-image-compression|sharp|canvas)[\\/]/,
+            name: 'image-processing',
+            priority: 20,
+            chunks: 'all',
+          },
+          // Common vendor chunk
+          commons: {
+            name: 'commons',
+            minChunks: 2,
+            priority: 10,
+          },
+        },
+      };
+
     } else {
-      // Server-side: make Puppeteer optional and ignore pdfjs-dist worker files
       config.externals = config.externals || [];
       config.externals.push({
         puppeteer: "commonjs puppeteer",
       });
-      
-      // Ignore pdfjs-dist worker files in server-side builds
+
       config.resolve.alias = {
         ...config.resolve.alias,
         'pdfjs-dist/build/pdf.worker.min.mjs': false,
@@ -46,5 +83,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withBundleAnalyzer(nextConfig);
+
+
 // Xóa withNextIntl wrapper

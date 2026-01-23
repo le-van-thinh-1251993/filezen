@@ -10,12 +10,14 @@ import { getClientIp } from "@/lib/auth";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: Promise<{ provider: string }> | { provider: string } }
+  { params }: { params: Promise<{ provider: string }> }
 ) {
   return withLogging<any>(req, async (req, { requestId, logger }) => {
+    // Resolve params outside try/catch to ensure availability
+    const resolvedParams = await params;
+    const provider = resolvedParams.provider.toLowerCase() as OAuthProvider;
+
     try {
-      const resolvedParams = params instanceof Promise ? await params : params;
-      const provider = resolvedParams.provider.toLowerCase() as OAuthProvider;
 
       // Validate provider
       if (!["google", "facebook", "microsoft"].includes(provider)) {
@@ -53,10 +55,10 @@ export async function GET(
       const stateParts = state.split("|");
       const actualState = stateParts[0];
       const returnUrlFromState = stateParts[1] ? decodeURIComponent(stateParts[1]) : null;
-      
+
       const storedState = req.cookies.get(`oauth_state_${provider}`)?.value;
       const storedReturnUrl = req.cookies.get(`oauth_return_${provider}`)?.value || returnUrlFromState || "/";
-      
+
       if (!storedState || storedState !== actualState) {
         logger.warn("OAuth state mismatch", { provider });
         return NextResponse.redirect(
@@ -86,7 +88,7 @@ export async function GET(
 
       // Get return URL (where user was before login)
       const returnUrl = storedReturnUrl || "/";
-      
+
       // Clear state cookies
       const response = NextResponse.redirect(new URL(returnUrl, req.url));
       response.cookies.delete(`oauth_state_${provider}`);
@@ -97,8 +99,7 @@ export async function GET(
 
       return response;
     } catch (error: any) {
-      const resolvedParams = params instanceof Promise ? await params : params;
-      const providerName = resolvedParams?.provider || "unknown";
+      const providerName = provider || "unknown";
       logger.error("OAuth callback error", {
         error: error.message,
         stack: error.stack,

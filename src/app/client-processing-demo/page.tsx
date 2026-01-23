@@ -4,8 +4,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Link from 'next/link';
 import { CheckCircle2, Circle } from 'lucide-react';
 
+interface ToolItem {
+    name: string;
+    path?: string;
+    done: boolean;
+    note?: string;
+}
+
 export default function ClientProcessingDemoPage() {
-    const tools = [
+    const tools: { category: string; items: ToolItem[] }[] = [
         {
             category: 'Text Tools',
             items: [

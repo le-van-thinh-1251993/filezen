@@ -15,6 +15,7 @@ const FEATURED_TOOLS = [
   { categoryId: "pdf-tools", toolName: "Split PDF" },
   { categoryId: "image-tools", toolName: "Image to PDF" },
   { categoryId: "pdf-tools", toolName: "Edit PDF" },
+  { categoryId: "word-tools", toolName: "Text Duplicate Finder" },
 ];
 
 export function ToolsGrid() {
@@ -31,7 +32,7 @@ export function ToolsGrid() {
     const tool = category.tools.find(t => t.name === toolName);
     return tool ? { ...tool, category } : null;
   });
-  
+
   const featuredTools = featuredToolsRaw.filter((tool): tool is FeaturedTool => {
     return tool !== null && tool !== undefined;
   });
@@ -42,14 +43,14 @@ export function ToolsGrid() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {featuredTools.map((tool) => {
             const localizedName = tool.nameKey ? (t[tool.nameKey] || tool.name) : tool.name;
-            const localizedDesc = tool.descriptionKey 
+            const localizedDesc = tool.descriptionKey
               ? (t[tool.descriptionKey] || tool.description || "")
               : (tool.description || "");
 
             return (
-              <Link 
-                href={tool.href} 
-                key={tool.name} 
+              <Link
+                href={tool.href}
+                key={tool.name}
                 className="group block h-full"
               >
                 <Card className="h-full shadow-sm hover:shadow-xl hover:border-blue-200 hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden border-slate-200">

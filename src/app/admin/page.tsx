@@ -1,54 +1,23 @@
 import { prisma } from "@/lib/prisma";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminDashboardContent } from "@/components/admin/admin-dashboard-content";
+import { getDateRange, type DateRange } from "@/lib/date-utils";
 
-type DateRange = "today" | "week" | "month" | "year" | "all";
 
-function getDateRange(range: DateRange): { start: Date | null; end: Date | null } {
-  const now = new Date();
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-  
-  switch (range) {
-    case "today":
-      return {
-        start: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0),
-        end,
-      };
-    case "week":
-      const weekStart = new Date(now);
-      weekStart.setDate(now.getDate() - now.getDay()); // Start of week (Sunday)
-      weekStart.setHours(0, 0, 0, 0);
-      return { start: weekStart, end };
-    case "month":
-      return {
-        start: new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0),
-        end,
-      };
-    case "year":
-      return {
-        start: new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0),
-        end,
-      };
-    case "all":
-    default:
-      return { start: null, end: null };
-  }
-}
 
-// Export helper for use in other modules
-export { getDateRange, type DateRange };
+
 
 async function getDashboardStats(dateRange: DateRange = "all") {
   const { start, end } = getDateRange(dateRange);
-  
+
   // Build date filter for queries
-  const dateFilter = start && end 
+  const dateFilter = start && end
     ? { gte: start, lte: end }
     : start
-    ? { gte: start }
-    : end
-    ? { lte: end }
-    : undefined;
+      ? { gte: start }
+      : end
+        ? { lte: end }
+        : undefined;
   const [
     totalUsers,
     sessionsToday,
@@ -111,29 +80,29 @@ async function getDashboardStats(dateRange: DateRange = "all") {
     prisma.job.count(
       dateFilter ? { where: { createdAt: dateFilter } } : undefined
     ),
-    prisma.job.count({ 
-      where: { 
+    prisma.job.count({
+      where: {
         status: "success",
         ...(dateFilter ? { createdAt: dateFilter } : {}),
-      } 
+      }
     }),
-    prisma.job.count({ 
-      where: { 
+    prisma.job.count({
+      where: {
         status: "failed",
         ...(dateFilter ? { createdAt: dateFilter } : {}),
-      } 
+      }
     }),
-    prisma.job.count({ 
-      where: { 
+    prisma.job.count({
+      where: {
         status: "queued",
         ...(dateFilter ? { createdAt: dateFilter } : {}),
-      } 
+      }
     }),
-    prisma.job.count({ 
-      where: { 
+    prisma.job.count({
+      where: {
         status: "processing",
         ...(dateFilter ? { createdAt: dateFilter } : {}),
-      } 
+      }
     }),
   ]);
 
@@ -148,7 +117,7 @@ async function getDashboardStats(dateRange: DateRange = "all") {
       .map((s) => s.userId)
       .filter((id): id is string => id !== null)
   ).size;
-  
+
   // Active users in selected date range
   const activeUsersInRange = new Set(
     sessionsInRange
@@ -187,22 +156,20 @@ async function getDashboardStats(dateRange: DateRange = "all") {
 export default async function AdminDashboardPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ dateRange?: string }> | { dateRange?: string };
+  searchParams: Promise<{ dateRange?: string }>;
 }) {
   // Admin session is checked in AdminLayoutWrapper (client-side)
   // For server-side data fetching, we still need to verify session
   // But we'll let the layout wrapper handle the redirect
-  
-  // Handle both Promise and direct object (Next.js 15+ uses Promise)
-  const resolvedSearchParams = searchParams instanceof Promise 
-    ? await searchParams 
-    : searchParams || {};
+
+  // Handle Promise (Next.js 15+ REQUIRES searchParams to be a Promise)
+  const resolvedSearchParams = await searchParams;
   const dateRange = (resolvedSearchParams?.dateRange as DateRange) || "all";
-  
+
   // Fetch stats - handle errors outside of JSX
   let stats;
   let error: Error | null = null;
-  
+
   try {
     stats = await getDashboardStats(dateRange);
   } catch (err) {

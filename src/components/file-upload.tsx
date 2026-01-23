@@ -18,6 +18,7 @@ interface FileUploadProps {
   submitButtonText?: string;
   submitButtonIcon?: LucideIcon;
   children?: React.ReactNode;
+  className?: string;
 }
 
 export function FileUpload({
@@ -27,6 +28,7 @@ export function FileUpload({
   submitButtonText = "Process",
   submitButtonIcon: SubmitIcon = FileIcon,
   children,
+  className,
 }: FileUploadProps) {
   const [files, setFiles] = useState<FileWithPreview[]>([]);
   const [result, setResult] = useState<ActionResult | null>(null);

@@ -23,7 +23,7 @@ export class ExcelToJSONProcessor extends BaseProcessor<ExcelToJSONOptions, obje
             throw new Error(`Sheet "${sheetName}" not found`);
         }
 
-        const json = XLSX.utils.sheet_to_json(worksheet);
+        const json = XLSX.utils.sheet_to_json(worksheet) as object[];
 
         this.updateProgress({ stage: 'done', progress: 100, message: 'Hoàn thành!' });
         return json;

@@ -1,5 +1,5 @@
 export interface ProcessingProgress {
-    stage: 'reading' | 'processing' | 'generating' | 'done' | 'error';
+    stage: 'reading' | 'processing' | 'generating' | 'finalizing' | 'done' | 'error';
     progress: number; // 0-100
     message: string;
     currentFile?: string;

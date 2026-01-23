@@ -34,13 +34,10 @@ export class WordToHTMLProcessor extends BaseProcessor<File, string> {
     }
 }
 
-export interface DuplicateResult {
-    lines: string[];
-    count: number;
-}
 
-export class TextDuplicateProcessor extends BaseProcessor<File, DuplicateResult> {
-    async process(file: File): Promise<DuplicateResult> {
+
+export class TextDuplicateProcessor extends BaseProcessor<File, string> {
+    async process(file: File): Promise<string> {
         this.updateProgress({ stage: 'reading', progress: 20, message: 'Reading file...' });
 
         const arrayBuffer = await readFileAsArrayBuffer(file);
@@ -61,9 +58,10 @@ export class TextDuplicateProcessor extends BaseProcessor<File, DuplicateResult>
 
         this.updateProgress({ stage: 'done', progress: 100, message: 'Completed!' });
 
-        return {
-            lines: duplicates,
-            count: duplicates.length
-        };
+        if (duplicates.length === 0) {
+            return "No duplicate lines found.";
+        }
+
+        return `Found ${duplicates.length} duplicate lines:\n\n` + duplicates.join('\n');
     }
 }

@@ -37,6 +37,9 @@ export class PDFToImageProcessor extends BaseProcessor<PDFToImageOptions, PDFToI
         const filenames: string[] = [];
         const baseName = options.file.name.replace('.pdf', '');
 
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d')!;
+
         for (let i = 0; i < pagesToProcess.length; i++) {
             this.checkAborted();
 
@@ -54,11 +57,11 @@ export class PDFToImageProcessor extends BaseProcessor<PDFToImageOptions, PDFToI
             const page = await pdf.getPage(pageNum);
             const viewport = page.getViewport({ scale: options.scale });
 
-            const canvas = document.createElement('canvas');
-            const context = canvas.getContext('2d')!;
+            // Resize canvas for current page
             canvas.width = viewport.width;
             canvas.height = viewport.height;
 
+            // @ts-ignore
             await page.render({
                 canvasContext: context,
                 viewport: viewport
@@ -75,13 +78,17 @@ export class PDFToImageProcessor extends BaseProcessor<PDFToImageOptions, PDFToI
                 );
             });
 
-            // Cleanup
-            canvas.width = 0;
-            canvas.height = 0;
+            // Release PDF page resources
+            // @ts-ignore
+            if (page.cleanup) page.cleanup();
 
             images.push(blob);
             filenames.push(`${baseName}_page_${pageNum}.${options.format}`);
         }
+
+        // Final cleanup
+        canvas.width = 0;
+        canvas.height = 0;
 
         this.updateProgress({ stage: 'done', progress: 100, message: 'Hoàn thành!' });
         return { images, filenames };

@@ -7,7 +7,7 @@ import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useLanguage } from "@/components/language-context";
-import mammoth from "mammoth"; 
+import mammoth from "mammoth";
 
 import {
   DndContext,
@@ -56,7 +56,7 @@ export function FileUploader({
 }: FileUploaderProps) {
   // 2. Sử dụng hook để lấy từ điển t
   const { t } = useLanguage();
-  
+
   const [previews, setPreviews] = useState<Map<string, string>>(new Map());
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -68,7 +68,7 @@ export function FileUploader({
           return new Map();
         });
       }
-      
+
       const newFilesWithId = acceptedFiles.map(file => ({ file, id: uuidv4() }));
       setFiles(prevFiles => multiple ? [...prevFiles, ...newFilesWithId] : newFilesWithId);
 
@@ -82,11 +82,21 @@ export function FileUploader({
     }
   }, [multiple, setFiles]);
 
+  // Track active URLs for cleanup on unmount
+  const previewsRef = React.useRef<Set<string>>(new Set());
+
+  // Update ref whenever previews change (side effect)
+  useEffect(() => {
+    // We don't cleanup here to avoid revoking valid URLs during updates
+    previews.forEach(url => previewsRef.current.add(url));
+  }, [previews]);
+
+  // Cleanup only on unmount
   useEffect(() => {
     return () => {
-      previews.forEach(url => URL.revokeObjectURL(url));
+      previewsRef.current.forEach(url => URL.revokeObjectURL(url));
     };
-  }, [previews]);
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -108,7 +118,9 @@ export function FileUploader({
     setFiles(newFiles);
     setPreviews(prev => {
       const newPreviews = new Map(prev);
-      URL.revokeObjectURL(newPreviews.get(fileId)!);
+      const url = newPreviews.get(fileId)!;
+      URL.revokeObjectURL(url);
+      previewsRef.current.delete(url);
       newPreviews.delete(fileId);
       return newPreviews;
     });
@@ -155,8 +167,8 @@ export function FileUploader({
               <>
                 <p className="font-medium text-muted-foreground">{t.dragDrop}</p>
                 <p className="text-sm text-muted-foreground">
-                    {/* Hiển thị text phù hợp tùy vào việc cho phép upload nhiều file hay 1 file */}
-                    {multiple ? t.uploadMultiple : t.uploadSingle}
+                  {/* Hiển thị text phù hợp tùy vào việc cho phép upload nhiều file hay 1 file */}
+                  {multiple ? t.uploadMultiple : t.uploadSingle}
                 </p>
               </>
             )}
@@ -174,9 +186,9 @@ export function FileUploader({
           >
             <div className="space-y-4">
               {files.map((file) => (
-                <SortableFileItem 
-                  key={file.id} 
-                  fileWithId={file} 
+                <SortableFileItem
+                  key={file.id}
+                  fileWithId={file}
                   previewUrl={previews.get(file.id) || ""}
                   onRemove={removeFile}
                   onImageLoad={onImageLoad}

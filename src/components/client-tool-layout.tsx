@@ -69,7 +69,7 @@ export function ClientToolLayout({
         }
     };
 
-    const handleDownload = () => {
+    const handleDownload = async () => {
         if (!result) return;
 
         // Determine if result is Blob, Uint8Array, or object
@@ -85,15 +85,56 @@ export function ClientToolLayout({
             else if (blob.type.includes('zip')) extension = '.zip';
         } else if (result instanceof Uint8Array) {
             // Assume PDF for now as most Uint8Array returns are PDF, but ideally should be configurable
-            blob = new Blob([result], { type: 'application/pdf' });
+            blob = new Blob([result as any], { type: 'application/pdf' });
             extension = '.pdf';
-        } else if (result.images && Array.isArray(result.images)) {
-            // Handle multi-file output (like PDF to Image) - simple zip or individual download?
-            // For simplicity in this layout, we just alert
-            alert("Multiple files ready. Please implement specific download handler.");
-            return;
+        } else if ((result as any).images && Array.isArray((result as any).images) && (result as any).filenames) {
+            // Handle multi-file output (like PDF to Image) - Zip them
+            try {
+                const JSZip = (await import('jszip')).default;
+                const zip = new JSZip();
+                const images = (result as any).images as Blob[];
+                const filenames = (result as any).filenames as string[];
+
+                images.forEach((img, i) => {
+                    zip.file(filenames[i] || `image_${i}.png`, img);
+                });
+
+                blob = await zip.generateAsync({ type: 'blob' });
+                extension = '.zip';
+            } catch (error) {
+                console.error("Error creating zip:", error);
+                alert("Failed to create zip file.");
+                return;
+            }
+        } else if ((result as any).pdfs && Array.isArray((result as any).pdfs) && (result as any).filenames) {
+            // Handle PDF Split
+            try {
+                const JSZip = (await import('jszip')).default;
+                const zip = new JSZip();
+                const pdfs = (result as any).pdfs as Uint8Array[];
+                const filenames = (result as any).filenames as string[];
+
+                pdfs.forEach((pdfBytes, i) => {
+                    zip.file(filenames[i] || `document_${i}.pdf`, pdfBytes);
+                });
+
+                blob = await zip.generateAsync({ type: 'blob' });
+                extension = '.zip';
+            } catch (error) {
+                console.error("Error creating zip:", error);
+                alert("Failed to create zip file.");
+                return;
+            }
+        } else if (typeof result === 'string') {
+            if (result.trim().toLowerCase().startsWith('<html') || result.trim().toLowerCase().startsWith('<!doctype html')) {
+                blob = new Blob([result], { type: 'text/html' });
+                extension = '.html';
+            } else {
+                blob = new Blob([result], { type: 'text/plain' });
+                extension = '.txt';
+            }
         } else {
-            // Fallback for objects/text
+            // Fallback for objects
             blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
             extension = '.json';
         }
