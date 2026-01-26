@@ -17,6 +17,7 @@ import { PremiumBadge, ToolBadge } from "@/components/ui/badges";
 import { PdfIcon } from "./custom-icons";
 import { useLanguage } from "@/components/language-context";
 import { FilezenLogo } from "./filezen-logo";
+import { isToolNew } from "@/lib/utils/tool-utils";
 
 function AllToolsButton({ t }: { t: any }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -119,7 +120,7 @@ function AllToolsButton({ t }: { t: any }) {
                             <Code className="h-5 w-5 text-primary flex-shrink-0" />
                           )}
                           <span className="flex-1">{(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}</span>
-                          {(((tool as any).badge) || ((tool as any).isNew)) && (
+                          {(((tool as any).badge) || isToolNew(tool.createdAt)) && (
                             <ToolBadge className="px-1.5 py-0.5 text-[10px]">{(tool as any).badge || (t['ui.new'] || 'New')}</ToolBadge>
                           )}
                           {(tool as any).isPremium && <PremiumBadge className="px-1.5 py-0.5 text-[10px]" />}
@@ -178,7 +179,7 @@ function MobileCategory({ category, IconToUse, t, setIsMobileMenuOpen }: any) {
                 )}
                 <div className="flex items-center gap-1 flex-wrap">
                   <span className="text-sm text-foreground break-words whitespace-normal">{(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}</span>
-                  {(((tool as any).badge) || ((tool as any).isNew)) && (
+                  {(((tool as any).badge) || isToolNew(tool.createdAt)) && (
                     <ToolBadge className="px-1.5 py-0.5 text-[10px]">{(tool as any).badge || (t['ui.new'] || 'New')}</ToolBadge>
                   )}
                   {(tool as any).isPremium && <PremiumBadge className="px-1.5 py-0.5 text-[10px]" />}

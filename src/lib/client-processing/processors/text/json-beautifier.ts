@@ -10,7 +10,7 @@ export class JSONBeautifierProcessor extends BaseProcessor<string, string> {
 
             this.updateProgress({ stage: 'done', progress: 100, message: 'Hoàn thành!' });
             return beautified;
-        } catch (error) {
+        } catch {
             throw new Error('Invalid JSON format');
         }
     }

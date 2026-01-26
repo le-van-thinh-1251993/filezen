@@ -24,7 +24,7 @@ export class QRCodeProcessor extends BaseProcessor<QRCodeOptions, string> {
 
             this.updateProgress({ stage: 'done', progress: 100, message: 'Hoàn thành!' });
             return dataUrl;
-        } catch (error) {
+        } catch {
             throw new Error('Failed to generate QR code');
         }
     }

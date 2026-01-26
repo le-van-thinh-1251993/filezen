@@ -13,7 +13,7 @@ export class Base64Processor extends BaseProcessor<{ text: string; mode: 'encode
             } else {
                 result = decodeURIComponent(escape(atob(text)));
             }
-        } catch (error) {
+        } catch {
             throw new Error(`Invalid ${mode === 'encode' ? 'text' : 'Base64 string'}`);
         }
 

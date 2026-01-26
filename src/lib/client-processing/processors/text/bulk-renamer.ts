@@ -66,7 +66,7 @@ export class BulkRenamerProcessor extends BaseProcessor<{ files: File[]; options
                     try {
                         const regex = new RegExp(options.regexPattern, 'g');
                         newName = name.replace(regex, options.regexReplacement || '');
-                    } catch (error) {
+                    } catch {
                         throw new Error('Invalid regex pattern');
                     }
                 }

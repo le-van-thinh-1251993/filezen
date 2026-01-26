@@ -54,6 +54,10 @@ export class ImageResizeProcessor extends BaseProcessor<ResizeOptions, Blob> {
         canvas.width = 0;
         canvas.height = 0;
 
+        // Clear image source to release memory
+        img.src = '';
+        img.remove();
+
         this.updateProgress({ stage: 'done', progress: 100, message: 'Hoàn thành!' });
         return blob;
     }

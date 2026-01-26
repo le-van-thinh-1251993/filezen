@@ -44,6 +44,23 @@ type FileUploaderProps = {
   multiple?: boolean;
 };
 
+// Helper để tạo chuỗi mô tả các định dạng file được chấp nhận
+function getAcceptDescription(accept: Record<string, string[]>): string {
+  if (!accept) return "All files";
+
+  // Lấy tất cả extensions từ values của object accept
+  const extensions = Object.values(accept).flat();
+
+  if (extensions.length === 0) return "All files";
+
+  // Loại bỏ dấu chấm, chuyển sang chữ hoa và lọc trùng lặp
+  const uniqueExtensions = Array.from(new Set(
+    extensions.map(ext => ext.replace('.', '').toUpperCase())
+  ));
+
+  return uniqueExtensions.join(", ");
+}
+
 export function FileUploader({
   name,
   files = [],
@@ -93,8 +110,9 @@ export function FileUploader({
 
   // Cleanup only on unmount
   useEffect(() => {
+    const currentPreviews = previewsRef.current;
     return () => {
-      previewsRef.current.forEach(url => URL.revokeObjectURL(url));
+      currentPreviews.forEach(url => URL.revokeObjectURL(url));
     };
   }, []);
 
@@ -170,6 +188,10 @@ export function FileUploader({
                   {/* Hiển thị text phù hợp tùy vào việc cho phép upload nhiều file hay 1 file */}
                   {multiple ? t.uploadMultiple : t.uploadSingle}
                 </p>
+                <div className="mt-2 text-xs text-muted-foreground/70 bg-muted/50 px-3 py-1 rounded-full">
+                  {/* Hiển thị danh sách file được chấp nhận */}
+                  {t['ui.supports'] || 'Supports'}: {getAcceptDescription(accept)}
+                </div>
               </>
             )}
           </div>
@@ -200,14 +222,17 @@ export function FileUploader({
             </div>
           </SortableContext>
         </DndContext>
-      )}
-      {files.length > 0 && (
-        <Button type="button" variant="outline" className="w-full" onClick={open}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          {multiple ? (t.addMoreFiles || "Add More Files") : (t.changeFile || "Change File")}
-        </Button>
-      )}
-    </div>
+      )
+      }
+      {
+        files.length > 0 && (
+          <Button type="button" variant="outline" className="w-full" onClick={open}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            {multiple ? (t.addMoreFiles || "Add More Files") : (t.changeFile || "Change File")}
+          </Button>
+        )
+      }
+    </div >
   );
 }
 

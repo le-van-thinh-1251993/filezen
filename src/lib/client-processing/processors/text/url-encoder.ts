@@ -12,7 +12,7 @@ export class URLEncoderProcessor extends BaseProcessor<{ text: string; mode: 'en
             } else {
                 result = decodeURIComponent(text);
             }
-        } catch (error) {
+        } catch {
             throw new Error(`Invalid ${mode === 'encode' ? 'text' : 'encoded URL'}`);
         }
 

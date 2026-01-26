@@ -11,9 +11,10 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
-import { toolCategories } from "@/lib/tools-data"; 
+import { toolCategories } from "@/lib/tools-data";
 import { useLanguage } from "@/components/language-context";
-import { ListItem } from "./main-nav-client"; // Import ListItem đã được tái cấu trúc
+import { ListItem } from "./main-nav-client";
+import { isToolNew } from "@/lib/utils/tool-utils";
 
 export function MainNav() {
   const { t } = useLanguage();
@@ -29,7 +30,7 @@ export function MainNav() {
             </NavigationMenuLink>
           </Link>
         </NavigationMenuItem>
-        
+
         {/* Lặp qua các nhóm (PDF, Image, Word...) */}
         {toolCategories.map((category) => (
           <NavigationMenuItem key={category.id}>
@@ -48,8 +49,8 @@ export function MainNav() {
                     title={(tool as any).nameKey ? (t[(tool as any).nameKey] || tool.name) : tool.name}
                     href={tool.href}
                     icon={tool.icon || category.icon} // Dùng icon của tool hoặc icon nhóm
-                    isNew={tool.isNew} // Pass isNew directly
-                    isPremium={tool.isPremium} // Pass isPremium directly
+                    isNew={isToolNew(tool.createdAt)}
+                    isPremium={tool.isPremium}
                   >
                     {/* Mô tả ngắn (nếu có) */}
                     {(tool as any).descriptionKey ? (t[(tool as any).descriptionKey] || tool.description || (t['ui.default_tool_description'] || "Online tool to process your files.")) : (tool.description || (t['ui.default_tool_description'] || "Online tool to process your files."))}

@@ -62,7 +62,7 @@ export function parseCSV(text: string): Record<string, string>[] {
 }
 
 // Mimic PapaParse interface partially
-export default {
+const SimpleCSV = {
     parse: (text: string, config: { header?: boolean, skipEmptyLines?: boolean, complete?: (results: { data: any[] }) => void, error?: (err: any) => void }) => {
         try {
             const data = parseCSV(text);
@@ -76,3 +76,6 @@ export default {
         }
     }
 };
+
+export default SimpleCSV;
+

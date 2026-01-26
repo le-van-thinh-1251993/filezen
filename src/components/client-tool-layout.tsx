@@ -33,7 +33,7 @@ export function ClientToolLayout({
     children,
     downloadFilename = "processed-file"
 }: ClientToolLayoutProps) {
-    const { t } = useLanguage();
+    useLanguage();
     const [files, setFiles] = useState<FileWithId[]>([]);
     const [selectedFiles, setSelectedFiles] = useState<Set<FileWithId>>(new Set());
     const [progress, setProgress] = useState<any>(null);

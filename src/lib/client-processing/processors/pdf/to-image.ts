@@ -61,7 +61,7 @@ export class PDFToImageProcessor extends BaseProcessor<PDFToImageOptions, PDFToI
             canvas.width = viewport.width;
             canvas.height = viewport.height;
 
-            // @ts-ignore
+            // @ts-expect-error: render method signature mismatch in types
             await page.render({
                 canvasContext: context,
                 viewport: viewport
@@ -79,7 +79,7 @@ export class PDFToImageProcessor extends BaseProcessor<PDFToImageOptions, PDFToI
             });
 
             // Release PDF page resources
-            // @ts-ignore
+            // @ts-expect-error: cleanup method missing from type definition
             if (page.cleanup) page.cleanup();
 
             images.push(blob);
@@ -89,6 +89,11 @@ export class PDFToImageProcessor extends BaseProcessor<PDFToImageOptions, PDFToI
         // Final cleanup
         canvas.width = 0;
         canvas.height = 0;
+
+        // Destroy PDF document to release memory
+        if (pdf) {
+            await pdf.destroy();
+        }
 
         this.updateProgress({ stage: 'done', progress: 100, message: 'Hoàn thành!' });
         return { images, filenames };

@@ -53,7 +53,7 @@ export class TextDuplicateProcessor extends BaseProcessor<File, string> {
         });
 
         const duplicates = Array.from(counts.entries())
-            .filter(([_, count]) => count > 1)
+            .filter(([, count]) => count > 1)
             .map(([line, count]) => `${line} (${count} times)`);
 
         this.updateProgress({ stage: 'done', progress: 100, message: 'Completed!' });

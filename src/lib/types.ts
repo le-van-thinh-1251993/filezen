@@ -19,10 +19,11 @@ export type ToolItem = {
   icon: React.ComponentType<{ className?: string }>;
   isPremium?: boolean;
   /** Optional i18n key for the tool's description (e.g. "tools.pdf.split.description") */
-  descriptionKey?: string;
   description?: string;
+  descriptionKey?: string;
   badge?: string;
-  isNew?: boolean;
+  /** ISO date string (YYYY-MM-DD) when tool was created. Badge shows for 30 days. */
+  createdAt?: string;
 };
 
 export type ToolCategory = {

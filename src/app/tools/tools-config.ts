@@ -10,6 +10,11 @@ import {
   Copy,
   FileDown,
   Images,
+  Lock,
+  Stamp,
+  FileSpreadsheet,
+  FileJson,
+  Table,
 } from "lucide-react";
 
 export interface Tool {
@@ -26,7 +31,7 @@ export interface ToolCategory {
   name: string;
   description: string;
   icon: LucideIcon;
-  color: string; // Màu sắc đặc trưng cho category
+  color: string;
   tools: Tool[];
 }
 
@@ -36,7 +41,7 @@ export const toolCategories: ToolCategory[] = [
     name: "PDF Tools",
     description: "A collection of tools to process and manipulate PDF files.",
     icon: FileArchive,
-    color: "hsl(var(--red-600))", // Example: Red for PDF
+    color: "hsl(var(--red-600))",
     tools: [
       {
         name: "PDF to Word",
@@ -74,6 +79,13 @@ export const toolCategories: ToolCategory[] = [
         href: "/tools/pdf/rotate",
         icon: RotateCcw,
       },
+      {
+        name: "Protect PDF",
+        description: "Add password protection to your PDF files.",
+        href: "/tools/pdf/protect-pdf",
+        icon: Lock,
+        badge: "New",
+      },
     ],
   },
   {
@@ -81,7 +93,7 @@ export const toolCategories: ToolCategory[] = [
     name: "Image Tools",
     description: "Tools for converting and editing images.",
     icon: FileImage,
-    color: "hsl(var(--blue-600))", // Example: Blue for Images
+    color: "hsl(var(--blue-600))",
     tools: [
       {
         name: "Convert to JPG",
@@ -107,6 +119,13 @@ export const toolCategories: ToolCategory[] = [
         href: "/tools/image/resize-image",
         icon: Scaling,
       },
+      {
+        name: "Watermark Image",
+        description: "Add text or image watermarks to your photos.",
+        href: "/tools/image/watermark-image",
+        icon: Stamp,
+        badge: "New",
+      },
     ],
   },
   {
@@ -116,6 +135,13 @@ export const toolCategories: ToolCategory[] = [
     icon: FileText,
     color: "hsl(var(--green-600))",
     tools: [
+      {
+        name: "Word to PDF",
+        description: "Convert Word documents (.docx) to PDF.",
+        href: "/tools/word/to-pdf",
+        icon: FileDown,
+        badge: "New",
+      },
       {
         name: "Document to Text",
         description: "Extract text from Word, PDF, Excel, and Text files.",
@@ -130,10 +156,31 @@ export const toolCategories: ToolCategory[] = [
       },
     ],
   },
-  // ... Add other categories like 'JSON Tools', 'Text Tools' etc. here
+  {
+    id: "excel-tools",
+    name: "Excel Tools",
+    description: "Convert and process Excel spreadsheets.",
+    icon: FileSpreadsheet,
+    color: "hsl(var(--emerald-600))",
+    tools: [
+      {
+        name: "CSV to Excel",
+        description: "Convert CSV files to Excel (.xlsx).",
+        href: "/tools/excel/csv-to-excel",
+        icon: Table,
+        badge: "New"
+      },
+      {
+        name: "JSON to Excel",
+        description: "Convert JSON data to Excel spreadsheets.",
+        href: "/tools/excel/json-to-excel",
+        icon: FileJson,
+        badge: "New"
+      }
+    ]
+  }
 ];
 
-// You can also export a flat list of all tools if needed elsewhere
 export const allTools: Tool[] = toolCategories.flatMap(
   (category) => category.tools
 );

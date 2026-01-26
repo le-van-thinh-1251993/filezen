@@ -49,7 +49,7 @@ export class ExcelToPDFProcessor extends BaseProcessor<ExcelToPDFOptions, Uint8A
 
             let page = pdfDoc.addPage();
             const { width, height } = page.getSize();
-            let x = 50;
+            const x = 50;
             let y = height - 50;
 
             // Draw Title
