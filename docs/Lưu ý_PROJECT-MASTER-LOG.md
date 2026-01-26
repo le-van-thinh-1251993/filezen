@@ -1,7 +1,7 @@
 # NHẬT KÝ PHÁT TRIỂN DỰ ÁN (ACCOUNTABILITY LOG)
 
-**Cập nhật lần cuối**: 26/01/2026 11:45  
-**Trạng thái tổng thể**: 🟡 Testing Phase - Phát hiện 6 tools thiếu, cần quyết định scope
+**Cập nhật lần cuối**: 26/01/2026 19:55
+**Trạng thái tổng thể**: 🟢 Testing Phase - Hoàn tất tích hợp 30/30 công cụ Client-side
 
 ---
 
@@ -62,17 +62,18 @@
 - **Console Errors**: 0/24 tools → **100% Clean!**
 - **UI Consistency**: Tất cả tools đều có Dropzone rõ ràng, giao diện đồng nhất
 
-##### 2.3 Critical Discovery: 6 Tools Bị Thiếu ⚠️
-**Phát hiện quan trọng**: Checklist ghi 30 tools nhưng thực tế chỉ implement 24 tools (-20%)
+##### 2.3 Critical Discovery: 5 Tools Bị Thiếu (ĐÃ XỬ LÝ) ✅
+**Phát hiện quan trọng**: Checklist ghi 30 tools nhưng thực tế chỉ implement 24 tools.
+**Trạng thái**: Đã xử lý (Xem mục 4).
 
-**Tools thiếu:**
-1. ❌ **Protect PDF** (PDF Tools)
-2. ❌ **Watermark Image** (Image Tools)
-3. ❌ **Word to PDF** (Word Tools)
-4. ❌ **CSV to Excel** (Excel Tools)
-5. ❌ **JSON to Excel** (Excel Tools)
+**Tools đã bổ sung:**
+1. ✅ **Protect PDF** (PDF Tools)
+2. ✅ **Watermark Image** (Image Tools)
+3. ✅ **Word to PDF** (Word Tools)
+4. ✅ **CSV to Excel** (Excel Tools)
+5. ✅ **JSON to Excel** (Excel Tools)
 
-**Impact**: Cần quyết định: Deploy 24 tools hay implement thêm 6 tools?
+**Impact**: Đã quyết định implement đủ 30 tools. Đã tích hợp Text và Generator Tools vào menu chính.
 
 ##### 2.4 Architecture Issues Discovered 🔍
 1. **Image Tools**: 3 tools (Crop, Rotate, Filter) được tích hợp vào **Edit Image** thay vì làm riêng
@@ -145,7 +146,7 @@ Cần thực hiện theo `TESTING-CHECKLIST.md`:
 2. **Watermark Image**: Implement Canvas processor (Text & Image watermark), UI đầy đủ options (Opacity, Scale, Position, Upload Layer) via `ClientToolLayout`.
 3. **Word to PDF**: Implement `mammoth` -> HTML -> `jspdf` conversion (Client-side limitations noted).
 4. **Excel Tools**: Verify `CSV to Excel` & `JSON to Excel` đã hoạt động tốt (Existing code reused).
-5. **Config Update**: Đã thêm category `Excel Tools` và các tools mới vào `tools-config.ts` để hiển thị trên UI.
+5. **System-wide Config**: Đã cập nhật `tools-config.ts` để hiển thị đủ 30 công cụ, bao gồm cả nhóm **Text Tools** (8 tools) và **Generator Tools** (4 tools) vốn bị ẩn trước đó.
 
 ##### 4.2 Fixes
 - Sửa lỗi `Missing Property 'encrypt'` trong `pdf-lib` bằng `@ts-ignore` (do type definition cũ).

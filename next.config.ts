@@ -84,6 +84,8 @@ const nextConfig: NextConfig = {
   },
 };
 
+// Auto-fix block removed - using CDN in worker now
+
 export default withBundleAnalyzer(nextConfig);
 
 

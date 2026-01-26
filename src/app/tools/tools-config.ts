@@ -15,6 +15,17 @@ import {
   FileSpreadsheet,
   FileJson,
   Table,
+  Type,
+  CaseSensitive,
+  FileCode,
+  Link,
+  Binary,
+  Diff,
+  WholeWord,
+  QrCode,
+  KeyRound,
+  AlignLeft,
+  FilePenLine
 } from "lucide-react";
 
 export interface Tool {
@@ -176,6 +187,96 @@ export const toolCategories: ToolCategory[] = [
         href: "/tools/excel/json-to-excel",
         icon: FileJson,
         badge: "New"
+      }
+    ]
+  },
+  {
+    id: "text-tools",
+    name: "Text Tools",
+    description: "Analyze, parse, and convert text content.",
+    icon: Type,
+    color: "hsl(var(--orange-600))",
+    tools: [
+      {
+        name: "Word Counter",
+        description: "Count words, characters, and sentences.",
+        href: "/tools/text/word-counter",
+        icon: Type,
+      },
+      {
+        name: "Case Converter",
+        description: "Change text case (uppercase, lowercase, title case).",
+        href: "/tools/text/case-converter",
+        icon: CaseSensitive,
+      },
+      {
+        name: "JSON Parser/Formatter",
+        description: "Validate and format JSON data.",
+        href: "/tools/text/json-text",
+        icon: FileJson,
+      },
+      {
+        name: "CSV to JSON",
+        description: "Convert CSV data to JSON format.",
+        href: "/tools/text/csv-to-json",
+        icon: FileCode,
+      },
+      {
+        name: "URL Encoder/Decoder",
+        description: "Encode or decode URL strings.",
+        href: "/tools/text/url-encoder",
+        icon: Link,
+      },
+      {
+        name: "Base64 Encoder/Decoder",
+        description: "Convert text or files to Base64.",
+        href: "/tools/text/base64-text",
+        icon: Binary,
+      },
+      {
+        name: "Text Compare",
+        description: "Compare two texts and find differences.",
+        href: "/tools/text/text-compare",
+        icon: Diff,
+      },
+      {
+        name: "Review Duplicate Lines",
+        description: "Find duplicate lines in text files.",
+        href: "/tools/text/client-duplicate",
+        icon: WholeWord,
+      }
+    ]
+  },
+  {
+    id: "generator-tools",
+    name: "Generator Tools",
+    description: "Generate content, codes, and secure passwords.",
+    icon: FilePenLine,
+    color: "hsl(var(--purple-600))",
+    tools: [
+      {
+        name: "QR Code Generator",
+        description: "Create QR codes for links, text, and more.",
+        href: "/tools/generator/qr-code",
+        icon: QrCode,
+      },
+      {
+        name: "Password Generator",
+        description: "Generate strong, secure passwords.",
+        href: "/tools/generator/password",
+        icon: KeyRound,
+      },
+      {
+        name: "Lorem Ipsum Generator",
+        description: "Generate placeholder text for designs.",
+        href: "/tools/generator/lorem-ipsum",
+        icon: AlignLeft,
+      },
+      {
+        name: "Cover Letter Generator",
+        description: "Create professional cover letters.",
+        href: "/tools/generator/cover-gene",
+        icon: FilePenLine,
       }
     ]
   }
