@@ -79,8 +79,9 @@ export class PDFToImageProcessor extends BaseProcessor<PDFToImageOptions, PDFToI
             });
 
             // Release PDF page resources
-            // @ts-expect-error: cleanup method missing from type definition
-            if (page.cleanup) page.cleanup();
+            if ('cleanup' in page && typeof (page as any).cleanup === 'function') {
+                (page as any).cleanup();
+            }
 
             images.push(blob);
             filenames.push(`${baseName}_page_${pageNum}.${options.format}`);
