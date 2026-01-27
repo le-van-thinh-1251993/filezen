@@ -7,6 +7,9 @@ import { Download } from "lucide-react"; // ⬅️ ĐÃ XÓA Loader2
 import { toast } from "sonner";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { Progress } from "@/components/ui/progress";
+import { useUsageLimit } from "@/hooks/use-usage-limit";
+import { usePathname } from "next/navigation";
+import { LimitReachedModal } from "@/components/limit-reached-modal";
 
 type ActionState = {
   success: boolean;
@@ -44,6 +47,11 @@ export function ToolLayout({
   onSuccess,
   alwaysRenderChildren = false,
 }: ToolLayoutProps) {
+  const pathname = usePathname();
+  const toolId = pathname?.split('/').pop() || 'unknown-tool';
+  const { incrementUsage, checkLimit, reload, role } = useUsageLimit({ toolId });
+  const [showLimitModal, setShowLimitModal] = useState(false);
+  
   const [files, setFiles] = useState<FileWithId[]>([]);
   const [state, setState] = useState<ActionState>({ success: false, error: null, downloadUrl: null });
   const [isUploading, setIsUploading] = useState(false);
@@ -78,6 +86,13 @@ export function ToolLayout({
   const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     console.log("Form submitted - files:", files.length, "accept:", acceptKeys.length);
+    
+    // Check usage limit before processing
+    if (!checkLimit()) {
+      console.log("Usage limit reached");
+      setShowLimitModal(true);
+      return;
+    }
     
     if (isUploading) {
       console.log("Already uploading, ignoring submission");
@@ -164,6 +179,11 @@ export function ToolLayout({
             normalized.downloadUrl = normalized.fallbackUrl;
           }
           setState(normalized);
+          // Increment usage on success
+          incrementUsage().then(() => {
+            console.log('[ToolLayout] Usage incremented, reloading...');
+            reload();
+          });
           if (onSuccess) {
             onSuccess(json);
           }
@@ -210,16 +230,28 @@ export function ToolLayout({
              
              // Check if result has data URI (from new tools)
              if (jsonResult.success && jsonResult.downloadUrl) {
+               console.log('[ToolLayout] Processing successful, incrementing usage...');
                setState(jsonResult);
                if (onSuccess) {
                  onSuccess(jsonResult);
                }
+               // Increment usage on success
+               incrementUsage().then(() => {
+                 console.log('[ToolLayout] Usage incremented, reloading...');
+                 reload();
+               });
              } else if (jsonResult.success && jsonResult.files) {
                // Handle multiple files (split operations)
+               console.log('[ToolLayout] Multiple files processed, incrementing usage...');
                setState(jsonResult);
                if (onSuccess) {
                  onSuccess(jsonResult);
                }
+               // Increment usage on success
+               incrementUsage().then(() => {
+                 console.log('[ToolLayout] Usage incremented, reloading...');
+                 reload();
+               });
              } else {
                setState(jsonResult);
                if (onSuccess) {
@@ -237,6 +269,13 @@ export function ToolLayout({
 
       // Handle binary files (PDF, images, etc.)
       if (xhr.status >= 200 && xhr.status < 300) {
+        console.log('[ToolLayout] Binary file processed successfully, incrementing usage...');
+        // Increment usage on successful file processing
+        incrementUsage().then(() => {
+          console.log('[ToolLayout] Usage incremented, reloading...');
+          reload();
+        });
+        
         const url = window.URL.createObjectURL(blob);
         
         let fileName = "downloaded-file";
@@ -367,6 +406,12 @@ export function ToolLayout({
           )}
         </CardContent>
       </Card>
+      
+      <LimitReachedModal 
+        isOpen={showLimitModal} 
+        onClose={() => setShowLimitModal(false)}
+        role={role}
+      />
     </div>
   );
 }

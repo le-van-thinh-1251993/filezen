@@ -73,7 +73,9 @@ export function ClientToolLayout({
             const output = await processor.process(input);
 
             // Increment usage on success
+            console.log('[handleSubmit] Processing successful, incrementing usage...');
             const incremented = await incrementUsage();
+            console.log('[handleSubmit] Increment result:', incremented);
             if (incremented) {
                 setResult(output);
             } else {

@@ -62,9 +62,12 @@ export function UsageBanner() {
                             {t['usage.signupForMore'] || `Sign up for ${limit === 3 ? '10' : 'more'} uses`} →
                         </Link>
                     ) : remaining <= 2 && (
-                        <p className="text-xs mt-1">
-                            {t['usage.upgradePremium'] || 'Upgrade to Premium for unlimited uses'}
-                        </p>
+                        <Link
+                            href="/settings"
+                            className="inline-block text-xs font-medium underline hover:no-underline mt-1"
+                        >
+                            {t['usage.upgradePremium'] || 'Upgrade to Premium for unlimited uses'} →
+                        </Link>
                     )}
                 </div>
             </div>

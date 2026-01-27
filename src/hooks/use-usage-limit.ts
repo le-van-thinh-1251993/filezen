@@ -28,7 +28,11 @@ export function useUsageLimit({ toolId }: UseUsageLimitProps) {
     });
 
     const isAuthenticated = status === 'authenticated';
-    const isAdmin = session?.user?.role === 'admin' || session?.user?.role === 'super-admin';
+    const userRole = session?.user?.role?.toLowerCase();
+    const isAdmin = userRole === 'admin' || 
+                    userRole === 'super-admin' || 
+                    userRole === 'super_admin' ||
+                    userRole === 'superadmin';
 
     // Load usage
     const loadUsage = useCallback(async () => {
@@ -86,24 +90,34 @@ export function useUsageLimit({ toolId }: UseUsageLimitProps) {
     }, [status, loadUsage]);
 
     const incrementUsage = async () => {
-        if (isAdmin) return true;
+        console.log('[incrementUsage] Starting...', { isAdmin, isAuthenticated, toolId, usage });
+        
+        if (isAdmin) {
+            console.log('[incrementUsage] User is admin, skipping');
+            return true;
+        }
 
         if (!usage.canUse) {
+            console.log('[incrementUsage] Cannot use - limit reached');
             toast.error(`You have reached your daily limit for this tool.`);
             return false;
         }
 
         if (isAuthenticated) {
             // API call
+            console.log('[incrementUsage] Calling API...');
             try {
                 const res = await fetch('/api/usage', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ toolId }),
                 });
+                
+                console.log('[incrementUsage] API response status:', res.status);
 
                 if (res.ok) {
                     const data = await res.json();
+                    console.log('[incrementUsage] API success:', data);
                     setUsage(prev => ({
                         ...prev,
                         count: data.count,
@@ -113,11 +127,12 @@ export function useUsageLimit({ toolId }: UseUsageLimitProps) {
                     return true;
                 } else {
                     const errorData = await res.json();
+                    console.error('[incrementUsage] API error:', errorData);
                     toast.error(errorData.error || 'Failed to update usage');
                     return false;
                 }
             } catch (error) {
-                console.error('Failed to increment usage:', error);
+                console.error('[incrementUsage] Failed to increment usage:', error);
                 return false;
             }
         } else {

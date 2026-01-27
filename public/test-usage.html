@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Usage API</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1a1a1a; color: #00ff00; }
+        button { padding: 10px 20px; margin: 10px; cursor: pointer; }
+        .output { border: 1px solid #00ff00; padding: 15px; margin: 10px 0; }
+        .error { color: #ff0000; }
+        .success { color: #00ff00; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Usage API Test</h1>
+    
+    <button onclick="testGet()">1. Test GET /api/usage</button>
+    <button onclick="testPost()">2. Test POST /api/usage (Increment)</button>
+    <button onclick="testGetAgain()">3. Test GET Again</button>
+    <button onclick="clearOutput()">Clear</button>
+    
+    <div id="output"></div>
+    
+    <script>
+        const toolId = 'compress-pdf';
+        
+        function log(message, type = 'info') {
+            const output = document.getElementById('output');
+            const div = document.createElement('div');
+            div.className = `output ${type}`;
+            div.textContent = typeof message === 'object' ? JSON.stringify(message, null, 2) : message;
+            output.appendChild(div);
+        }
+        
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '';
+        }
+        
+        async function testGet() {
+            try {
+                log('📊 Testing GET /api/usage?toolId=' + toolId);
+                const res = await fetch(`/api/usage?toolId=${toolId}`);
+                const data = await res.json();
+                log('Status: ' + res.status);
+                log(data, res.ok ? 'success' : 'error');
+            } catch (err) {
+                log('Error: ' + err.message, 'error');
+            }
+        }
+        
+        async function testPost() {
+            try {
+                log('➕ Testing POST /api/usage');
+                const res = await fetch('/api/usage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ toolId })
+                });
+                const data = await res.json();
+                log('Status: ' + res.status);
+                log(data, res.ok ? 'success' : 'error');
+            } catch (err) {
+                log('Error: ' + err.message, 'error');
+            }
+        }
+        
+        async function testGetAgain() {
+            await testGet();
+        }
+    </script>
+</body>
+</html>

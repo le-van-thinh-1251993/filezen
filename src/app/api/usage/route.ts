@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 // Limits
 const USER_LIMIT = 10;
-const ADMIN_ROLES = ['admin', 'super-admin', 'superadmin'];
+const ADMIN_ROLES = ['admin', 'super-admin', 'super_admin', 'superadmin', 'SUPER_ADMIN', 'ADMIN'];
 
 export async function GET(request: Request) {
     const session = await auth();
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     }
 
     // Guest: Client-side logic handles this (3/day)
-    if (!session || !session.user) {
+    if (!session || !session.user?.email) {
         return NextResponse.json({
             role: 'guest',
             limit: 3,
@@ -27,10 +27,24 @@ export async function GET(request: Request) {
         });
     }
 
-    const { id: userId, role } = session.user;
+    // Get user from database
+    const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true, role: true }
+    });
+
+    if (!user) {
+        return NextResponse.json({
+            role: 'guest',
+            limit: 3,
+            count: 0
+        });
+    }
+
+    const { id: userId, role } = user;
 
     // Admin: Unlimited
-    if (role && ADMIN_ROLES.includes(role)) {
+    if (role && (ADMIN_ROLES.includes(role) || role === 'SUPER_ADMIN')) {
         return NextResponse.json({
             role: 'admin',
             limit: Infinity,
@@ -67,14 +81,24 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
     const session = await auth();
 
-    if (!session || !session.user) {
+    if (!session || !session.user?.email) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { id: userId, role } = session.user;
+    // Get user from database
+    const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true, role: true }
+    });
+
+    if (!user) {
+        return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    const { id: userId, role } = user;
 
     // Admin: Unlimited, don't track or always success
-    if (role && ADMIN_ROLES.includes(role)) {
+    if (role && (ADMIN_ROLES.includes(role) || role === 'SUPER_ADMIN')) {
         return NextResponse.json({ success: true, remaining: Infinity });
     }
 

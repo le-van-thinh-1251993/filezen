@@ -18,6 +18,7 @@ export type ToolItem = {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   isPremium?: boolean;
+  isNew?: boolean;
   /** Optional i18n key for the tool's description (e.g. "tools.pdf.split.description") */
   description?: string;
   descriptionKey?: string;

@@ -1,0 +1,51 @@
+import { config } from "dotenv";
+import { PrismaClient } from "@prisma/client";
+
+config({ path: ".env.local" });
+const prisma = new PrismaClient();
+
+async function checkUsage() {
+  try {
+    console.log("🔍 Kiểm tra UserUsage table...\n");
+    
+    const usages = await prisma.userUsage.findMany({
+      include: {
+        user: {
+          select: { email: true, role: true }
+        }
+      },
+      orderBy: { date: 'desc' },
+      take: 10
+    });
+
+    console.log(`📊 Tìm thấy ${usages.length} usage records:\n`);
+    
+    usages.forEach((usage, index) => {
+      console.log(`${index + 1}. ${usage.user.email} (${usage.user.role})`);
+      console.log(`   Tool: ${usage.toolId}`);
+      console.log(`   Count: ${usage.count}`);
+      console.log(`   Date: ${usage.date.toISOString().split('T')[0]}`);
+      console.log("");
+    });
+
+    if (usages.length === 0) {
+      console.log("⚠️  Chưa có usage nào được ghi nhận!");
+    }
+    
+    console.log("\n📋 Users hiện tại:");
+    const users = await prisma.user.findMany({
+      select: { email: true, role: true }
+    });
+    
+    users.forEach(user => {
+      console.log(`  - ${user.email} (${user.role})`);
+    });
+
+  } catch (error: any) {
+    console.error("❌ Lỗi:", error.message);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+checkUsage();
