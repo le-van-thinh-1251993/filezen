@@ -4,10 +4,12 @@ import { prisma } from "@/lib/prisma"
 import { authConfig } from "./auth.config"
 import Credentials from "next-auth/providers/credentials"
 import { z } from "zod"
-import argon2 from "argon2"
+import bcrypt from "bcryptjs"
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
     ...authConfig,
+    trustHost: true,
+    debug: process.env.NODE_ENV === "development" ? true : false,
     adapter: PrismaAdapter(prisma) as any,
     session: { strategy: "jwt" },
     providers: [
@@ -22,7 +24,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     const user = await prisma.user.findUnique({ where: { email } });
                     if (!user || !user.passwordHash) return null;
 
-                    const passwordsMatch = await argon2.verify(user.passwordHash, password);
+                    const passwordsMatch = await bcrypt.compare(password, user.passwordHash);
                     if (passwordsMatch) {
                         return {
                             id: user.id,

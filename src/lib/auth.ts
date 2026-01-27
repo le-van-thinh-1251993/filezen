@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import argon2 from "argon2";
+import bcrypt from "bcryptjs";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "./prisma";
 
@@ -9,11 +9,11 @@ const DEFAULT_SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const SESSION_TTL_SECONDS = Number(process.env.SESSION_TTL_SECONDS || DEFAULT_SESSION_TTL_SECONDS);
 
 export async function hashPassword(password: string) {
-  return argon2.hash(password);
+  return bcrypt.hash(password, 10);
 }
 
 export async function verifyPassword(hash: string, password: string) {
-  return argon2.verify(hash, password);
+  return bcrypt.compare(password, hash);
 }
 
 export function deriveTokenHash(token: string) {
@@ -41,7 +41,7 @@ export function buildSessionCookie(token: string, expiresAt: Date) {
   const isProduction = process.env.NODE_ENV === "production";
   const isVercel = process.env.VERCEL === "1";
   const isSecureDomain = isVercel || (isProduction && !process.env.NEXT_PUBLIC_BASE_URL?.includes("localhost"));
-  
+
   if (isSecureDomain) {
     attributes.push("Secure");
   }
