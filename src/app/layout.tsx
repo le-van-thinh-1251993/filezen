@@ -8,6 +8,7 @@ import { Providers } from '@/components/providers';
 import { UsageBanner } from '@/components/usage-banner';
 import type { Language } from '@/components/language-context';
 import { cookies } from 'next/headers';
+import { Analytics } from '@vercel/analytics/next';
 
 const inter = Inter({
   subsets: ["latin"],
@@ -66,6 +67,7 @@ export default async function RootLayout({
           </div>
           <UsageBanner />
         </Providers>
+        <Analytics />
       </body>
     </html>
   );
