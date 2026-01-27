@@ -156,13 +156,13 @@ export const toolCategories: ToolCategory[] = [
       {
         name: "Document to Text",
         description: "Extract text from Word, PDF, Excel, and Text files.",
-        href: "/tools/words/convert-word",
+        href: "/tools/word/convert-word",
         icon: FileText,
       },
       {
         name: "Text Duplicate Finder",
         description: "Find duplicate text lines in Word documents.",
-        href: "/tools/words/text-duplicate",
+        href: "/tools/word/text-duplicate",
         icon: Copy,
       },
     ],

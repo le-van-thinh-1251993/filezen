@@ -1,6 +1,6 @@
 # NHẬT KÝ PHÁT TRIỂN DỰ ÁN (ACCOUNTABILITY LOG)
 
-**Cập nhật lần cuối**: 26/01/2026 19:55
+**Cập nhật lần cuối**: 27/01/2026 08:50
 **Trạng thái tổng thể**: 🟢 Testing Phase - Hoàn tất tích hợp 30/30 công cụ Client-side
 
 ---
@@ -77,8 +77,8 @@
 
 ##### 2.4 Architecture Issues Discovered 🔍
 1. **Image Tools**: 3 tools (Crop, Rotate, Filter) được tích hợp vào **Edit Image** thay vì làm riêng
-2. **Word Tools**: URL dùng prefix `/words/` thay vì `/word/` → Inconsistency
-3. **Word Counter**: Thiếu textarea (chỉ upload file) → UX không nhất quán với Text tools khác
+2. ✅ **Word Tools**: URL dùng prefix `/words/` thay vì `/word/` → **FIXED in Session 4**
+3. ✅ **Word Counter**: Thiếu textarea (chỉ upload file) → **False alarm - đã có sẵn**
 
 ##### 2.5 Báo Cáo
 - ✅ Tạo `WEEK3-TESTING-SUMMARY.md` - Báo cáo tổng hợp với insights chi tiết
@@ -154,4 +154,49 @@ Cần thực hiện theo `TESTING-CHECKLIST.md`:
 - Khắc phục toàn bộ 13 lỗi linting (unused vars, prefer-const, exhaustive-deps) để đảm bảo chất lượng code.
 
 ---
+
+#### 5. Thành Tựu Session 4 (27/01/2026) - 🔓 PDF UNLOCK FEATURE + ARCHITECTURE FIXES
+**Thời gian**: 08:30 - 08:50
+**Trạng thái**: ✅ Hoàn thành xuất sắc
+
+##### 5.1 PDF Unlock Feature Enhancement ✅
+**Vấn đề ban đầu**: Tính năng unlock yêu cầu password, không hữu ích cho trường hợp phổ biến.
+
+**Giải pháp mới**:
+- **Tự động gỡ bỏ restrictions** (copy/edit/print) **không cần password**
+- Sử dụng `pdf-lib` với `ignoreEncryption: true` để bypass owner password
+- Cập nhật UI: Xóa password input, thêm info box giải thích cách hoạt động
+- Cập nhật translations (EN/VI) với 8 keys mới
+
+**Kết quả**:
+- ✅ Dễ sử dụng hơn: Chỉ cần upload và click
+- ✅ Hữu ích hơn: Work với hầu hết PDF có restrictions
+- ✅ Minh bạch: UI rõ ràng giải thích limitations
+
+**Files modified**:
+- `src/lib/client-processing/processors/pdf/unlock.ts` - Core logic
+- `src/app/tools/pdf/protect-pdf/page.tsx` - UI update
+- `src/locales/vi.json` & `en.json` - Translations
+
+##### 5.2 Architecture Issues Fixed ✅
+**Issue #1**: Word Tools URL Inconsistency
+- **Vấn đề**: Có cả `/words/` và `/word/` prefix
+- **Fix**: Chuẩn hóa tất cả về `/word/`
+- **Actions**:
+  - Merged folder `words` vào `word`
+  - Updated `tools-config.ts` (2 URLs)
+  - Removed duplicate folder
+
+**Issue #2**: Word Counter Textarea
+- **Vấn đề**: Báo cáo thiếu textarea
+- **Kết quả**: Đã có sẵn từ trước (false alarm)
+- **Verified**: UI có đầy đủ textarea + file upload
+
+##### 5.3 Code Quality ✅
+- Fixed duplicate translation keys in `en.json`
+- All TypeScript errors resolved
+- Consistent URL structure across project
+
+---
+
 *File này thay thế cho các báo cáo tuần lẻ tẻ trước đây.*
