@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, FormEvent, useEffect } from 'react';
+import { signIn } from 'next-auth/react';
 import SocialLoginButton from '@/components/SocialLoginButton';
 import BenefitItem from '@/components/BenefitItem';
 import { PremiumBadge } from '@/components/ui/badges';
@@ -27,7 +28,7 @@ const LoginPage: React.FC = () => {
 
   // Get returnUrl from query params (for redirect after login)
   const [returnUrl, setReturnUrl] = useState<string>('/');
-  
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -68,48 +69,19 @@ const LoginPage: React.FC = () => {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
+      const result = await signIn('credentials', {
+        redirect: false,
+        email: formData.email,
+        password: formData.password,
       });
 
-      const result = await response.json();
-
-      if (response.ok) {
-        // Login successful
-        console.log('[Login] Login successful:', result);
-        
-        // Note: HttpOnly cookies cannot be read by JavaScript
-        // But they are automatically sent with fetch requests
-        // Test API call to verify cookie is set
-        setTimeout(async () => {
-          try {
-            const testRes = await fetch('/api/auth/me', { credentials: 'include' });
-            const testData = await testRes.json();
-            if (testData.success && testData.data?.user) {
-              console.log('[Login] ✅ Cookie verified - user authenticated:', testData.data.user.email);
-            } else {
-              console.warn('[Login] ⚠️ Cookie may not be set - API returned:', testData);
-            }
-          } catch (err) {
-            console.error('[Login] ❌ Test API error:', err);
-          }
-        }, 500);
-        
-        // Trigger custom event to update header
-        window.dispatchEvent(new Event('auth-state-changed'));
-        
-        // Redirect immediately - header will re-check on page load
-        window.location.href = returnUrl;
+      if (result?.error) {
+        console.error('Login failed:', result.error);
+        showAlert(result.code === 'credentials' ? 'Invalid email or password' : 'Login failed', 'error');
       } else {
-        // Login failed
-        console.error('Login failed:', result);
-        // Handle error response structure: { error: { code, message } } or { error: string }
-        const errorMessage = result.error?.message || result.error || result.message || 'Login failed';
-        showAlert(errorMessage, 'error');
+        console.log('[Login] Login successful');
+        window.dispatchEvent(new Event('auth-state-changed'));
+        window.location.href = returnUrl;
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -135,121 +107,121 @@ const LoginPage: React.FC = () => {
           <LanguageSwitcher />
         </div>
 
-      {/* Left Side - Login Form */}
-      <div className="login-section">
-        <div className="login-logo-container">
-          <Link href="/" className="login-logo-link">
-            <FilezenLogo 
-              className="h-20 w-auto" 
-              animated={true}
-            />
-          </Link>
-          <h1 className="login-title">{t['auth.loginTitle'] || 'Login to your account'}</h1>
-        </div>
-        <p className="login-subtitle">
-          {t['auth.dontHaveAccount'] || "Don't have an account?"}{' '}
-          <a href="/signup" target="_blank" rel="noopener noreferrer">
-            {t['auth.createAccount'] || 'Create account'}
-          </a>
-        </p>
-        
-        <div className="login-social-login">
-          {socialLoginProviders.map((provider) => (
-            <SocialLoginButton
-              key={provider.name}
-              provider={provider}
-            />
-          ))}
-        </div>
-        
-        <div className="login-divider">
-          <span>{t['auth.or'] || 'Or'}</span>
-        </div>
-        
-        <form id="loginForm" onSubmit={handleSubmit}>
-          <div className="login-form-group">
-            <label htmlFor="email">{t['auth.email'] || 'Email'}</label>
-            <input 
-              type="email" 
-              id="email" 
-              placeholder={t['auth.enterEmail'] || 'Enter your email address'} 
-              value={formData.email}
-              onChange={handleInputChange}
-              required 
-            />
-          </div>
-          
-          <div className="login-form-group">
-            <label htmlFor="password">{t['auth.password'] || 'Password'}</label>
-            <div style={{ position: 'relative' }}>
-              <input 
-                type={showPassword ? "text" : "password"} 
-                id="password" 
-                placeholder={t['auth.enterPassword'] || 'Enter your password'} 
-                value={formData.password}
-                onChange={handleInputChange}
-                required 
-                style={{ paddingRight: '40px' }}
+        {/* Left Side - Login Form */}
+        <div className="login-section">
+          <div className="login-logo-container">
+            <Link href="/" className="login-logo-link">
+              <FilezenLogo
+                className="h-20 w-auto"
+                animated={true}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#666',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '4px'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.color = '#333'}
-                onMouseLeave={(e) => e.currentTarget.style.color = '#666'}
-              >
-                {showPassword ? (
-                  <EyeOff size={18} />
-                ) : (
-                  <Eye size={18} />
-                )}
-              </button>
-            </div>
+            </Link>
+            <h1 className="login-title">{t['auth.loginTitle'] || 'Login to your account'}</h1>
           </div>
-          
-          <button type="submit" className="login-btn">{t['auth.logIn'] || 'Log in'}</button>
-        </form>
-        
-        <Link 
-          href="/forgot-password" 
-          className="login-forgot-password"
-        >
-          {t['auth.forgotPassword'] || 'Forgot your password?'}
-        </Link>
-      </div>
-      
-      {/* Right Side - Benefits */}
-      <div className="login-benefits-section">
-        <div className="login-premium-badge-container">
-          <PremiumBadge />
+          <p className="login-subtitle">
+            {t['auth.dontHaveAccount'] || "Don't have an account?"}{' '}
+            <a href="/signup" target="_blank" rel="noopener noreferrer">
+              {t['auth.createAccount'] || 'Create account'}
+            </a>
+          </p>
+
+          <div className="login-social-login">
+            {socialLoginProviders.map((provider) => (
+              <SocialLoginButton
+                key={provider.name}
+                provider={provider}
+              />
+            ))}
+          </div>
+
+          <div className="login-divider">
+            <span>{t['auth.or'] || 'Or'}</span>
+          </div>
+
+          <form id="loginForm" onSubmit={handleSubmit}>
+            <div className="login-form-group">
+              <label htmlFor="email">{t['auth.email'] || 'Email'}</label>
+              <input
+                type="email"
+                id="email"
+                placeholder={t['auth.enterEmail'] || 'Enter your email address'}
+                value={formData.email}
+                onChange={handleInputChange}
+                required
+              />
+            </div>
+
+            <div className="login-form-group">
+              <label htmlFor="password">{t['auth.password'] || 'Password'}</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  id="password"
+                  placeholder={t['auth.enterPassword'] || 'Enter your password'}
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  required
+                  style={{ paddingRight: '40px' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#666',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '4px'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.color = '#333'}
+                  onMouseLeave={(e) => e.currentTarget.style.color = '#666'}
+                >
+                  {showPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" className="login-btn">{t['auth.logIn'] || 'Log in'}</button>
+          </form>
+
+          <Link
+            href="/forgot-password"
+            className="login-forgot-password"
+          >
+            {t['auth.forgotPassword'] || 'Forgot your password?'}
+          </Link>
         </div>
-        <h2 className="login-benefits-title">With fileZen Premium, you get:</h2>
-        
-        <ul className="login-benefits-list">
-          {benefits.map((benefit, index) => (
-            <BenefitItem key={index} benefit={benefit} />
-          ))}
-        </ul>
-        
-        <p className="login-footer-note">
-          fileZen Premium enhances your document workflow with premium features, 
-          allowing you to work more efficiently with all your files.
-        </p>
+
+        {/* Right Side - Benefits */}
+        <div className="login-benefits-section">
+          <div className="login-premium-badge-container">
+            <PremiumBadge />
+          </div>
+          <h2 className="login-benefits-title">With fileZen Premium, you get:</h2>
+
+          <ul className="login-benefits-list">
+            {benefits.map((benefit, index) => (
+              <BenefitItem key={index} benefit={benefit} />
+            ))}
+          </ul>
+
+          <p className="login-footer-note">
+            fileZen Premium enhances your document workflow with premium features,
+            allowing you to work more efficiently with all your files.
+          </p>
+        </div>
       </div>
-    </div>
     </>
   );
 };

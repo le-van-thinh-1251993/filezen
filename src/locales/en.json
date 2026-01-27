@@ -628,5 +628,21 @@
   "admin.users.filter.admin": "Admin",
   "admin.users.filter.superAdmin": "Super Admin",
   "admin.billing.noToolUsage": "No tool usage data available yet.",
-  "admin.billing.noTopUsers": "No top users data available yet."
+  "admin.billing.noTopUsers": "No top users data available yet.",
+  "usage.guestMode": "Guest Mode",
+  "usage.freeAccount": "Free Account",
+  "usage.remaining": "Remaining",
+  "usage.usesToday": "uses today",
+  "usage.signupForMore": "Sign up for more uses",
+  "usage.upgradePremium": "Upgrade to Premium for unlimited uses",
+  "usage.dailyUsage": "Daily Usage",
+  "usage.usesRemaining": "uses remaining",
+  "modal.limitReached.title": "You've reached your daily limit",
+  "modal.limitReached.guest.description": "to get **10 daily limits** and access more features!",
+  "modal.limitReached.guest.signupLink": "Sign up for free",
+  "modal.limitReached.user.description": "Your limit will reset tomorrow. Upgrade to **Premium** for unlimited access.",
+  "modal.limitReached.user.upgradeLink": "Upgrade to Premium",
+  "modal.limitReached.cancel": "Maybe later",
+  "common.cancel": "Cancel",
+  "common.search": "Search"
 }

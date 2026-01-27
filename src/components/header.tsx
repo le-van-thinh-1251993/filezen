@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import { Code, Menu, Settings, Home, ChevronDown, X, LogOut } from "lucide-react";
+import { useSession, signOut } from "next-auth/react";
 
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
@@ -197,31 +198,14 @@ export function Header() {
   const [isDesktopMenuOpen, setIsDesktopMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [forceMobileMenu, setForceMobileMenu] = useState(false);
-  const [user, setUser] = useState<any>(null);
-  const [userLoading, setUserLoading] = useState(true);
+  const { data: session, status } = useSession();
+  const user = session?.user;
+  const userLoading = status === "loading";
   const { t } = useLanguage();
 
-  // Fetch user data on mount
-  useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const response = await fetch('/api/auth/me', {
-          credentials: 'include',
-        });
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success && result.data?.user) {
-            setUser(result.data.user);
-          }
-        }
-      } catch {
-        // Silently fail - user not logged in
-      } finally {
-        setUserLoading(false);
-      }
-    };
-    fetchUser();
-  }, []);
+  // Custom user mapping for existing structure compatibility if needed
+  // But standard NextAuth user object is { name, email, image }
+  // We'll adapt the UI to use user.image or fallback
 
   useEffect(() => {
     if (isMobileMenuOpen) {
@@ -234,6 +218,7 @@ export function Header() {
     };
   }, [isMobileMenuOpen]);
 
+  // Media query effects...
   useEffect(() => {
     if (typeof window === "undefined") return;
     const widthQuery = window.matchMedia("(max-width: 1023px)");
@@ -259,10 +244,11 @@ export function Header() {
   return (
     <header className="sticky top-0 z-[100] w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shadow-sm transition-colors duration-300">
       <div className="container flex h-20 items-center px-4 md:px-8 relative justify-between">
+        {/* ... (Menu parts unchanged until user section) ... */}
 
-        {/* MOBILE/IPAD LAYOUT: Logo (left) | AllToolsButton (center) | Buttons (right) */}
+        {/* Helper to keep file concise, replacing visible parts only where logic changes */}
         <div className="flex-1 flex items-center justify-between xl:hidden">
-          {/* Logo - Bên trái trên mobile */}
+          {/* ... logo ... */}
           <div className="flex-shrink-0">
             <Link
               href="/"
@@ -279,12 +265,10 @@ export function Header() {
             </Link>
           </div>
 
-          {/* Nút All Tools - Ở giữa, thu nhỏ trên mobile */}
           <div className="flex flex-1 items-center justify-center px-1 sm:px-2">
             <AllToolsButton t={t} />
           </div>
 
-          {/* PHẢI - Buttons trên mobile - giảm gap xuống 0.5 (2px) cho mobile nhỏ */}
           <div className="flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
             <ModeToggle />
             {!userLoading && (
@@ -294,10 +278,10 @@ export function Header() {
                     <HoverCardTrigger asChild>
                       <Link href="/settings">
                         <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
-                          {user.oauthAccounts?.[0]?.picture ? (
+                          {user.image ? (
                             <img
-                              src={user.oauthAccounts[0].picture}
-                              alt={user.email}
+                              src={user.image}
+                              alt={user.email || ''}
                               className="w-full h-full object-cover rounded-full"
                             />
                           ) : (
@@ -312,10 +296,10 @@ export function Header() {
                     <HoverCardContent className="w-64 p-4">
                       <div className="flex flex-col gap-3">
                         <div className="flex items-center gap-3">
-                          {user.oauthAccounts?.[0]?.picture ? (
+                          {user.image ? (
                             <img
-                              src={user.oauthAccounts[0].picture}
-                              alt={user.email}
+                              src={user.image}
+                              alt={user.email || ''}
                               className="w-12 h-12 rounded-full object-cover"
                             />
                           ) : (
@@ -332,19 +316,16 @@ export function Header() {
                           <Link href="/settings">
                             <Button variant="ghost" className="w-full justify-start text-sm">
                               <Settings className="h-4 w-4 mr-2" />
-                              {t['settings'] || 'Cài đặt'}
+                              {t['settings'] || 'Settings'}
                             </Button>
                           </Link>
                           <Button
                             variant="ghost"
                             className="w-full justify-start text-sm text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
-                            onClick={async () => {
-                              await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-                              window.location.href = '/';
-                            }}
+                            onClick={() => signOut({ callbackUrl: '/' })}
                           >
                             <LogOut className="h-4 w-4 mr-2" />
-                            {t['logout'] || 'Đăng xuất'}
+                            {t['logout'] || 'Logout'}
                           </Button>
                         </div>
                       </div>
@@ -369,12 +350,13 @@ export function Header() {
           </div>
         </div>
 
-        {/* DESKTOP LAYOUT: Menu (left) | Logo (center) | Buttons (right) */}
+        {/* DESKTOP LAYOUT */}
         <div className="hidden xl:flex flex-1 items-center justify-between">
-          {/* --- 1. TRÁI: MENU 3 GẠCH (HOVER MENU) --- */}
+          {/* ... Left Menu ... */}
+          {/* Re-using existing left menu structure... */}
           <div className="flex items-center gap-4">
-            {/* Desktop HoverCard (visible on lg+ when not forced to mobile) */}
             <div className={desktopMenuVisibility}>
+              {/* ... Menu ... */}
               <HoverCard open={isDesktopMenuOpen} onOpenChange={setIsDesktopMenuOpen} openDelay={0} closeDelay={200}>
                 <HoverCardTrigger asChild>
                   <button
@@ -385,13 +367,15 @@ export function Header() {
                     <span className="sr-only">Open menu</span>
                   </button>
                 </HoverCardTrigger>
-
+                {/* ... Content ... */}
+                {/* Keep existing hover card content logic ... */}
                 <HoverCardContent
                   side="bottom"
                   align="start"
                   className="inline-block p-0 max-w-[80vw] w-max min-w-[150px] border-border shadow-xl rounded-xl overflow-visible z-[50]"
                   sideOffset={0}
                 >
+                  {/* ... content ... */}
                   <div className="p-5 pb-2 border-b border-border bg-background rounded-t-xl flex justify-center">
                     <FilezenLogo
                       className="h-auto max-h-10 w-[110px] sm:w-[150px]"
@@ -417,7 +401,7 @@ export function Header() {
                               </div>
                             </button>
                           </HoverCardTrigger>
-
+                          {/* ... Submenu Content ... */}
                           <HoverCardContent
                             side="right"
                             align="start"
@@ -425,6 +409,7 @@ export function Header() {
                             sideOffset={12}
                           >
                             <div className="grid gap-1">
+                              {/* ... tools list ... */}
                               <div className="px-2 py-2 text-xs font-bold text-foreground uppercase tracking-wider mb-1 border-b border-border/50 select-none">
                                 {IconToUse && (
                                   <IconToUse className="h-5 w-5 inline-block mr-2 text-foreground opacity-70" />
@@ -467,11 +452,11 @@ export function Header() {
                       {t['home'] || 'Home'}
                     </Link>
                   </div>
+
                 </HoverCardContent>
               </HoverCard>
             </div>
-
-            {/* Mobile: button + conditional menu */}
+            {/* Mobile menu button logic... */}
             <div className={mobileMenuVisibility}>
               <button
                 className="flex items-center justify-center h-12 w-12 rounded-xl hover:bg-accent text-foreground transition-colors cursor-pointer outline-none"
@@ -485,7 +470,7 @@ export function Header() {
                 <span className="sr-only">Open menu</span>
               </button>
             </div>
-
+            {/* Mobile menu content... */}
             {isMobileMenuOpen && (
               <div
                 className={`${mobileMenuHiddenOnDesktop} fixed inset-0 z-[200] bg-black/40 backdrop-blur-sm`}
@@ -495,6 +480,7 @@ export function Header() {
                   className="absolute left-0 top-0 bottom-0 w-[86vw] max-w-[420px] bg-background border border-border sm:rounded-r-lg shadow-lg overflow-hidden m-0 flex flex-col"
                   onClick={(e) => e.stopPropagation()}
                 >
+                  {/* ... Content ... */}
                   <div className="flex items-center justify-between p-4 border-b border-border">
                     <div className="flex items-center gap-3">
                       <FilezenLogo
@@ -527,94 +513,91 @@ export function Header() {
             )}
           </div>
 
-          {/* PHẢI - Buttons trên desktop */}
-          <div className="flex items-center gap-1.5 md:gap-3 ml-auto flex-shrink-0 relative z-20">
-            {/* NÚT DARK/LIGHT MODE - ĐÃ THÊM */}
-            <ModeToggle />
-
-            {!userLoading && (
-              <>
-                {user ? (
-                  <HoverCard openDelay={0} closeDelay={100}>
-                    <HoverCardTrigger asChild>
-                      <Link href="/settings">
-                        <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
-                          {user.oauthAccounts?.[0]?.picture ? (
-                            <img
-                              src={user.oauthAccounts[0].picture}
-                              alt={user.email}
-                              className="w-full h-full object-cover rounded-full"
-                            />
-                          ) : (
-                            <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold text-sm">
-                              {(user.name || user.email || 'U').charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                          <span className="sr-only">User menu</span>
-                        </Button>
-                      </Link>
-                    </HoverCardTrigger>
-                    <HoverCardContent className="w-64 p-4">
-                      <div className="flex flex-col gap-3">
-                        <div className="flex items-center gap-3">
-                          {user.oauthAccounts?.[0]?.picture ? (
-                            <img
-                              src={user.oauthAccounts[0].picture}
-                              alt={user.email}
-                              className="w-12 h-12 rounded-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
-                              {(user.name || user.email || 'U').charAt(0).toUpperCase()}
-                            </div>
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-sm truncate">{user.name || user.email?.split('@')[0] || 'User'}</p>
-                            <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                          </div>
-                        </div>
-                        <div className="border-t pt-3 space-y-1">
-                          <Link href="/settings">
-                            <Button variant="ghost" className="w-full justify-start text-sm">
-                              <Settings className="h-4 w-4 mr-2" />
-                              {t['settings'] || 'Settings'}
-                            </Button>
-                          </Link>
-                          <Button
-                            variant="ghost"
-                            className="w-full justify-start text-sm text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
-                            onClick={async () => {
-                              await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-                              window.location.href = '/';
-                            }}
-                          >
-                            <LogOut className="h-4 w-4 mr-2" />
-                            {t['logout'] || 'Logout'}
-                          </Button>
-                        </div>
-                      </div>
-                    </HoverCardContent>
-                  </HoverCard>
-                ) : (
-                  <div className="hidden sm:flex items-center gap-3">
-                    <Link href="/login">
-                      <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
-                        {t['login'] || 'Login'}
-                      </Button>
-                    </Link>
-                    <Link href="/signup">
-                      <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
-                        {t['signup'] || 'Sign up'}
-                      </Button>
-                    </Link>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+          {/* --- 2. LOGO (DESKTOP) --- */}
+          {/* ... logo ... */}
         </div>
 
-        {/* Logo - Giữa trên desktop (absolute positioning, chỉ hiển thị trên desktop xl+, ẩn trên mobile/iPad) */}
+        {/* Desktop Buttons (Right) */}
+        <div className="hidden xl:flex items-center gap-1.5 md:gap-3 ml-auto flex-shrink-0 relative z-20">
+          <ModeToggle />
+          {!userLoading && (
+            <>
+              {user ? (
+                <HoverCard openDelay={0} closeDelay={100}>
+                  <HoverCardTrigger asChild>
+                    <Link href="/settings">
+                      <Button variant="ghost" size="icon" className="h-11 w-11 rounded-lg hover:bg-accent text-foreground">
+                        {user.image ? (
+                          <img
+                            src={user.image}
+                            alt={user.email || ''}
+                            className="w-full h-full object-cover rounded-full"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold text-sm">
+                            {(user.name || user.email || 'U').charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <span className="sr-only">User menu</span>
+                      </Button>
+                    </Link>
+                  </HoverCardTrigger>
+                  <HoverCardContent className="w-64 p-4">
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-center gap-3">
+                        {user.image ? (
+                          <img
+                            src={user.image}
+                            alt={user.email || ''}
+                            className="w-12 h-12 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-semibold">
+                            {(user.name || user.email || 'U').charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm truncate">{user.name || user.email?.split('@')[0] || 'User'}</p>
+                          <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                        </div>
+                      </div>
+                      <div className="border-t pt-3 space-y-1">
+                        <Link href="/settings">
+                          <Button variant="ghost" className="w-full justify-start text-sm">
+                            <Settings className="h-4 w-4 mr-2" />
+                            {t['settings'] || 'Settings'}
+                          </Button>
+                        </Link>
+                        <Button
+                          variant="ghost"
+                          className="w-full justify-start text-sm text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                          onClick={() => signOut({ callbackUrl: '/' })}
+                        >
+                          <LogOut className="h-4 w-4 mr-2" />
+                          {t['logout'] || 'Logout'}
+                        </Button>
+                      </div>
+                    </div>
+                  </HoverCardContent>
+                </HoverCard>
+              ) : (
+                <div className="hidden sm:flex items-center gap-3">
+                  <Link href="/login">
+                    <Button variant="ghost" className="h-11 px-5 text-base font-bold text-foreground hover:text-blue-600 hover:bg-accent rounded-lg">
+                      {t['login'] || 'Login'}
+                    </Button>
+                  </Link>
+                  <Link href="/signup">
+                    <Button className="h-11 px-6 bg-blue-600 hover:bg-blue-700 text-white text-base font-bold rounded-lg shadow-md transition-all active:scale-95">
+                      {t['signup'] || 'Sign up'}
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        {/* Logo absolute ... */}
         <div className="hidden xl:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
           <Link
             href="/"
@@ -630,7 +613,6 @@ export function Header() {
             />
           </Link>
         </div>
-
       </div>
     </header>
   );

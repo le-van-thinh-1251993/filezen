@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, FormEvent, useEffect } from 'react';
+import { signIn } from 'next-auth/react';
 import SocialLoginButton from '@/components/SocialLoginButton';
 import BenefitItem from '@/components/BenefitItem';
 import { PremiumBadge } from '@/components/ui/badges';
@@ -30,7 +31,7 @@ const SignupPage: React.FC = () => {
 
   // Get returnUrl from query params (for redirect after signup)
   const [returnUrl, setReturnUrl] = useState<string>('/');
-  
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -91,31 +92,24 @@ const SignupPage: React.FC = () => {
       const result = await response.json();
 
       if (response.ok) {
-        // Registration successful - auto login (iLovePDF style)
-        console.log('[Signup] Registration successful:', result);
-        
-        // Note: HttpOnly cookies cannot be read by JavaScript
-        // But they are automatically sent with fetch requests
-        // Test API call to verify cookie is set
-        setTimeout(async () => {
-          try {
-            const testRes = await fetch('/api/auth/me', { credentials: 'include' });
-            const testData = await testRes.json();
-            if (testData.success && testData.data?.user) {
-              console.log('[Signup] ✅ Cookie verified - user authenticated:', testData.data.user.email);
-            } else {
-              console.warn('[Signup] ⚠️ Cookie may not be set - API returned:', testData);
-            }
-          } catch (err) {
-            console.error('[Signup] ❌ Test API error:', err);
-          }
-        }, 500);
-        
-        // Trigger custom event to update header
-        window.dispatchEvent(new Event('auth-state-changed'));
-        
-        // Redirect immediately - header will re-check on page load
-        window.location.href = returnUrl;
+        // Registration successful - auto login with NextAuth
+        console.log('[Signup] Registration successful, logging in...');
+
+        const loginResult = await signIn('credentials', {
+          redirect: false,
+          email: formData.email,
+          password: formData.password,
+        });
+
+        if (loginResult?.error) {
+          console.error('[Signup] Auto-login failed:', loginResult.error);
+          // Fallback to login page if auto-login fails
+          window.location.href = `/login?returnUrl=${encodeURIComponent(returnUrl)}`;
+        } else {
+          console.log('[Signup] Login successful');
+          window.dispatchEvent(new Event('auth-state-changed'));
+          window.location.href = returnUrl;
+        }
       } else {
         // Registration failed
         console.error('Registration failed:', result);
@@ -142,160 +136,160 @@ const SignupPage: React.FC = () => {
     <>
       <AlertModalComponent />
       <div className="login-container relative">
-      {/* Language Switcher - Top Right */}
-      <div className="absolute top-6 right-6 z-50">
-        <LanguageSwitcher />
-      </div>
-
-      {/* Left Side - Register Form */}
-      <div className="login-section">
-        <div className="login-logo-container">
-          <Link href="/" className="login-logo-link">
-            <FilezenLogo 
-              className="h-20 w-auto" 
-              animated={true}
-            />
-          </Link>
-          <h1 className="login-title">{t['auth.signupTitle'] || 'Create your account'}</h1>
-        </div>
-        <p className="login-subtitle">
-          {t['auth.haveAccount'] || 'Already have an account?'}{' '}
-          <a href="/login" target="_blank" rel="noopener noreferrer">
-            {t['auth.loginHere'] || 'Login here'}
-          </a>
-        </p>
-
-        <div className="login-social-login">
-          {socialLoginProviders.map((provider) => (
-            <SocialLoginButton
-              key={provider.name}
-              provider={provider}
-            />
-          ))}
+        {/* Language Switcher - Top Right */}
+        <div className="absolute top-6 right-6 z-50">
+          <LanguageSwitcher />
         </div>
 
-        <div className="login-divider">
-          <span>{t['auth.or'] || 'Or'}</span>
-        </div>
+        {/* Left Side - Register Form */}
+        <div className="login-section">
+          <div className="login-logo-container">
+            <Link href="/" className="login-logo-link">
+              <FilezenLogo
+                className="h-20 w-auto"
+                animated={true}
+              />
+            </Link>
+            <h1 className="login-title">{t['auth.signupTitle'] || 'Create your account'}</h1>
+          </div>
+          <p className="login-subtitle">
+            {t['auth.haveAccount'] || 'Already have an account?'}{' '}
+            <a href="/login" target="_blank" rel="noopener noreferrer">
+              {t['auth.loginHere'] || 'Login here'}
+            </a>
+          </p>
 
-        <form id="registerForm" onSubmit={handleSubmit}>
-          <div className="login-form-group">
-            <label htmlFor="email">{t['auth.email'] || 'Email'}</label>
-            <input
-              type="email"
-              id="email"
-              placeholder={t['auth.enterEmail'] || 'Enter your email address'}
-              value={formData.email}
-              onChange={handleInputChange}
-              required
-            />
+          <div className="login-social-login">
+            {socialLoginProviders.map((provider) => (
+              <SocialLoginButton
+                key={provider.name}
+                provider={provider}
+              />
+            ))}
           </div>
 
-          <div className="login-form-group">
-            <label htmlFor="password">{t['auth.password'] || 'Password'}</label>
-            <div style={{ position: 'relative' }}>
+          <div className="login-divider">
+            <span>{t['auth.or'] || 'Or'}</span>
+          </div>
+
+          <form id="registerForm" onSubmit={handleSubmit}>
+            <div className="login-form-group">
+              <label htmlFor="email">{t['auth.email'] || 'Email'}</label>
               <input
-                type={showPassword ? "text" : "password"}
-                id="password"
-                placeholder={t['auth.enterPassword'] || 'Enter your password'}
-                value={formData.password}
+                type="email"
+                id="email"
+                placeholder={t['auth.enterEmail'] || 'Enter your email address'}
+                value={formData.email}
                 onChange={handleInputChange}
                 required
-                style={{ paddingRight: '40px' }}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#666',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '4px'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.color = '#333'}
-                onMouseLeave={(e) => e.currentTarget.style.color = '#666'}
-              >
-                {showPassword ? (
-                  <EyeOff size={18} />
-                ) : (
-                  <Eye size={18} />
-                )}
-              </button>
             </div>
-          </div>
 
-          <div className="login-form-group">
-            <label htmlFor="confirmPassword">{t['auth.confirmPassword'] || 'Confirm Password'}</label>
-            <div style={{ position: 'relative' }}>
-              <input
-                type={showConfirmPassword ? "text" : "password"}
-                id="confirmPassword"
-                placeholder={t['auth.enterConfirmPassword'] || 'Confirm your password'}
-                value={formData.confirmPassword}
-                onChange={handleInputChange}
-                required
-                style={{ paddingRight: '40px' }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                style={{
-                  position: 'absolute',
-                  right: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: '#666',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '4px'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.color = '#333'}
-                onMouseLeave={(e) => e.currentTarget.style.color = '#666'}
-              >
-                {showConfirmPassword ? (
-                  <EyeOff size={18} />
-                ) : (
-                  <Eye size={18} />
-                )}
-              </button>
+            <div className="login-form-group">
+              <label htmlFor="password">{t['auth.password'] || 'Password'}</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  id="password"
+                  placeholder={t['auth.enterPassword'] || 'Enter your password'}
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  required
+                  style={{ paddingRight: '40px' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#666',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '4px'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.color = '#333'}
+                  onMouseLeave={(e) => e.currentTarget.style.color = '#666'}
+                >
+                  {showPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
 
-          <button type="submit" className="login-btn">{t['auth.signUp'] || 'Sign up'}</button>
-        </form>
-      </div>
+            <div className="login-form-group">
+              <label htmlFor="confirmPassword">{t['auth.confirmPassword'] || 'Confirm Password'}</label>
+              <div style={{ position: 'relative' }}>
+                <input
+                  type={showConfirmPassword ? "text" : "password"}
+                  id="confirmPassword"
+                  placeholder={t['auth.enterConfirmPassword'] || 'Confirm your password'}
+                  value={formData.confirmPassword}
+                  onChange={handleInputChange}
+                  required
+                  style={{ paddingRight: '40px' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  style={{
+                    position: 'absolute',
+                    right: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#666',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '4px'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.color = '#333'}
+                  onMouseLeave={(e) => e.currentTarget.style.color = '#666'}
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
+            </div>
 
-      {/* Right Side - Benefits */}
-      <div className="login-benefits-section">
-        <div className="login-premium-badge-container">
-          <PremiumBadge />
+            <button type="submit" className="login-btn">{t['auth.signUp'] || 'Sign up'}</button>
+          </form>
         </div>
-        <h2 className="login-benefits-title">With fileZen Premium, you get:</h2>
 
-        <ul className="login-benefits-list">
-          {benefits.map((benefit, index) => (
-            <BenefitItem key={index} benefit={benefit} />
-          ))}
-        </ul>
+        {/* Right Side - Benefits */}
+        <div className="login-benefits-section">
+          <div className="login-premium-badge-container">
+            <PremiumBadge />
+          </div>
+          <h2 className="login-benefits-title">With fileZen Premium, you get:</h2>
 
-        <p className="login-footer-note">
-          fileZen Premium enhances your document workflow with premium features,
-          allowing you to work more efficiently with all your files.
-        </p>
+          <ul className="login-benefits-list">
+            {benefits.map((benefit, index) => (
+              <BenefitItem key={index} benefit={benefit} />
+            ))}
+          </ul>
+
+          <p className="login-footer-note">
+            fileZen Premium enhances your document workflow with premium features,
+            allowing you to work more efficiently with all your files.
+          </p>
+        </div>
       </div>
-    </div>
     </>
   );
 };

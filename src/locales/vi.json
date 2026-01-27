@@ -827,5 +827,21 @@
   "tools.excel.csvToExcel.submit": "Chuyển sang Excel",
   "tools.excel.jsonToExcel.title": "JSON sang Excel",
   "tools.excel.jsonToExcel.description": "Chuyển đổi tệp JSON sang định dạng bảng tính Excel (.xlsx).",
-  "tools.excel.jsonToExcel.submit": "Chuyển sang Excel"
+  "tools.excel.jsonToExcel.submit": "Chuyển sang Excel",
+  "usage.guestMode": "Chế độ Khách",
+  "usage.freeAccount": "Tài khoản Miễn phí",
+  "usage.remaining": "Còn",
+  "usage.usesToday": "lượt sử dụng hôm nay",
+  "usage.signupForMore": "Đăng ký để có thêm lượt",
+  "usage.upgradePremium": "Nâng cấp Premium để không giới hạn",
+  "usage.dailyUsage": "Lượt dùng hôm nay",
+  "usage.usesRemaining": "lượt còn lại",
+  "modal.limitReached.title": "Bạn đã đạt giới hạn hôm nay",
+  "modal.limitReached.guest.description": "để có **10 lượt mỗi ngày** và truy cập nhiều tính năng hơn!",
+  "modal.limitReached.guest.signupLink": "Đăng ký miễn phí",
+  "modal.limitReached.user.description": "Giới hạn của bạn sẽ được reset vào ngày mai. Nâng cấp lên **Premium** để sử dụng không giới hạn.",
+  "modal.limitReached.user.upgradeLink": "Nâng cấp Premium",
+  "modal.limitReached.cancel": "Để sau",
+  "common.cancel": "Hủy",
+  "common.search": "Tìm kiếm"
 }

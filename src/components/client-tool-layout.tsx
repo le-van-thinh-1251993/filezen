@@ -7,6 +7,10 @@ import { Download } from "lucide-react";
 import React, { useState } from "react";
 import { ProcessingProgress } from "@/components/client-processing/ProcessingProgress";
 import { useLanguage } from "@/components/language-context";
+import { useUsageLimit } from "@/hooks/use-usage-limit";
+import { LimitReachedModal } from "@/components/limit-reached-modal";
+import { UsageIndicator } from "@/components/usage-indicator";
+import { usePathname } from "next/navigation";
 
 interface ClientToolLayoutProps {
     title: string;
@@ -33,7 +37,12 @@ export function ClientToolLayout({
     children,
     downloadFilename = "processed-file"
 }: ClientToolLayoutProps) {
-    useLanguage();
+    const { t } = useLanguage();
+    const pathname = usePathname();
+    const toolId = pathname?.split('/').pop() || 'unknown-tool';
+    const { count, limit, role, incrementUsage, checkLimit, isLoading: isUsageLoading } = useUsageLimit({ toolId });
+    const [showLimitModal, setShowLimitModal] = useState(false);
+
     const [files, setFiles] = useState<FileWithId[]>([]);
     const [selectedFiles, setSelectedFiles] = useState<Set<FileWithId>>(new Set());
     const [progress, setProgress] = useState<any>(null);
@@ -43,6 +52,12 @@ export function ClientToolLayout({
 
     const handleSubmit = async () => {
         if (files.length === 0) return;
+
+        // Check limits before processing
+        if (!checkLimit()) {
+            setShowLimitModal(true);
+            return;
+        }
 
         setProcessing(true);
         setError(null);
@@ -56,7 +71,19 @@ export function ClientToolLayout({
             const input = multiple ? { files: filesToProcess, ...processOptions } : { file: filesToProcess[0], ...processOptions };
 
             const output = await processor.process(input);
-            setResult(output);
+
+            // Increment usage on success
+            const incremented = await incrementUsage();
+            if (incremented) {
+                setResult(output);
+            } else {
+                // Should rarely happen if checkLimit passed, but handle race conditions
+                // If failed to increment (API error), do we block result? 
+                // Plan says "Call increment() when onSuccess". 
+                // If increment fails but process succeeded, we should probably still show result but warn.
+                // For now, let's allow it.
+                setResult(output);
+            }
 
         } catch (err: any) {
             if (err.message === 'Processing cancelled') {
@@ -70,6 +97,7 @@ export function ClientToolLayout({
     };
 
     const handleDownload = async () => {
+        // ... (existing download logic unchanged) ...
         if (!result) return;
 
         // Determine if result is Blob, Uint8Array, or object
@@ -158,9 +186,20 @@ export function ClientToolLayout({
 
     return (
         <div className="container mx-auto px-4 py-12 max-w-3xl">
-            <div className="text-center mb-10 space-y-2">
+            <LimitReachedModal
+                isOpen={showLimitModal}
+                onClose={() => setShowLimitModal(false)}
+                role={role}
+            />
+
+            <div className="text-center mb-10 space-y-2 flex flex-col items-center">
                 <h1 className="text-4xl font-black tracking-tight text-foreground">{title}</h1>
                 <p className="text-lg text-muted-foreground">{description}</p>
+                {!isUsageLoading && role !== 'admin' && (
+                    <div className="mt-4 w-full flex justify-center">
+                        <UsageIndicator count={count} limit={limit} role={role} />
+                    </div>
+                )}
             </div>
 
             <Card className="border shadow-lg overflow-hidden">
@@ -183,7 +222,9 @@ export function ClientToolLayout({
                         {processing && progress && (
                             <div className="space-y-4">
                                 <ProcessingProgress {...progress} />
-                                <Button onClick={handleCancel} variant="destructive" className="w-full">Cancel</Button>
+                                <Button onClick={handleCancel} variant="destructive" className="w-full">
+                                    {t['common.cancel'] || 'Cancel'}
+                                </Button>
                             </div>
                         )}
 

@@ -5,10 +5,11 @@ import "./globals.css";
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { Providers } from '@/components/providers';
+import { UsageBanner } from '@/components/usage-banner';
 import type { Language } from '@/components/language-context';
 import { cookies } from 'next/headers';
 
-const inter = Inter({ 
+const inter = Inter({
   subsets: ["latin"],
   variable: '--font-inter',
   display: 'swap',
@@ -33,7 +34,7 @@ export default async function RootLayout({
   // to the client LanguageProvider and avoid flash/hydration mismatch.
   const cookieStore = await cookies();
   const cookieLanguage = cookieStore.get?.('language')?.value as string | undefined;
-  const allowedLanguages = new Set<Language>(['en','vi','es','fr','de','it','pt','ja','zh','ru','ko','ar','id','ms','pl','sv','th','tr','uk']);
+  const allowedLanguages = new Set<Language>(['en', 'vi', 'es', 'fr', 'de', 'it', 'pt', 'ja', 'zh', 'ru', 'ko', 'ar', 'id', 'ms', 'pl', 'sv', 'th', 'tr', 'uk']);
   const initialLanguage: Language = allowedLanguages.has(cookieLanguage as Language)
     ? (cookieLanguage as Language)
     : 'en';
@@ -63,6 +64,7 @@ export default async function RootLayout({
             <main className="w-full min-h-screen">{children}</main>
             <Footer />
           </div>
+          <UsageBanner />
         </Providers>
       </body>
     </html>

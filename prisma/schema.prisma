@@ -5,9 +5,8 @@
 // Example: postgres://user:password@host:5432/dbname
 
 datasource db {
-  provider          = "postgresql"
-  url               = env("DATABASE_URL")
-  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // Generator for Prisma Client
@@ -36,6 +35,7 @@ model User {
   jobs          Job[]
   auditLogs     AuditLog[]
   oauthAccounts OAuthAccount[]
+  userUsages    UserUsage[]
 
   @@map("users")
 }
@@ -114,4 +114,16 @@ model OAuthAccount {
 
   @@unique([provider, providerAccountId])
   @@map("oauth_accounts")
+}
+
+model UserUsage {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  toolId    String
+  count     Int      @default(0)
+  date      DateTime @default(now()) @db.Date
+
+  @@unique([userId, toolId, date])
+  @@map("user_usages")
 }
