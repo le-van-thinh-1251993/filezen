@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { existsSync, statSync } from "node:fs";
-import { access, copyFile, mkdir, readdir, rename, stat, unlink } from "node:fs/promises";
+import { access, chmod, copyFile, mkdir, readdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 
 type Platform = "tiktok" | "douyin" | "youtube" | "facebook" | "drive" | "web";
 type Mode = "single" | "channel" | "media_auto" | "album";
@@ -109,10 +109,31 @@ const CHANNEL_DOWNLOAD_LIMIT = (() => {
   }
   return Math.min(Math.max(Math.floor(raw), 1), 50);
 })();
-const YT_DLP_MISSING = "yt-dlp chưa sẵn sàng trên server. Hãy deploy lại để cài dependencies (bundled yt-dlp).";
+const YT_DLP_MISSING = "yt-dlp chưa sẵn sàng trên server. Đang thử tự khởi tạo runtime binary, vui lòng thử lại sau vài giây.";
+
+const YT_DLP_RUNTIME_DIR = String(
+  process.env.VIDEO_YT_DLP_CACHE_DIR
+  || process.env.TMPDIR
+  || process.env.TEMP
+  || process.env.TMP
+  || (process.platform === "win32" ? process.cwd() : "/tmp"),
+).trim();
+
+const YT_DLP_RUNTIME_BINARY = path.join(
+  YT_DLP_RUNTIME_DIR,
+  process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp",
+);
+
+const YT_DLP_RUNTIME_URL = String(
+  process.env.VIDEO_YT_DLP_DOWNLOAD_URL
+  || (process.platform === "win32"
+      ? "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+      : "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"),
+).trim();
 
 let cachedYtDlpRunner: YtDlpRunner | null = null;
 let lastYtDlpProbeAt = 0;
+let ytDlpBootstrapPromise: Promise<string | null> | null = null;
 
 const YT_DLP_RETRY_MS = 5000;
 
@@ -946,6 +967,19 @@ async function getYtDlpRunner() {
     }
   }
 
+  const runtimeBinary = await bootstrapYtDlpRuntimeBinary();
+  if (runtimeBinary) {
+    const runtimeCandidate: YtDlpRunner = { command: runtimeBinary, prefix: [] };
+    try {
+      const runtimeResult = await runProcess(runtimeCandidate.command, ["--version"], 15000);
+      if (runtimeResult.code === 0) {
+        cachedYtDlpRunner = runtimeCandidate;
+        return runtimeCandidate;
+      }
+    } catch {
+    }
+  }
+
   return null;
 }
 
@@ -955,6 +989,50 @@ async function runYtDlp(args: string[], timeoutMs = 0) {
     throw new Error("YT_DLP_MISSING");
   }
   return await runProcess(runner.command, [...runner.prefix, ...args], timeoutMs);
+}
+
+async function bootstrapYtDlpRuntimeBinary(): Promise<string | null> {
+  if (existsSync(YT_DLP_RUNTIME_BINARY)) {
+    return YT_DLP_RUNTIME_BINARY;
+  }
+
+  if (ytDlpBootstrapPromise) {
+    return await ytDlpBootstrapPromise;
+  }
+
+  ytDlpBootstrapPromise = (async () => {
+    try {
+      await mkdir(path.dirname(YT_DLP_RUNTIME_BINARY), { recursive: true });
+
+      const response = await fetch(YT_DLP_RUNTIME_URL, {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        return null;
+      }
+
+      const content = await response.arrayBuffer();
+      if (!content || content.byteLength < 1024) {
+        return null;
+      }
+
+      await writeFile(YT_DLP_RUNTIME_BINARY, Buffer.from(content));
+
+      if (process.platform !== "win32") {
+        await chmod(YT_DLP_RUNTIME_BINARY, 0o755);
+      }
+
+      return YT_DLP_RUNTIME_BINARY;
+    } catch {
+      return null;
+    } finally {
+      ytDlpBootstrapPromise = null;
+    }
+  })();
+
+  return await ytDlpBootstrapPromise;
 }
 
 async function buildExternalPreview(platform: Platform, mode: Mode, input: string, maxItems: number) {

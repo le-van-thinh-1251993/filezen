@@ -11,10 +11,10 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   outputFileTracingIncludes: {
     "/api/video/tiktok": [
-      "./node_modules/yt-dlp-exec/bin/**",
-      "./node_modules/yt-dlp-exec/src/**",
-      "./node_modules/yt-dlp-exec/package.json",
-      "./node_modules/yt-dlp-exec/node_modules/**",
+      "./node_modules/yt-dlp-exec/**",
+    ],
+    "/api/video/tiktok/route": [
+      "./node_modules/yt-dlp-exec/**",
     ],
   },
   turbopack: {
