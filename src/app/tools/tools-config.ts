@@ -256,7 +256,7 @@ export const toolCategories: ToolCategory[] = [
     color: "hsl(var(--violet-600))",
     tools: [
       {
-        name: "Tải video",
+        name: "Video Downloader",
         description: "Download videos from TikTok, Douyin, YouTube, Facebook, Drive and web links.",
         href: "/tools/video/tiktok-downloader",
         icon: Video,

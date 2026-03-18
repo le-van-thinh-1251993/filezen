@@ -48,10 +48,11 @@ type ChannelPreviewResponse = {
 
 const DEFAULT_QUALITY_OPTIONS: Quality[] = ["best"];
 
-function formatQualityLabel(value: Quality): string {
-  if (value === "best" || value === "highest") return "Best (cao nhất)";
-  if (value === "medium") return "720p";
-  if (value === "lowest") return "Lowest (thấp nhất)";
+function formatQualityLabel(value: Quality, translate: (key: string, fallback: string) => string): string {
+  if (value === "best") return translate("tools.video.tiktok.quality.best", "Best");
+  if (value === "highest") return translate("tools.video.tiktok.quality.highest", "Highest");
+  if (value === "medium") return translate("tools.video.tiktok.quality.medium", "Medium");
+  if (value === "lowest") return translate("tools.video.tiktok.quality.lowest", "Lowest");
   if (value === "1440p") return "1440p (2K)";
   return value;
 }
@@ -105,17 +106,9 @@ function detectPlatformFromUrl(rawInput: string): Platform | null {
   return null;
 }
 
-function getPlatformLabel(platform: Platform): string {
-  if (platform === "tiktok") return "TikTok";
-  if (platform === "douyin") return "Douyin";
-  if (platform === "youtube") return "YouTube";
-  if (platform === "facebook") return "Facebook";
-  if (platform === "drive") return "Google Drive";
-  return "Web Link";
-}
-
 export default function TikTokDownloaderPage() {
   const { t } = useLanguage();
+  const tx = (key: string, fallback: string) => t[key] || fallback;
   const [platform, setPlatform] = useState<Platform>("tiktok");
   const [mode, setMode] = useState<Mode>("single");
   const [quality, setQuality] = useState<Quality>("best");
@@ -135,6 +128,23 @@ export default function TikTokDownloaderPage() {
   const isInternal = isInternalPlatform(platform);
   const canSubmit = input.trim().length > 0 && !isSubmitting;
   const canPreview = input.trim().length > 0 && !isPreviewing;
+
+  const getLocalizedPlatformLabel = (value: Platform) => {
+    if (value === "tiktok") return tx("tools.video.tiktok.platform.tiktok", "TikTok");
+    if (value === "douyin") return tx("tools.video.tiktok.platform.douyin", "Douyin");
+    if (value === "youtube") return tx("tools.video.tiktok.platform.youtube", "YouTube");
+    if (value === "facebook") return tx("tools.video.tiktok.platform.facebook", "Facebook");
+    if (value === "drive") return tx("tools.video.tiktok.platform.drive", "Google Drive");
+    return tx("tools.video.tiktok.platform.web", "Web Link");
+  };
+
+  const buildPlatformMismatchMessage = (detected: Platform) => {
+    const template = tx(
+      "tools.video.tiktok.errors.platformMismatch",
+      "This link belongs to {platform}. Please choose the correct platform before continuing.",
+    );
+    return template.replace("{platform}", getLocalizedPlatformLabel(detected));
+  };
 
   const singlePreview = useMemo(() => {
     if (isChannelMode || !isInternal) {
@@ -205,7 +215,7 @@ export default function TikTokDownloaderPage() {
 
     const detectedPlatform = detectPlatformFromUrl(input.trim());
     if (detectedPlatform && detectedPlatform !== platform) {
-      setError(`Link này thuộc ${getPlatformLabel(detectedPlatform)}. Hãy chọn lại đúng nền tảng trước khi tải.`);
+      setError(buildPlatformMismatchMessage(detectedPlatform));
       return;
     }
 
@@ -257,7 +267,7 @@ export default function TikTokDownloaderPage() {
     const detectedPlatform = detectPlatformFromUrl(input.trim());
     if (detectedPlatform && detectedPlatform !== platform) {
       setPreviewData(null);
-      setPreviewError(`Link này thuộc ${getPlatformLabel(detectedPlatform)}. Hãy chọn lại đúng nền tảng trước khi xem trước.`);
+      setPreviewError(buildPlatformMismatchMessage(detectedPlatform));
       return;
     }
 
@@ -353,10 +363,10 @@ export default function TikTokDownloaderPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Video className="h-5 w-5" />
-            {t["tools.video.tiktok.title"] || "Tải video"}
+            {tx("tools.video.tiktok.title", "Video Downloader")}
           </CardTitle>
           <CardDescription>
-            {t["tools.video.tiktok.description"] || "Tải video từ TikTok, Douyin, YouTube, Facebook, Drive và link web."}
+            {tx("tools.video.tiktok.description", "Download videos from TikTok, Douyin, YouTube, Facebook, Google Drive, and web links.")}
           </CardDescription>
         </CardHeader>
 
@@ -403,7 +413,7 @@ export default function TikTokDownloaderPage() {
               <SelectContent>
                 {qualityOptions.map((value) => (
                   <SelectItem key={value} value={value}>
-                    {formatQualityLabel(value)}
+                    {formatQualityLabel(value, tx)}
                   </SelectItem>
                 ))}
               </SelectContent>

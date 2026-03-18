@@ -371,7 +371,7 @@ export const toolCategories: ToolCategory[] = [
     color: "#8b5cf6",
     tools: [
       {
-        name: "Tải video",
+        name: "Video Downloader",
         nameKey: "tools.video.tiktok.title",
         href: "/tools/video/tiktok-downloader",
         icon: Video,
