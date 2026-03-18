@@ -44,7 +44,21 @@ type YtDlpRunner = {
 };
 
 const externalJobs = new Map<string, ExternalJob>();
-const DOWNLOAD_BASE = process.env.VIDEO_DOWNLOAD_ROOT || path.join(process.cwd(), "Volume");
+const RUNTIME_TMP_DIR = String(
+  process.env.TMPDIR
+  || process.env.TEMP
+  || process.env.TMP
+  || "/tmp",
+).trim() || "/tmp";
+const IS_SERVERLESS_RUNTIME = Boolean(
+  process.env.VERCEL
+  || process.env.AWS_LAMBDA_FUNCTION_NAME
+  || process.env.LAMBDA_TASK_ROOT,
+);
+const DEFAULT_DOWNLOAD_BASE = IS_SERVERLESS_RUNTIME
+  ? path.join(RUNTIME_TMP_DIR, "Volume")
+  : path.join(process.cwd(), "Volume");
+const DOWNLOAD_BASE = process.env.VIDEO_DOWNLOAD_ROOT || DEFAULT_DOWNLOAD_BASE;
 const DOWNLOAD_FOLDER = process.env.VIDEO_DOWNLOAD_FOLDER || "Download";
 const DOWNLOAD_ROOT = process.env.VIDEO_DOWNLOAD_DIR || path.join(DOWNLOAD_BASE, DOWNLOAD_FOLDER);
 const RESOLVED_DOWNLOAD_BASE = path.resolve(DOWNLOAD_BASE);
@@ -116,9 +130,7 @@ const YT_DLP_MISSING = "yt-dlp chưa sẵn sàng trên server. Đang thử tự 
 
 const YT_DLP_RUNTIME_DIR = String(
   process.env.VIDEO_YT_DLP_CACHE_DIR
-  || process.env.TMPDIR
-  || process.env.TEMP
-  || process.env.TMP
+  || RUNTIME_TMP_DIR
   || (process.platform === "win32" ? process.cwd() : "/tmp"),
 ).trim();
 
@@ -127,12 +139,42 @@ const YT_DLP_RUNTIME_BINARY = path.join(
   process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp",
 );
 
-const YT_DLP_RUNTIME_URL = String(
-  process.env.VIDEO_YT_DLP_DOWNLOAD_URL
-  || (process.platform === "win32"
-      ? "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
-      : "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"),
-).trim();
+const YT_DLP_RUNTIME_URLS: string[] = (() => {
+  const configured = String(process.env.VIDEO_YT_DLP_DOWNLOAD_URL || "").trim();
+  if (configured) {
+    return configured.split(/[\s,]+/).map((item) => item.trim()).filter(Boolean);
+  }
+
+  if (process.platform === "win32") {
+    return [
+      "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe",
+    ];
+  }
+
+  if (process.platform === "darwin") {
+    return [
+      "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos",
+      "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp",
+    ];
+  }
+
+  if (process.platform === "linux") {
+    if (process.arch === "arm64") {
+      return [
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux_aarch64",
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux",
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp",
+      ];
+    }
+
+    return [
+      "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux",
+      "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp",
+    ];
+  }
+
+  return ["https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"];
+})();
 
 let cachedYtDlpRunner: YtDlpRunner | null = null;
 let lastYtDlpProbeAt = 0;
@@ -992,6 +1034,44 @@ async function getYtDlpRunner() {
     }
   };
 
+  const runtimeBinary = await bootstrapYtDlpRuntimeBinary();
+  if (runtimeBinary) {
+    const runtimeCandidate: YtDlpRunner = { command: runtimeBinary, prefix: [] };
+    try {
+      const runtimeResult = await runProcess(runtimeCandidate.command, ["--version"], 15000);
+      if (runtimeResult.code === 0) {
+        cachedYtDlpRunner = runtimeCandidate;
+        lastYtDlpProbeDiagnostic = "";
+        return runtimeCandidate;
+      }
+
+      const runtimeDetail = String(runtimeResult.stderr || runtimeResult.stdout || "")
+        .split(/\r?\n/)
+        .find((line) => Boolean(line?.trim())) || "";
+      diagnostics.push(`runtime-bootstrap:code=${runtimeResult.code}${runtimeDetail ? `(${runtimeDetail.slice(0, 120)})` : ""}`);
+
+      const refreshedRuntimeBinary = await bootstrapYtDlpRuntimeBinary(true);
+      if (refreshedRuntimeBinary) {
+        const refreshedCandidate: YtDlpRunner = { command: refreshedRuntimeBinary, prefix: [] };
+        const refreshedResult = await runProcess(refreshedCandidate.command, ["--version"], 15000);
+        if (refreshedResult.code === 0) {
+          cachedYtDlpRunner = refreshedCandidate;
+          lastYtDlpProbeDiagnostic = "";
+          return refreshedCandidate;
+        }
+
+        const refreshedDetail = String(refreshedResult.stderr || refreshedResult.stdout || "")
+          .split(/\r?\n/)
+          .find((line) => Boolean(line?.trim())) || "";
+        diagnostics.push(`runtime-refresh:code=${refreshedResult.code}${refreshedDetail ? `(${refreshedDetail.slice(0, 120)})` : ""}`);
+      }
+    } catch {
+      diagnostics.push("runtime-bootstrap:spawn-error");
+    }
+  } else {
+    diagnostics.push("runtime-bootstrap:download-failed");
+  }
+
   for (const candidate of ytDlpCandidates) {
     try {
       const executableCommand = await resolveExecutableCandidate(candidate.command);
@@ -1004,32 +1084,17 @@ async function getYtDlpRunner() {
         lastYtDlpProbeDiagnostic = "";
         return cachedYtDlpRunner;
       }
-      diagnostics.push(`${candidate.command}:code=${result.code}`);
+      const resultDetail = String(result.stderr || result.stdout || "")
+        .split(/\r?\n/)
+        .find((line) => Boolean(line?.trim())) || "";
+      diagnostics.push(`${candidate.command}:code=${result.code}${resultDetail ? `(${resultDetail.slice(0, 120)})` : ""}`);
     } catch {
       diagnostics.push(`${candidate.command}:spawn-error`);
       continue;
     }
   }
 
-  const runtimeBinary = await bootstrapYtDlpRuntimeBinary();
-  if (runtimeBinary) {
-    const runtimeCandidate: YtDlpRunner = { command: runtimeBinary, prefix: [] };
-    try {
-      const runtimeResult = await runProcess(runtimeCandidate.command, ["--version"], 15000);
-      if (runtimeResult.code === 0) {
-        cachedYtDlpRunner = runtimeCandidate;
-        lastYtDlpProbeDiagnostic = "";
-        return runtimeCandidate;
-      }
-      diagnostics.push(`runtime-bootstrap:code=${runtimeResult.code}`);
-    } catch {
-      diagnostics.push("runtime-bootstrap:spawn-error");
-    }
-  } else {
-    diagnostics.push("runtime-bootstrap:download-failed");
-  }
-
-  lastYtDlpProbeDiagnostic = diagnostics.slice(0, 6).join(" | ");
+  lastYtDlpProbeDiagnostic = diagnostics.slice(0, 12).join(" | ");
 
   return null;
 }
@@ -1042,8 +1107,8 @@ async function runYtDlp(args: string[], timeoutMs = 0) {
   return await runProcess(runner.command, [...runner.prefix, ...args], timeoutMs);
 }
 
-async function bootstrapYtDlpRuntimeBinary(): Promise<string | null> {
-  if (existsSync(YT_DLP_RUNTIME_BINARY)) {
+async function bootstrapYtDlpRuntimeBinary(forceRefresh = false): Promise<string | null> {
+  if (existsSync(YT_DLP_RUNTIME_BINARY) && !forceRefresh) {
     return YT_DLP_RUNTIME_BINARY;
   }
 
@@ -1055,27 +1120,41 @@ async function bootstrapYtDlpRuntimeBinary(): Promise<string | null> {
     try {
       await mkdir(path.dirname(YT_DLP_RUNTIME_BINARY), { recursive: true });
 
-      const response = await fetch(YT_DLP_RUNTIME_URL, {
-        method: "GET",
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        return null;
+      if (forceRefresh) {
+        try {
+          await unlink(YT_DLP_RUNTIME_BINARY);
+        } catch {
+        }
       }
 
-      const content = await response.arrayBuffer();
-      if (!content || content.byteLength < 1024) {
-        return null;
+      for (const url of YT_DLP_RUNTIME_URLS) {
+        try {
+          const response = await fetch(url, {
+            method: "GET",
+            cache: "no-store",
+          });
+
+          if (!response.ok) {
+            continue;
+          }
+
+          const content = await response.arrayBuffer();
+          if (!content || content.byteLength < 1024) {
+            continue;
+          }
+
+          await writeFile(YT_DLP_RUNTIME_BINARY, Buffer.from(content));
+
+          if (process.platform !== "win32") {
+            await chmod(YT_DLP_RUNTIME_BINARY, 0o755);
+          }
+
+          return YT_DLP_RUNTIME_BINARY;
+        } catch {
+        }
       }
 
-      await writeFile(YT_DLP_RUNTIME_BINARY, Buffer.from(content));
-
-      if (process.platform !== "win32") {
-        await chmod(YT_DLP_RUNTIME_BINARY, 0o755);
-      }
-
-      return YT_DLP_RUNTIME_BINARY;
+      return null;
     } catch {
       return null;
     } finally {
