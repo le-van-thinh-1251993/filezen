@@ -216,6 +216,7 @@ let lastYtDlpProbeAt = 0;
 let ytDlpBootstrapPromise: Promise<string | null> | null = null;
 let lastYtDlpProbeDiagnostic = "";
 let resolvedYoutubeCookiesPath: string | null = null;
+let youtubeCookieSource: "none" | "file" | "b64" | "raw" | "browser" | "invalid" = "none";
 
 const YT_DLP_RETRY_MS = 5000;
 
@@ -425,14 +426,60 @@ function normalizeCookieText(rawContent: string) {
   return `# Netscape HTTP Cookie File\n${decoded}`;
 }
 
+function looksLikeYoutubeCookieText(value: string) {
+  const text = String(value || "");
+  return /netscape\s+http\s+cookie\s+file/i.test(text)
+    || /\.youtube\.com\t/i.test(text)
+    || /\t(?:SID|HSID|SSID|SAPISID|LOGIN_INFO)\t/i.test(text);
+}
+
+function decodeCookieFromMaybeBase64(value: string) {
+  const raw = String(value || "").trim();
+  if (!raw) {
+    return "";
+  }
+
+  if (looksLikeYoutubeCookieText(raw)) {
+    youtubeCookieSource = "raw";
+    return raw;
+  }
+
+  const compact = raw.replace(/\s+/g, "");
+  const candidates = [
+    compact,
+    compact.replace(/-/g, "+").replace(/_/g, "/"),
+  ];
+
+  for (const encoded of candidates) {
+    if (!encoded) {
+      continue;
+    }
+
+    try {
+      const decoded = Buffer.from(encoded, "base64").toString("utf8").replace(/^\uFEFF/, "");
+      if (looksLikeYoutubeCookieText(decoded)) {
+        youtubeCookieSource = "b64";
+        return decoded;
+      }
+    } catch {
+    }
+  }
+
+  youtubeCookieSource = "invalid";
+  return "";
+}
+
 async function resolveYoutubeCookiesPath() {
   if (resolvedYoutubeCookiesPath && existsSync(resolvedYoutubeCookiesPath)) {
     return resolvedYoutubeCookiesPath;
   }
 
+  youtubeCookieSource = "none";
+
   if (YT_DLP_COOKIES_FILE) {
     const fromFile = path.resolve(YT_DLP_COOKIES_FILE);
     if (existsSync(fromFile)) {
+      youtubeCookieSource = "file";
       resolvedYoutubeCookiesPath = fromFile;
       return fromFile;
     }
@@ -441,14 +488,11 @@ async function resolveYoutubeCookiesPath() {
   let cookieContent = "";
 
   if (YT_DLP_COOKIES_B64) {
-    try {
-      cookieContent = Buffer.from(YT_DLP_COOKIES_B64, "base64").toString("utf8");
-    } catch {
-      cookieContent = "";
-    }
+    cookieContent = decodeCookieFromMaybeBase64(YT_DLP_COOKIES_B64);
   }
 
   if (!cookieContent && YT_DLP_COOKIES_RAW) {
+    youtubeCookieSource = "raw";
     cookieContent = YT_DLP_COOKIES_RAW;
   }
 
@@ -475,7 +519,11 @@ function normalizeYtDlpCommandError(rawError: string) {
   }
 
   if (/sign in to confirm you're not a bot|use --cookies-from-browser or --cookies/i.test(message)) {
-    return "YouTube đang yêu cầu xác thực. Hãy cấu hình cookie server bằng VIDEO_YTDLP_COOKIES_B64 (base64 của file Netscape cookies.txt) hoặc VIDEO_YTDLP_COOKIES_FILE.";
+    const envState = YT_DLP_COOKIES_B64
+      ? (youtubeCookieSource === "invalid" ? "VIDEO_YTDLP_COOKIES_B64 invalid" : `VIDEO_YTDLP_COOKIES_B64 (${youtubeCookieSource})`)
+      : (YT_DLP_COOKIES_FILE ? "VIDEO_YTDLP_COOKIES_FILE" : "missing");
+
+    return `YouTube đang yêu cầu xác thực. Cookie server hiện: ${envState}. Kiểm tra env đúng environment (Preview/Production), redeploy sau khi lưu env, và refresh cookies mới nếu đã hết hạn.`;
   }
 
   return message;
@@ -511,6 +559,7 @@ async function appendYoutubeRuntimeArgs(args: string[], platform: Platform) {
   if (cookiesPath) {
     args.push("--cookies", cookiesPath);
   } else if (YT_DLP_COOKIES_FROM_BROWSER) {
+    youtubeCookieSource = "browser";
     args.push("--cookies-from-browser", YT_DLP_COOKIES_FROM_BROWSER);
   }
 }
