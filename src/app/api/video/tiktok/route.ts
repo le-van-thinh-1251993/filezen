@@ -35,6 +35,9 @@ type ExternalJob = {
   } | null;
 };
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 type YtDlpRunner = {
   command: string;
   prefix: string[];
@@ -134,6 +137,7 @@ const YT_DLP_RUNTIME_URL = String(
 let cachedYtDlpRunner: YtDlpRunner | null = null;
 let lastYtDlpProbeAt = 0;
 let ytDlpBootstrapPromise: Promise<string | null> | null = null;
+let lastYtDlpProbeDiagnostic = "";
 
 const YT_DLP_RETRY_MS = 5000;
 
@@ -955,14 +959,54 @@ async function getYtDlpRunner() {
   }
   lastYtDlpProbeAt = now;
 
+  const diagnostics: string[] = [];
+
+  const resolveExecutableCandidate = async (command: string) => {
+    if (process.platform === "win32") {
+      return command;
+    }
+
+    if (!/[\\/]/.test(command)) {
+      return command;
+    }
+
+    const resolvedCommand = path.resolve(command);
+    if (!existsSync(resolvedCommand)) {
+      return command;
+    }
+
+    try {
+      await chmod(resolvedCommand, 0o755);
+      return resolvedCommand;
+    } catch {
+    }
+
+    const runtimeCopyPath = path.join(YT_DLP_RUNTIME_DIR, "yt-dlp-runtime-probe");
+    try {
+      await mkdir(path.dirname(runtimeCopyPath), { recursive: true });
+      await copyFile(resolvedCommand, runtimeCopyPath);
+      await chmod(runtimeCopyPath, 0o755);
+      return runtimeCopyPath;
+    } catch {
+      return resolvedCommand;
+    }
+  };
+
   for (const candidate of ytDlpCandidates) {
     try {
-      const result = await runProcess(candidate.command, [...candidate.prefix, "--version"], 8000);
+      const executableCommand = await resolveExecutableCandidate(candidate.command);
+      const result = await runProcess(executableCommand, [...candidate.prefix, "--version"], 8000);
       if (result.code === 0) {
-        cachedYtDlpRunner = candidate;
-        return candidate;
+        cachedYtDlpRunner = {
+          command: executableCommand,
+          prefix: candidate.prefix,
+        };
+        lastYtDlpProbeDiagnostic = "";
+        return cachedYtDlpRunner;
       }
+      diagnostics.push(`${candidate.command}:code=${result.code}`);
     } catch {
+      diagnostics.push(`${candidate.command}:spawn-error`);
       continue;
     }
   }
@@ -974,11 +1018,18 @@ async function getYtDlpRunner() {
       const runtimeResult = await runProcess(runtimeCandidate.command, ["--version"], 15000);
       if (runtimeResult.code === 0) {
         cachedYtDlpRunner = runtimeCandidate;
+        lastYtDlpProbeDiagnostic = "";
         return runtimeCandidate;
       }
+      diagnostics.push(`runtime-bootstrap:code=${runtimeResult.code}`);
     } catch {
+      diagnostics.push("runtime-bootstrap:spawn-error");
     }
+  } else {
+    diagnostics.push("runtime-bootstrap:download-failed");
   }
+
+  lastYtDlpProbeDiagnostic = diagnostics.slice(0, 6).join(" | ");
 
   return null;
 }
@@ -986,7 +1037,7 @@ async function getYtDlpRunner() {
 async function runYtDlp(args: string[], timeoutMs = 0) {
   const runner = await getYtDlpRunner();
   if (!runner) {
-    throw new Error("YT_DLP_MISSING");
+    throw new Error(`YT_DLP_MISSING${lastYtDlpProbeDiagnostic ? `: ${lastYtDlpProbeDiagnostic}` : ""}`);
   }
   return await runProcess(runner.command, [...runner.prefix, ...args], timeoutMs);
 }
