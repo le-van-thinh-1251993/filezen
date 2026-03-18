@@ -108,7 +108,7 @@ const CHANNEL_DOWNLOAD_LIMIT = (() => {
   }
   return Math.min(Math.max(Math.floor(raw), 1), 50);
 })();
-const YT_DLP_MISSING = "yt-dlp chưa được cài. Hãy cài bằng: py -m pip install yt-dlp";
+const YT_DLP_MISSING = "yt-dlp chưa sẵn sàng trên server. Hãy deploy lại để cài dependencies (bundled yt-dlp).";
 
 let cachedYtDlpRunner: YtDlpRunner | null = null;
 let lastYtDlpProbeAt = 0;
@@ -116,14 +116,35 @@ let lastYtDlpProbeAt = 0;
 const YT_DLP_RETRY_MS = 5000;
 
 function buildYtDlpCandidates(): YtDlpRunner[] {
-  const candidates: YtDlpRunner[] = [
+  const candidates: YtDlpRunner[] = [];
+
+  const configuredBinary = String(process.env.VIDEO_YT_DLP_PATH || "").trim();
+  if (configuredBinary) {
+    candidates.push({ command: configuredBinary, prefix: [] });
+  }
+
+  const bundledBinaryPaths = process.platform === "win32"
+    ? [
+        path.join(process.cwd(), "node_modules", "yt-dlp-exec", "bin", "yt-dlp.exe"),
+        path.join(process.cwd(), "node_modules", "yt-dlp-bin", "bin", "yt-dlp.exe"),
+      ]
+    : [
+        path.join(process.cwd(), "node_modules", "yt-dlp-exec", "bin", "yt-dlp"),
+        path.join(process.cwd(), "node_modules", "yt-dlp-bin", "bin", "yt-dlp"),
+      ];
+
+  for (const bundledPath of bundledBinaryPaths) {
+    candidates.push({ command: bundledPath, prefix: [] });
+  }
+
+  candidates.push(
     { command: "yt-dlp", prefix: [] },
     { command: "yt-dlp.exe", prefix: [] },
     { command: "py", prefix: ["-m", "yt_dlp"] },
     { command: "py.exe", prefix: ["-m", "yt_dlp"] },
     { command: "python", prefix: ["-m", "yt_dlp"] },
     { command: "python3", prefix: ["-m", "yt_dlp"] },
-  ];
+  );
 
   if (process.platform === "win32") {
     const systemRoot = process.env.SystemRoot || "C:\\Windows";
@@ -147,6 +168,10 @@ function buildYtDlpCandidates(): YtDlpRunner[] {
 
   const unique = new Set<string>();
   return candidates.filter((candidate) => {
+    if (/[\\/]/.test(candidate.command) && !existsSync(candidate.command)) {
+      return false;
+    }
+
     const key = `${candidate.command}|${candidate.prefix.join(" ")}`;
     if (unique.has(key)) return false;
     unique.add(key);
