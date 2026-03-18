@@ -17,7 +17,8 @@ export const STATIC_TOOL_ROUTES = [
   'excel/excel-to-csv',
   'text/base64-text',
   'text/json-text',
-  'generator/cover-gene'
+  'generator/cover-gene',
+  'video/tiktok-downloader'
 ] as const;
 
 // Danh sách tất cả category routes hợp lệ

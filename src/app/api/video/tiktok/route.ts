@@ -82,28 +82,15 @@ function resolveFfmpegPath(): string {
     }
   }
 
-  try {
-    const resolvedModule = require("ffmpeg-static") as unknown;
-    if (typeof resolvedModule === "string" && resolvedModule.trim()) {
-      const normalized = normalizeFfmpegExecutable(resolvedModule);
-      if (normalized) {
-        return normalized;
-      }
-    }
-
-    if (
-      resolvedModule
-      && typeof resolvedModule === "object"
-      && "default" in resolvedModule
-      && typeof (resolvedModule as any).default === "string"
-      && (resolvedModule as any).default.trim()
-    ) {
-      const normalized = normalizeFfmpegExecutable((resolvedModule as any).default);
-      if (normalized) {
-        return normalized;
-      }
-    }
-  } catch {
+  const bundledExecutable = path.join(
+    process.cwd(),
+    "node_modules",
+    "ffmpeg-static",
+    process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg",
+  );
+  const normalizedBundled = normalizeFfmpegExecutable(bundledExecutable);
+  if (normalizedBundled) {
+    return normalizedBundled;
   }
 
   return "";
@@ -112,7 +99,6 @@ function resolveFfmpegPath(): string {
 const RESOLVED_FFMPEG_PATH = (() => {
   return resolveFfmpegPath();
 })();
-const RESOLVED_FFMPEG_DIR = RESOLVED_FFMPEG_PATH ? path.dirname(RESOLVED_FFMPEG_PATH) : "";
 const HAS_FFMPEG = Boolean(RESOLVED_FFMPEG_PATH);
 const INTERNAL_SUBMIT_MODE = process.env.VIDEO_INTERNAL_SUBMIT_MODE || "external";
 const CHANNEL_DOWNLOAD_LIMIT = (() => {

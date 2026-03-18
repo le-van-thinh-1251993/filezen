@@ -80,21 +80,6 @@ function extractDetailId(value: string, platform: Platform): string {
   return match?.[1] ?? match?.[2] ?? "";
 }
 
-function detectMediaKind(value: string, platform: Platform): "video" | "album" {
-  const input = value.trim().toLowerCase();
-  if (!input) return "video";
-
-  if (platform === "tiktok") {
-    if (input.includes("/photo/")) return "album";
-    return "video";
-  }
-
-  if (/\/(?:note|slides)\//i.test(input)) {
-    return "album";
-  }
-  return "video";
-}
-
 function detectPlatformFromUrl(rawInput: string): Platform | null {
   const input = String(rawInput || "").trim().toLowerCase();
   if (!/^https?:\/\//.test(input)) {
@@ -540,7 +525,6 @@ export default function TikTokDownloaderPage() {
                   {previewData.items.map((item) => (
                     <div key={item.id} className="rounded-md border p-2">
                       {item.preview ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img src={item.preview} alt={item.id} className={isChannelMode ? "h-20 w-full rounded object-cover" : "h-36 w-full rounded object-cover"} />
                       ) : null}
                       {!isChannelMode ? (
