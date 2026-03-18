@@ -1291,6 +1291,67 @@ async function runYtDlp(args: string[], timeoutMs = 0) {
   return await runProcess(runner.command, [...runner.prefix, ...args], timeoutMs);
 }
 
+const YOUTUBE_AUTH_REQUIRED_PATTERN = /sign in to confirm you're not a bot|use --cookies-from-browser or --cookies/i;
+
+function hasYoutubePlayerClientArg(args: string[]) {
+  for (let index = 0; index < args.length; index += 1) {
+    if (args[index] !== "--extractor-args") {
+      continue;
+    }
+
+    const value = String(args[index + 1] || "");
+    if (/youtube:player_client=/i.test(value)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+async function runYtDlpWithYoutubeAuthFallback(
+  platform: Platform,
+  args: string[],
+  timeoutMs = 0,
+) {
+  let result = await runYtDlp(args, timeoutMs);
+  if (result.code === 0 || platform !== "youtube") {
+    return result;
+  }
+
+  const output = `${result.stderr || ""}\n${result.stdout || ""}`;
+  if (!YOUTUBE_AUTH_REQUIRED_PATTERN.test(output)) {
+    return result;
+  }
+
+  if (hasYoutubePlayerClientArg(args)) {
+    return result;
+  }
+
+  const retryClients = [
+    "youtube:player_client=android,web",
+    "youtube:player_client=tv,web",
+  ];
+
+  for (const extractorArg of retryClients) {
+    const retryArgs = [
+      ...args,
+      "--extractor-args",
+      extractorArg,
+      "--add-header",
+      "Accept-Language:en-US,en;q=0.9",
+    ];
+
+    const retryResult = await runYtDlp(retryArgs, timeoutMs);
+    if (retryResult.code === 0) {
+      return retryResult;
+    }
+
+    result = retryResult;
+  }
+
+  return result;
+}
+
 async function bootstrapYtDlpRuntimeBinary(forceRefresh = false): Promise<string | null> {
   if (existsSync(YT_DLP_RUNTIME_BINARY) && !forceRefresh) {
     return YT_DLP_RUNTIME_BINARY;
@@ -1354,7 +1415,8 @@ async function buildExternalPreview(platform: Platform, mode: Mode, input: strin
   const max = Number.isFinite(maxItems) ? Math.min(Math.max(maxItems, 1), 30) : 12;
 
   if (mode === "channel") {
-    const result = await runYtDlp(
+    const result = await runYtDlpWithYoutubeAuthFallback(
+      platform,
       [
         "--no-warnings",
         "--skip-download",
@@ -1399,7 +1461,7 @@ async function buildExternalPreview(platform: Platform, mode: Mode, input: strin
 
   previewArgs.push(sourceUrl);
 
-  const result = await runYtDlp(previewArgs, 45000);
+  const result = await runYtDlpWithYoutubeAuthFallback(platform, previewArgs, 45000);
 
   if (result.code !== 0) {
     throw new Error(normalizeYtDlpCommandError(`${result.stderr || ""}\n${result.stdout || ""}`));
@@ -1548,7 +1610,7 @@ async function runExternalDownloadJob(
 
     args.push(sourceUrl);
 
-    const result = await runYtDlp(args, 0);
+    const result = await runYtDlpWithYoutubeAuthFallback(platform, args, 0);
     if (result.code !== 0) {
       throw new Error(normalizeYtDlpCommandError(`${result.stderr || ""}\n${result.stdout || ""}`));
     }
