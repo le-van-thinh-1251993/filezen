@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withLogging, createErrorResponse } from "@/lib/middleware";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { existsSync, statSync } from "node:fs";
 import { access, copyFile, mkdir, readdir, rename, stat, unlink } from "node:fs/promises";
@@ -117,21 +118,34 @@ const YT_DLP_RETRY_MS = 5000;
 
 function buildYtDlpCandidates(): YtDlpRunner[] {
   const candidates: YtDlpRunner[] = [];
+  const cjsRequire = createRequire(import.meta.url);
 
   const configuredBinary = String(process.env.VIDEO_YT_DLP_PATH || "").trim();
   if (configuredBinary) {
     candidates.push({ command: configuredBinary, prefix: [] });
   }
 
-  const bundledBinaryPaths = process.platform === "win32"
-    ? [
-        path.join(process.cwd(), "node_modules", "yt-dlp-exec", "bin", "yt-dlp.exe"),
-        path.join(process.cwd(), "node_modules", "yt-dlp-bin", "bin", "yt-dlp.exe"),
-      ]
-    : [
-        path.join(process.cwd(), "node_modules", "yt-dlp-exec", "bin", "yt-dlp"),
-        path.join(process.cwd(), "node_modules", "yt-dlp-bin", "bin", "yt-dlp"),
-      ];
+  const bundledBinaryPaths: string[] = [];
+  try {
+    const ytdlpExecPkg = cjsRequire.resolve("yt-dlp-exec/package.json");
+    bundledBinaryPaths.push(
+      path.join(
+        path.dirname(ytdlpExecPkg),
+        "bin",
+        process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp",
+      ),
+    );
+  } catch {
+  }
+
+  const cwdBinaryPath = path.join(
+    process.cwd(),
+    "node_modules",
+    "yt-dlp-exec",
+    "bin",
+    process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp",
+  );
+  bundledBinaryPaths.push(cwdBinaryPath);
 
   for (const bundledPath of bundledBinaryPaths) {
     candidates.push({ command: bundledPath, prefix: [] });

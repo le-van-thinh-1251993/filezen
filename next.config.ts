@@ -9,6 +9,14 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  outputFileTracingIncludes: {
+    "/api/video/tiktok": [
+      "./node_modules/yt-dlp-exec/bin/**",
+      "./node_modules/yt-dlp-exec/src/**",
+      "./node_modules/yt-dlp-exec/package.json",
+      "./node_modules/yt-dlp-exec/node_modules/**",
+    ],
+  },
   turbopack: {
     root: path.join(__dirname),
   },
