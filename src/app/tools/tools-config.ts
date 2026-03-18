@@ -25,8 +25,7 @@ import {
   QrCode,
   KeyRound,
   AlignLeft,
-  FilePenLine,
-  Video
+  FilePenLine
 } from "lucide-react";
 
 export interface Tool {
@@ -246,22 +245,6 @@ export const toolCategories: ToolCategory[] = [
         href: "/tools/text/client-duplicate",
         icon: WholeWord,
       }
-    ]
-  },
-  {
-    id: "video-tools",
-    name: "Video Tools",
-    description: "Download videos and channels from social platforms.",
-    icon: Video,
-    color: "hsl(var(--violet-600))",
-    tools: [
-      {
-        name: "Video Downloader",
-        description: "Download videos from TikTok, Douyin, YouTube, Facebook, Drive and web links.",
-        href: "/tools/video/tiktok-downloader",
-        icon: Video,
-        badge: "New",
-      },
     ]
   },
   {

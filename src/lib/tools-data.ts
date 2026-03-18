@@ -1,4 +1,4 @@
-import { Copy, Scissors, Video } from "lucide-react";
+import { Copy, Scissors } from "lucide-react";
 import type { ToolCategory } from "./types";
 
 export * from "./types";
@@ -360,24 +360,6 @@ export const toolCategories: ToolCategory[] = [
         description: "Compare two texts and highlight differences.",
         descriptionKey: "tools.text.textCompare.description",
         createdAt: "2026-01-26",
-      },
-    ],
-  },
-  {
-    id: "video-tools",
-    nameKey: "category.video",
-    name: "Video Tools",
-    icon: Video,
-    color: "#8b5cf6",
-    tools: [
-      {
-        name: "Video Downloader",
-        nameKey: "tools.video.tiktok.title",
-        href: "/tools/video/tiktok-downloader",
-        icon: Video,
-        description: "Download videos from TikTok, Douyin, YouTube, Facebook, Drive and web links.",
-        descriptionKey: "tools.video.tiktok.description",
-        createdAt: "2026-03-17",
       },
     ],
   },
