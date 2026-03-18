@@ -186,14 +186,28 @@ export default function TikTokDownloaderPage() {
 
     const timer = setInterval(async () => {
       try {
-        const res = await fetch(`/api/video/tiktok?jobId=${encodeURIComponent(job.id)}`, {
+        const isExternalJob = !isInternalPlatform(job.platform);
+        const query = isExternalJob
+          ? `jobId=${encodeURIComponent(job.id)}&scope=external`
+          : `jobId=${encodeURIComponent(job.id)}`;
+
+        const res = await fetch(`/api/video/tiktok?${query}`, {
           method: "GET",
           cache: "no-store",
         });
         const payload = await res.json().catch(() => null);
 
         if (!res.ok) {
-          setError(parseApiError(payload));
+          const message = parseApiError(payload);
+          setError(message);
+          setJob((prev) => prev
+            ? {
+                ...prev,
+                status: "failed",
+                message: "Failed",
+                error: message,
+              }
+            : prev);
           return;
         }
 
@@ -206,7 +220,7 @@ export default function TikTokDownloaderPage() {
     }, 2000);
 
     return () => clearInterval(timer);
-  }, [job?.id, job?.status, t]);
+  }, [job?.id, job?.platform, job?.status, t]);
 
   const submit = async () => {
     if (!canSubmit) {

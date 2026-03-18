@@ -55,6 +55,10 @@ const IS_SERVERLESS_RUNTIME = Boolean(
   || process.env.AWS_LAMBDA_FUNCTION_NAME
   || process.env.LAMBDA_TASK_ROOT,
 );
+const RUN_EXTERNAL_JOBS_SYNC = String(
+  process.env.VIDEO_EXTERNAL_JOB_MODE
+  || (IS_SERVERLESS_RUNTIME ? "sync" : "async"),
+).toLowerCase() === "sync";
 const DEFAULT_DOWNLOAD_BASE = IS_SERVERLESS_RUNTIME
   ? path.join(RUNTIME_TMP_DIR, "Volume")
   : path.join(process.cwd(), "Volume");
@@ -1702,14 +1706,14 @@ async function runExternalDownloadJob(
   }
 }
 
-function createExternalJob(
+async function createExternalJob(
   platform: Platform,
   mode: Mode,
   input: string,
   quality: Quality | undefined,
   message = "Submitted",
   maxItems?: number,
-) {
+): Promise<ExternalJob> {
   const now = getNowIso();
   const jobId = randomUUID();
   const job: ExternalJob = {
@@ -1727,6 +1731,12 @@ function createExternalJob(
   };
 
   externalJobs.set(jobId, job);
+
+  if (RUN_EXTERNAL_JOBS_SYNC) {
+    await runExternalDownloadJob(jobId, platform, mode, input, quality, maxItems);
+    return externalJobs.get(jobId) || job;
+  }
+
   void runExternalDownloadJob(jobId, platform, mode, input, quality, maxItems);
   return job;
 }
@@ -1948,7 +1958,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!isInternalPlatform(platform)) {
-      const job = createExternalJob(
+      const job = await createExternalJob(
         platform,
         mode,
         input,
@@ -1966,7 +1976,7 @@ export async function POST(req: NextRequest) {
 
     if (mode === "channel") {
       const externalChannelInput = resolveChannelExternalInput(platform, input);
-      const job = createExternalJob(
+      const job = await createExternalJob(
         platform,
         mode,
         externalChannelInput,
@@ -1984,7 +1994,7 @@ export async function POST(req: NextRequest) {
 
     if (INTERNAL_SUBMIT_MODE !== "service") {
       const externalDetailInput = resolveDetailExternalInput(platform, mode, input);
-      const job = createExternalJob(
+      const job = await createExternalJob(
         platform,
         mode,
         externalDetailInput,
@@ -2043,7 +2053,7 @@ export async function POST(req: NextRequest) {
                     : `https://www.douyin.com/video/${input}`
                 );
 
-          const fallbackJob = createExternalJob(
+          const fallbackJob = await createExternalJob(
             platform,
             mode,
             fallbackInput,
@@ -2079,6 +2089,8 @@ export async function POST(req: NextRequest) {
 export async function GET(req: NextRequest) {
   return withLogging<any>(req, async (request, { requestId }) => {
     const jobId = request.nextUrl.searchParams.get("jobId")?.trim();
+    const scope = String(request.nextUrl.searchParams.get("scope") || "").trim().toLowerCase();
+    const expectExternal = scope === "external";
 
     if (!jobId) {
       return createErrorResponse("VIDEO_002", "jobId is required", 400, requestId);
@@ -2091,6 +2103,15 @@ export async function GET(req: NextRequest) {
         data: externalJob,
         requestId,
       });
+    }
+
+    if (expectExternal) {
+      return createErrorResponse(
+        "VIDEO_005",
+        "External download job not found or already finished. Please submit again.",
+        404,
+        requestId,
+      );
     }
 
     try {
