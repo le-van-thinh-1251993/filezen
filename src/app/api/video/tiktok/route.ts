@@ -138,6 +138,37 @@ const YT_DLP_RUNTIME_BINARY = path.join(
   YT_DLP_RUNTIME_DIR,
   process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp",
 );
+const YT_DLP_RUNTIME_COOKIES_FILE = path.join(YT_DLP_RUNTIME_DIR, "yt-dlp.cookies.txt");
+
+const YT_DLP_COOKIES_FILE = String(
+  process.env.VIDEO_YTDLP_COOKIES_FILE
+  || process.env.YTDLP_COOKIES_FILE
+  || "",
+).trim();
+
+const YT_DLP_COOKIES_B64 = String(
+  process.env.VIDEO_YTDLP_COOKIES_B64
+  || process.env.YTDLP_COOKIES_B64
+  || "",
+).trim();
+
+const YT_DLP_COOKIES_RAW = String(
+  process.env.VIDEO_YTDLP_COOKIES
+  || process.env.YTDLP_COOKIES
+  || "",
+).trim();
+
+const YT_DLP_COOKIES_FROM_BROWSER = String(
+  process.env.VIDEO_YTDLP_COOKIES_FROM_BROWSER
+  || process.env.YTDLP_COOKIES_FROM_BROWSER
+  || "",
+).trim();
+
+const YT_DLP_YOUTUBE_EXTRACTOR_ARGS = String(
+  process.env.VIDEO_YTDLP_YOUTUBE_EXTRACTOR_ARGS
+  || process.env.YTDLP_YOUTUBE_EXTRACTOR_ARGS
+  || "",
+).trim();
 
 const YT_DLP_RUNTIME_URLS: string[] = (() => {
   const configured = String(process.env.VIDEO_YT_DLP_DOWNLOAD_URL || "").trim();
@@ -180,6 +211,7 @@ let cachedYtDlpRunner: YtDlpRunner | null = null;
 let lastYtDlpProbeAt = 0;
 let ytDlpBootstrapPromise: Promise<string | null> | null = null;
 let lastYtDlpProbeDiagnostic = "";
+let resolvedYoutubeCookiesPath: string | null = null;
 
 const YT_DLP_RETRY_MS = 5000;
 
@@ -371,13 +403,112 @@ function normalizeYoutubeSingleUrl(raw: string): string {
   }
 }
 
-function appendYoutubeRuntimeArgs(args: string[], platform: Platform) {
+function normalizeCookieText(rawContent: string) {
+  const decoded = String(rawContent || "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .trim();
+
+  if (!decoded) {
+    return "";
+  }
+
+  if (/^#\s*netscape\s+http\s+cookie\s+file/i.test(decoded)) {
+    return decoded;
+  }
+
+  return `# Netscape HTTP Cookie File\n${decoded}`;
+}
+
+async function resolveYoutubeCookiesPath() {
+  if (resolvedYoutubeCookiesPath && existsSync(resolvedYoutubeCookiesPath)) {
+    return resolvedYoutubeCookiesPath;
+  }
+
+  if (YT_DLP_COOKIES_FILE) {
+    const fromFile = path.resolve(YT_DLP_COOKIES_FILE);
+    if (existsSync(fromFile)) {
+      resolvedYoutubeCookiesPath = fromFile;
+      return fromFile;
+    }
+  }
+
+  let cookieContent = "";
+
+  if (YT_DLP_COOKIES_B64) {
+    try {
+      cookieContent = Buffer.from(YT_DLP_COOKIES_B64, "base64").toString("utf8");
+    } catch {
+      cookieContent = "";
+    }
+  }
+
+  if (!cookieContent && YT_DLP_COOKIES_RAW) {
+    cookieContent = YT_DLP_COOKIES_RAW;
+  }
+
+  const normalizedCookie = normalizeCookieText(cookieContent);
+  if (!normalizedCookie) {
+    return "";
+  }
+
+  await mkdir(path.dirname(YT_DLP_RUNTIME_COOKIES_FILE), { recursive: true });
+  await writeFile(YT_DLP_RUNTIME_COOKIES_FILE, normalizedCookie, { encoding: "utf8" });
+
+  if (process.platform !== "win32") {
+    await chmod(YT_DLP_RUNTIME_COOKIES_FILE, 0o600);
+  }
+
+  resolvedYoutubeCookiesPath = YT_DLP_RUNTIME_COOKIES_FILE;
+  return resolvedYoutubeCookiesPath;
+}
+
+function normalizeYtDlpCommandError(rawError: string) {
+  const message = String(rawError || "").trim();
+  if (!message) {
+    return "Download failed";
+  }
+
+  if (/sign in to confirm you're not a bot|use --cookies-from-browser or --cookies/i.test(message)) {
+    return "YouTube đang yêu cầu xác thực. Hãy cấu hình cookie server bằng VIDEO_YTDLP_COOKIES_B64 (base64 của file Netscape cookies.txt) hoặc VIDEO_YTDLP_COOKIES_FILE.";
+  }
+
+  return message;
+}
+
+function mapYtDlpMissingError(rawError: unknown) {
+  const message = String(rawError || "");
+  if (!message.startsWith("YT_DLP_MISSING")) {
+    return String(rawError || "");
+  }
+
+  const detail = message.slice("YT_DLP_MISSING".length).replace(/^:\s*/, "").trim();
+  if (!detail) {
+    return YT_DLP_MISSING;
+  }
+
+  return `${YT_DLP_MISSING} (${detail})`;
+}
+
+async function appendYoutubeRuntimeArgs(args: string[], platform: Platform) {
   if (platform !== "youtube") {
     return;
   }
 
   args.push("--js-runtimes", "node");
   args.push("--remote-components", "ejs:github");
+
+  if (YT_DLP_YOUTUBE_EXTRACTOR_ARGS) {
+    args.push("--extractor-args", YT_DLP_YOUTUBE_EXTRACTOR_ARGS);
+  }
+
+  const cookiesPath = await resolveYoutubeCookiesPath();
+  if (cookiesPath) {
+    args.push("--cookies", cookiesPath);
+  } else if (YT_DLP_COOKIES_FROM_BROWSER) {
+    args.push("--cookies-from-browser", YT_DLP_COOKIES_FROM_BROWSER);
+  }
 }
 
 function buildSafeWindowsFilename(fileName: string): string {
@@ -1211,14 +1342,14 @@ async function buildExternalPreview(platform: Platform, mode: Mode, input: strin
     "--no-playlist",
   ];
 
-  appendYoutubeRuntimeArgs(previewArgs, platform);
+  await appendYoutubeRuntimeArgs(previewArgs, platform);
 
   previewArgs.push(sourceUrl);
 
   const result = await runYtDlp(previewArgs, 45000);
 
   if (result.code !== 0) {
-    throw new Error(result.stderr || "Preview failed");
+    throw new Error(normalizeYtDlpCommandError(`${result.stderr || ""}\n${result.stdout || ""}`));
   }
 
   const parsed = parseJsonOutput(result.stdout);
@@ -1344,7 +1475,7 @@ async function runExternalDownloadJob(
       getQualityFormat(quality),
     ];
 
-    appendYoutubeRuntimeArgs(args, platform);
+    await appendYoutubeRuntimeArgs(args, platform);
 
     if (HAS_FFMPEG) {
       args.push("--ffmpeg-location", RESOLVED_FFMPEG_PATH);
@@ -1366,7 +1497,7 @@ async function runExternalDownloadJob(
 
     const result = await runYtDlp(args, 0);
     if (result.code !== 0) {
-      throw new Error((result.stderr || "Download failed").trim());
+      throw new Error(normalizeYtDlpCommandError(`${result.stderr || ""}\n${result.stdout || ""}`));
     }
 
     const afterState = await snapshotDirectoryState(RESOLVED_DOWNLOAD_ROOT);
@@ -1558,9 +1689,10 @@ async function runExternalDownloadJob(
       },
     });
   } catch (error: any) {
-    const message = error?.message === "YT_DLP_MISSING"
-      ? YT_DLP_MISSING
-      : String(error?.message || "Download failed");
+    const rawMessage = String(error?.message || "Download failed");
+    const message = rawMessage.startsWith("YT_DLP_MISSING")
+      ? mapYtDlpMissingError(rawMessage)
+      : rawMessage;
     setJob({
       status: "failed",
       progress: 100,
@@ -1678,9 +1810,10 @@ export async function POST(req: NextRequest) {
             requestId,
           });
         } catch (error: any) {
-          const message = error?.message === "YT_DLP_MISSING"
-            ? YT_DLP_MISSING
-            : String(error?.message || "Failed to preview link");
+          const rawMessage = String(error?.message || "Failed to preview link");
+          const message = rawMessage.startsWith("YT_DLP_MISSING")
+            ? mapYtDlpMissingError(rawMessage)
+            : rawMessage;
           return createErrorResponse("VIDEO_006", message, 502, requestId);
         }
       }
